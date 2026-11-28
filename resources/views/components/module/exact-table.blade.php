@@ -53,6 +53,11 @@
                 return 'days';
             }
         }
+        foreach (['حجم العطل', 'درجة العطل', 'الخطورة', 'severity'] as $k) {
+            if (mb_stripos($clean, $k) !== false) {
+                return 'severity';
+            }
+        }
 
         return 'default';
     };
@@ -114,6 +119,14 @@
                                     default => 'bg-sky-100/80 text-sky-950 ring-1 ring-inset ring-sky-600/25',
                                 };
                             }
+                            $severityPillClass = null;
+                            if ($kind === 'severity' && $displayValue !== '—') {
+                                $severityPillClass = match (true) {
+                                    str_contains($displayValue, 'ثقيل') || str_contains($displayValue, 'حرج') => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/30',
+                                    str_contains($displayValue, 'متوسط') => 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-600/30',
+                                    default => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-600/25',
+                                };
+                            }
                         @endphp
                         <td
                             @if ($isLtr) dir="ltr" @endif
@@ -123,6 +136,10 @@
                                 <span class="font-semibold text-slate-300">—</span>
                             @elseif ($kind === 'days')
                                 <span class="inline-flex items-center justify-center rounded-lg bg-rose-100 px-2.5 py-0.5 text-xs sm:text-sm font-black text-rose-700 ring-1 ring-inset ring-rose-600/30 tabular-nums">
+                                    {{ $displayValue }}
+                                </span>
+                            @elseif ($severityPillClass !== null)
+                                <span class="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] sm:text-xs font-black {{ $severityPillClass }}">
                                     {{ $displayValue }}
                                 </span>
                             @elseif ($statusPillClass !== null)

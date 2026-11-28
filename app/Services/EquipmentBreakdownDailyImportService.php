@@ -127,6 +127,24 @@ class EquipmentBreakdownDailyImportService
             $equipmentCodes[] = $row['equipment_code'];
         }
 
+        // Sort imported breakdowns by oldest stoppage date first (highest stoppage days at top)
+        usort($normalizedRows, static function (array $a, array $b): int {
+            $dateA = trim((string) ($a['breakdown_date'] ?? ''));
+            $dateB = trim((string) ($b['breakdown_date'] ?? ''));
+
+            if ($dateA === '' && $dateB === '') {
+                return 0;
+            }
+            if ($dateA === '') {
+                return 1;
+            }
+            if ($dateB === '') {
+                return -1;
+            }
+
+            return strcmp($dateA, $dateB);
+        });
+
         // Single query to fetch all existing equipment breakdowns — ZERO N+1 queries!
         $equipmentCodes = array_values(array_unique($equipmentCodes));
         $existingRecords = EquipmentBreakdown::query()

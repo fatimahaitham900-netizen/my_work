@@ -40,6 +40,24 @@ final class ExtraColumns
             }
         }
 
+        // If the spreadsheet has "تاريخ التوقف" but omitted "أيام التوقف", inject "أيام التوقف" right after it
+        $hasStoppageDateHeader = false;
+        $hasStoppageDaysHeader = false;
+        $stoppageDateIndex = null;
+        foreach ($headers as $idx => $h) {
+            if (self::isStoppageDaysHeader($h)) {
+                $hasStoppageDaysHeader = true;
+            }
+            if ($stoppageDateIndex === null && (mb_stripos($h, 'تاريخ التوقف') !== false || mb_stripos($h, 'تاريخ العطل') !== false || mb_stripos($h, 'آخر تشغيل') !== false || mb_stripos($h, 'اخر تشغيل') !== false)) {
+                $hasStoppageDateHeader = true;
+                $stoppageDateIndex = $idx;
+            }
+        }
+
+        if ($hasStoppageDateHeader && ! $hasStoppageDaysHeader && $stoppageDateIndex !== null) {
+            array_splice($headers, $stoppageDateIndex + 1, 0, ['أيام التوقف']);
+        }
+
         return $headers;
     }
 
@@ -54,7 +72,7 @@ final class ExtraColumns
         }
 
         $exact = $extra[self::EXACT_KEY] ?? null;
-        if (! is_array($exact) || ! array_key_exists($header, $exact)) {
+        if (! is_array($exact)) {
             return '—';
         }
 
@@ -71,13 +89,30 @@ final class ExtraColumns
             }
         }
 
+        if (! array_key_exists($header, $exact)) {
+            return '—';
+        }
+
         $value = trim((string) ($exact[$header] ?? ''));
         if ($value === '' || $value === '-' || $value === '—') {
             return '—';
         }
 
+        // Translate English enum values (e.g. critical / medium / minor) to clean Arabic labels
+        if (self::isSeverityHeader($header)) {
+            return match (mb_strtolower($value, 'UTF-8')) {
+                'critical', 'high', 'heavy', 'major' => 'ثقيل',
+                'medium', 'moderate' => 'متوسط',
+                'minor', 'low', 'light' => 'خفيف',
+                default => $value,
+            };
+        }
+
         if (is_numeric($value) && self::isMoneyHeader($header)) {
             $num = (float) $value;
+            if (abs($num) < 0.0001) {
+                return '—';
+            }
 
             return fmod($num, 1.0) === 0.0
                 ? number_format($num, 0)
@@ -138,6 +173,17 @@ final class ExtraColumns
     private static function isMoneyHeader(string $header): bool
     {
         foreach (['مبلغ', 'المبلغ', 'قيمة', 'القيمة', 'تكلفة', 'التكلفة', 'الإيجار', 'الايجار', 'الغرامة', 'راتب', 'الراتب', 'amount', 'cost', 'salary'] as $needle) {
+            if (mb_stripos($header, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function isSeverityHeader(string $header): bool
+    {
+        foreach (['حجم العطل', 'درجة العطل', 'الخطورة', 'severity'] as $needle) {
             if (mb_stripos($header, $needle) !== false) {
                 return true;
             }

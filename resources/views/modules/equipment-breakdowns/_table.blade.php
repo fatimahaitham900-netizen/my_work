@@ -90,8 +90,8 @@
                     <td class="whitespace-nowrap border-e border-slate-300 px-3 py-3 text-center font-bold text-slate-900 tabular-nums">
                         {{ $breakdown->breakdown_date?->format('d/m/Y') ?? '—' }}
                     </td>
-                    <td class="whitespace-nowrap border-e border-slate-300 bg-amber-50/40 px-3 py-3 text-center">
-                        <span class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-extrabold tabular-nums {{ $breakdown->downtime_days >= 30 ? 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/30' : 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/25' }}">
+                    <td class="whitespace-nowrap border-e-2 border-slate-400 bg-rose-50/75 px-3 py-3 text-center">
+                        <span class="inline-flex items-center rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-black text-rose-700 ring-1 ring-inset ring-rose-600/30 tabular-nums">
                             {{ $breakdown->downtime_days }} يوم
                         </span>
                     </td>
