@@ -727,37 +727,45 @@ class ModuleSpreadsheetImportService
             }
         } elseif ($module === 'maintenance-deviations') {
             $rawDate = trim((string) ($raw['day_number'] ?? ''));
-            if ($attributes['day_number'] === null && (str_contains($rawDate, 'الإجمالي') || str_contains($rawDate, 'الاجمالي') || str_contains($rawDate, 'المتوسط'))) {
+            if (($attributes['day_number'] ?? null) === null && (str_contains($rawDate, 'الإجمالي') || str_contains($rawDate, 'الاجمالي') || str_contains($rawDate, 'المتوسط'))) {
                 return [];
             }
 
-            $rawNote = trim((string) ($raw['preventive_deviation_rate'] ?? '').' '.(string) ($raw['status_note'] ?? '').' '.(string) ($raw['notes'] ?? ''));
+            $rawStatusNote = trim((string) ($raw['status_note'] ?? ''));
+            $rawPrevDev = trim((string) ($raw['preventive_deviation_rate'] ?? ''));
+            $rawNotes = trim((string) ($raw['notes'] ?? ''));
+            $rawNote = trim($rawPrevDev.' '.$rawStatusNote.' '.$rawNotes);
+
+            $dailyRate = $attributes['daily_maintenance_rate'] ?? null;
+            $prevRate = $attributes['preventive_maintenance_rate'] ?? null;
+            $dailyDev = $attributes['daily_deviation_rate'] ?? null;
+            $prevDev = $attributes['preventive_deviation_rate'] ?? null;
 
             if (str_contains($rawNote, 'مجاز') || str_contains($rawNote, 'اجازة المسؤول') || str_contains($rawNote, 'إجازة المسؤول')) {
                 $attributes['row_type'] = 'on_leave';
-                $attributes['status_note'] = trim((string) ($raw['status_note'] ?: ($raw['preventive_deviation_rate'] ?: 'مسؤول الصيانة مجاز')));
+                $attributes['status_note'] = $rawStatusNote !== '' ? $rawStatusNote : ($rawPrevDev !== '' ? $rawPrevDev : 'مسؤول الصيانة مجاز');
                 $attributes['daily_maintenance_rate'] = null;
                 $attributes['preventive_maintenance_rate'] = null;
                 $attributes['daily_deviation_rate'] = null;
                 $attributes['preventive_deviation_rate'] = null;
             } elseif (str_contains($rawNote, 'بدون انحراف') || str_contains($rawNote, 'مستوى الصيانة ممتاز')) {
                 $attributes['row_type'] = 'day_off';
-                $attributes['status_note'] = trim((string) ($raw['status_note'] ?: $raw['preventive_deviation_rate']));
+                $attributes['status_note'] = $rawStatusNote !== '' ? $rawStatusNote : $rawPrevDev;
                 $attributes['preventive_deviation_rate'] = null;
             } elseif (str_contains($rawNote, 'إجازة') || str_contains($rawNote, 'اجازة') || str_contains($rawNote, 'جمعة') || str_contains($rawNote, 'عطلة')) {
                 $attributes['row_type'] = 'day_off';
                 if (empty($attributes['status_note'])) {
-                    $attributes['status_note'] = trim((string) ($raw['preventive_deviation_rate'] ?? '')) ?: null;
+                    $attributes['status_note'] = $rawPrevDev !== '' ? $rawPrevDev : null;
                 }
-            } elseif ($attributes['daily_maintenance_rate'] === null && $attributes['preventive_maintenance_rate'] === null && $attributes['daily_deviation_rate'] === null && $attributes['preventive_deviation_rate'] === null) {
+            } elseif ($dailyRate === null && $prevRate === null && $dailyDev === null && $prevDev === null) {
                 $attributes['row_type'] = 'day_off';
             } else {
                 $attributes['row_type'] = 'active';
-                if ($attributes['daily_maintenance_rate'] !== null && $attributes['daily_deviation_rate'] === null) {
-                    $attributes['daily_deviation_rate'] = max(0, 100 - (float) $attributes['daily_maintenance_rate']);
+                if ($dailyRate !== null && $dailyDev === null) {
+                    $attributes['daily_deviation_rate'] = max(0, 100 - (float) $dailyRate);
                 }
-                if ($attributes['preventive_maintenance_rate'] !== null && $attributes['preventive_deviation_rate'] === null) {
-                    $attributes['preventive_deviation_rate'] = max(0, 100 - (float) $attributes['preventive_maintenance_rate']);
+                if ($prevRate !== null && $prevDev === null) {
+                    $attributes['preventive_deviation_rate'] = max(0, 100 - (float) $prevRate);
                 }
             }
         } elseif ($module === 'car-regulatory-documents') {

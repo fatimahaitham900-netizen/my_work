@@ -8,6 +8,7 @@ use App\Models\MaintenanceDeviation;
 use App\Models\User;
 use App\Services\MaintenanceDeviationService;
 use Database\Seeders\MaintenanceDeviationsRealDataSeeder;
+use Illuminate\Http\UploadedFile;
 
 it('seeds all 30 month days (17 filled + 13 open rows to end of month) and computes 99% / 68% / 1% / 32% averages accurately', function (): void {
     $this->seed(MaintenanceDeviationsRealDataSeeder::class);
@@ -109,4 +110,35 @@ it('creates, updates, exports csv, logs audits, and soft-deletes maintenance dev
     $this->actingAs($admin)->deleteJson(route('maintenance-deviations.destroy', $record))->assertOk();
 
     expect($record->fresh()->trashed())->toBeTrue();
+});
+
+it('imports maintenance deviations CSV without status_note column and classifies on_leave rows safely', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $csv = implode("\n", [
+        'التاريخ,نسبة الصيانة اليومية,نسبة الصيانة الوقائية,نسبة انحراف الصيانة اليومية,نسبة انحراف الصيانة الوقائية,ملاحظات',
+        '1,,,,مسؤول الصيانة مجاز,',
+        '2,99%,65%,1%,35%,',
+        'الإجمالي,99%,65%,1%,35%,',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('deviations.csv', $csv);
+
+    $this->actingAs($admin)
+        ->post(route('maintenance-deviations.import.direct'), [
+            'file' => $file,
+            'import_mode' => 'replace',
+        ])
+        ->assertRedirect();
+
+    $day1 = MaintenanceDeviation::query()->where('day_number', 1)->first();
+    $day2 = MaintenanceDeviation::query()->where('day_number', 2)->first();
+
+    expect(MaintenanceDeviation::query()->count())->toBe(2)
+        ->and($day1)->not->toBeNull()
+        ->and($day1->row_type)->toBe('on_leave')
+        ->and($day1->status_note)->toBe('مسؤول الصيانة مجاز')
+        ->and($day2)->not->toBeNull()
+        ->and($day2->row_type)->toBe('active')
+        ->and((int) round((float) $day2->preventive_deviation_rate))->toBe(35);
 });
