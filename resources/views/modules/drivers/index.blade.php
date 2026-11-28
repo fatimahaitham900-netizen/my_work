@@ -212,12 +212,6 @@
             @endif
         </x-module.toolbar>
 
-        @if (session('status'))
-            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-bold text-emerald-900">
-                {{ session('status') }}
-            </div>
-        @endif
-
         @if ($errors->has('file'))
             <div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-sm font-bold text-rose-900">
                 {{ $errors->first('file') }}
@@ -239,7 +233,12 @@
                 @elseif ($currentView === 'equipment_type_summary')
                     @include('modules.drivers._equipment_type_summary', ['summary' => $summary])
                 @elseif ($isWorkshopStaff)
-                    @include('modules.drivers._workshop_staff_table', ['records' => $records, 'filteredSalaryTotal' => $filteredSalaryTotal, 'kpis' => $kpis])
+                    @include('modules.drivers._workshop_staff_table', [
+                        'records' => $records,
+                        'filteredSalaryTotal' => $filteredSalaryTotal,
+                        'kpis' => $kpis,
+                        'workshopSummary' => $workshopSummary ?? null,
+                    ])
                 @else
                     @include('modules.drivers._table', ['records' => $records, 'filteredSalaryTotal' => $filteredSalaryTotal])
                 @endif

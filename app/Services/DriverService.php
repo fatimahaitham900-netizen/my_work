@@ -449,6 +449,100 @@ class DriverService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
+    public function workshopStaffSummary(array $filters = []): array
+    {
+        $scopedFilters = array_merge($filters, ['staff_category' => Driver::CATEGORY_WORKSHOP_STAFF]);
+        $staff = $this->filteredQuery($scopedFilters)
+            ->get(['branch', 'site_location', 'job_title', 'nationality', 'salary', 'status']);
+
+        $grandTotal = $staff->count();
+        $totalSalary = 0.0;
+
+        $jobTotals = [];
+        $jobSalaries = [];
+        $jobBranchCounts = [];
+        $branchTotals = [];
+        $branchActive = [];
+        $branchSalaries = [];
+
+        foreach ($staff as $member) {
+            $branch = trim((string) ($member->branch ?? '')) ?: 'غير محدد';
+            $job = trim((string) ($member->job_title ?? '')) ?: 'غير محدد';
+            $salary = (float) $member->salary;
+            $statusText = trim((string) ($member->status ?? ''));
+            $isActive = $statusText === '' || str_contains($statusText, 'نشط');
+
+            $totalSalary += $salary;
+
+            $jobTotals[$job] = ($jobTotals[$job] ?? 0) + 1;
+            $jobSalaries[$job] = ($jobSalaries[$job] ?? 0.0) + $salary;
+            $jobBranchCounts[$job][$branch] = ($jobBranchCounts[$job][$branch] ?? 0) + 1;
+
+            $branchTotals[$branch] = ($branchTotals[$branch] ?? 0) + 1;
+            $branchActive[$branch] = ($branchActive[$branch] ?? 0) + ($isActive ? 1 : 0);
+            $branchSalaries[$branch] = ($branchSalaries[$branch] ?? 0.0) + $salary;
+        }
+
+        arsort($jobTotals);
+        arsort($branchTotals);
+
+        $branches = array_keys($branchTotals);
+
+        $matrixRows = [];
+        foreach ($jobTotals as $job => $count) {
+            $counts = [];
+            foreach ($branches as $br) {
+                $counts[$br] = (int) ($jobBranchCounts[$job][$br] ?? 0);
+            }
+
+            $matrixRows[] = [
+                'job_title' => $job,
+                'counts' => $counts,
+                'total' => $count,
+                'salary' => round((float) ($jobSalaries[$job] ?? 0.0), 2),
+                'percentage' => $grandTotal > 0 ? round(($count / $grandTotal) * 100, 1) : 0.0,
+            ];
+        }
+
+        $branchRows = [];
+        foreach ($branchTotals as $branch => $count) {
+            $branchRows[] = [
+                'branch' => $branch,
+                'count' => $count,
+                'active_count' => (int) ($branchActive[$branch] ?? 0),
+                'salary' => round((float) ($branchSalaries[$branch] ?? 0.0), 2),
+                'percentage' => $grandTotal > 0 ? round(($count / $grandTotal) * 100, 1) : 0.0,
+            ];
+        }
+
+        $jobRows = [];
+        foreach ($jobTotals as $job => $count) {
+            $jobRows[] = [
+                'job_title' => $job,
+                'count' => $count,
+                'salary' => round((float) ($jobSalaries[$job] ?? 0.0), 2),
+                'percentage' => $grandTotal > 0 ? round(($count / $grandTotal) * 100, 1) : 0.0,
+            ];
+        }
+
+        return [
+            'grand_total' => $grandTotal,
+            'total_salary' => round($totalSalary, 2),
+            'branches' => $branches,
+            'branch_totals' => $branchTotals,
+            'branch_salaries' => $branchSalaries,
+            'matrix_rows' => $matrixRows,
+            'by_branch' => $branchRows,
+            'by_job' => $jobRows,
+        ];
+    }
+
+    /**
+     * Build executive summary matrices for السائقين (Job × Branch, Nationality, Sponsor).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
     public function summary(array $filters = []): array
     {
         $distMap = $this->distributionLookupMap();

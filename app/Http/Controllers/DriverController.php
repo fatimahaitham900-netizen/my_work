@@ -42,6 +42,7 @@ class DriverController extends Controller
         $filteredSalaryTotal = $this->service->filteredSalaryTotal($filters);
         $kpis = $this->service->kpis();
         $summary = $this->service->summary($activeView === 'workshop_staff' ? [] : $filters);
+        $workshopSummary = $activeView === 'workshop_staff' ? $this->service->workshopStaffSummary($filters) : null;
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
             $partialView = match ($activeView) {
@@ -57,6 +58,8 @@ class DriverController extends Controller
                     'records' => $records,
                     'filteredSalaryTotal' => $filteredSalaryTotal,
                     'summary' => $summary,
+                    'workshopSummary' => $workshopSummary,
+                    'kpis' => $kpis,
                 ])->render(),
                 'export_url' => route('drivers.export', array_filter($filters)),
                 'total' => $records->total(),
@@ -70,6 +73,7 @@ class DriverController extends Controller
             'filters' => $filters,
             'activeView' => $activeView,
             'summary' => $summary,
+            'workshopSummary' => $workshopSummary,
             'options' => $this->service->filterOptions($staffCategory),
         ]);
     }
