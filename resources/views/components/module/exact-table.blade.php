@@ -7,36 +7,32 @@
 ])
 
 @php
-    $colCount = count($headers);
-    $density = match (true) {
-        $colCount >= 11 => 'compact',
-        $colCount >= 7 => 'medium',
-        default => 'spacious',
-    };
-
-    $thPadding = match ($density) {
-        'compact' => 'px-2.5 py-3 text-[11px] sm:text-xs leading-snug',
-        'medium' => 'px-3 py-3.5 text-xs leading-snug',
-        default => 'px-4 py-4 text-[13px]',
-    };
-
-    $tdPadding = match ($density) {
-        'compact' => 'px-2.5 py-2.5 text-[11px] sm:text-xs leading-relaxed',
-        'medium' => 'px-3 py-3 text-xs sm:text-[13px] leading-relaxed',
-        default => 'px-4 py-3.5 text-sm leading-relaxed',
-    };
-
-    $maxCellWidth = match ($density) {
-        'compact' => 'max-w-[170px]',
-        'medium' => 'max-w-[210px]',
-        default => 'max-w-[290px]',
-    };
-
     $classifyHeader = static function (string $header): string {
         $clean = trim($header);
         $lower = mb_strtolower($clean, 'UTF-8');
+
         if (in_array($lower, ['م', 'م.', '#', 'ت', 'تسلسل', 'no', 'no.', 'sn', 's/n'], true)) {
             return 'serial';
+        }
+        foreach (['الكود', 'كود المعدة', 'كود السيارة', 'كود المركبة', 'كود', 'code'] as $k) {
+            if (mb_stripos($clean, $k) !== false) {
+                return 'code';
+            }
+        }
+        foreach (['الورشة', 'الورشه', 'الفرع', 'branch', 'workshop'] as $k) {
+            if (mb_stripos($clean, $k) !== false) {
+                return 'badge_location';
+            }
+        }
+        foreach (['أيام', 'ايام', 'مدة التوقف', 'days'] as $k) {
+            if (mb_stripos($clean, $k) !== false) {
+                return 'days';
+            }
+        }
+        foreach (['حجم العطل', 'درجة العطل', 'الخطورة', 'severity'] as $k) {
+            if (mb_stripos($clean, $k) !== false) {
+                return 'severity';
+            }
         }
         foreach (['الموقف', 'حالة', 'الحالة', 'الحاله', 'status'] as $k) {
             if (mb_stripos($clean, $k) !== false && mb_stripos($clean, 'ملاحظ') === false) {
@@ -48,14 +44,9 @@
                 return 'money';
             }
         }
-        foreach (['أيام', 'ايام', 'مدة التوقف', 'days'] as $k) {
+        foreach (['العطل', 'وصف', 'ملاحظ', 'السبب', 'التشخيص', 'notes', 'description'] as $k) {
             if (mb_stripos($clean, $k) !== false) {
-                return 'days';
-            }
-        }
-        foreach (['حجم العطل', 'درجة العطل', 'الخطورة', 'severity'] as $k) {
-            if (mb_stripos($clean, $k) !== false) {
-                return 'severity';
+                return 'long_text';
             }
         }
 
@@ -69,13 +60,19 @@
 @endphp
 
 <div class="max-h-[76vh] overflow-auto bg-white">
-    <table class="w-full min-w-full border-collapse border-2 border-slate-900 text-sm">
-        <thead class="sticky top-0 z-20 bg-slate-950 font-black text-white shadow-md">
+    <table class="executive-excel-table min-w-max w-full text-sm">
+        <thead class="sticky top-0 z-20 bg-slate-950 text-xs sm:text-sm font-black text-white shadow-md">
             <tr>
                 @foreach ($headers as $header)
+                    @php
+                        $hKind = $headerKinds[$header] ?? 'default';
+                        $thAccent = $hKind === 'days'
+                            ? 'bg-rose-950 text-rose-200'
+                            : 'bg-slate-950 text-white';
+                    @endphp
                     <th
                         scope="col"
-                        class="sticky top-0 z-20 border-b-2 border-slate-600 {{ ! $loop->last ? 'border-e-2 border-slate-600' : '' }} bg-slate-950 {{ $thPadding }} {{ $colCount >= 7 ? 'whitespace-normal' : 'whitespace-nowrap' }} text-center align-middle tracking-tight"
+                        class="sticky top-0 z-20 {{ $thAccent }} px-3.5 py-3.5 whitespace-nowrap text-center align-middle tracking-tight"
                     >
                         {{ $header }}
                     </th>
@@ -87,63 +84,78 @@
                 @php
                     $autoRowNumber = ($records->firstItem() ?? 1) + $loop->index;
                 @endphp
-                <tr class="border-b-2 border-slate-700 odd:bg-white even:bg-slate-100/75 hover:bg-sky-50/80 transition-colors">
+                <tr class="odd:bg-white even:bg-slate-50/90 hover:bg-sky-50/70 transition-colors">
                     @foreach ($headers as $header)
                         @php
                             $kind = $headerKinds[$header] ?? 'default';
                             $displayValue = $kind === 'serial'
                                 ? (string) $autoRowNumber
                                 : \App\Support\ExtraColumns::exactValue($record, $header);
+
                             $isLtr = $kind !== 'serial' && $displayValue !== '—' && (bool) preg_match('/^[A-Za-z0-9_\-\/\.,:\s%]+$/', $displayValue);
-                            $isShortCodeOrDate = $kind === 'serial'
-                                || $displayValue === '—'
-                                || ($isLtr && mb_strlen($displayValue, 'UTF-8') <= 20)
-                                || (bool) preg_match('/^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$/', $displayValue);
-                            $wrapClass = $isShortCodeOrDate
-                                ? 'whitespace-nowrap'
-                                : "whitespace-normal break-words {$maxCellWidth}";
+
+                            $wrapClass = match ($kind) {
+                                'long_text' => 'min-w-[230px] max-w-[360px] whitespace-normal break-words text-start leading-relaxed',
+                                'serial', 'code', 'badge_location', 'days', 'severity', 'status', 'money' => 'whitespace-nowrap text-center',
+                                default => ($displayValue === '—' || mb_strlen($displayValue, 'UTF-8') <= 24)
+                                    ? 'whitespace-nowrap text-center'
+                                    : 'min-w-[160px] max-w-[260px] whitespace-normal break-words text-center leading-relaxed',
+                            };
 
                             $cellAccent = match (true) {
-                                $kind === 'serial' || $loop->first => 'bg-slate-200/70 text-slate-950 font-black',
-                                $kind === 'money' && $displayValue !== '—' => 'bg-emerald-50/40 text-emerald-950',
-                                $kind === 'days' && $displayValue !== '—' => 'bg-rose-50/75 text-rose-700 font-black',
-                                default => 'text-slate-950',
+                                $kind === 'serial' => 'bg-slate-100 text-slate-950 font-black',
+                                $kind === 'money' && $displayValue !== '—' => 'bg-emerald-50/50 text-emerald-950 font-black',
+                                $kind === 'days' && $displayValue !== '—' => 'bg-rose-50/80 text-rose-700 font-black',
+                                default => 'text-slate-900',
                             };
 
                             $statusPillClass = null;
                             if ($kind === 'status' && $displayValue !== '—') {
                                 $statusPillClass = match (true) {
-                                    str_contains($displayValue, 'نشط') || str_contains($displayValue, 'تشغيل') || str_contains($displayValue, 'مكتمل') || str_contains($displayValue, 'تم التعويض') || str_contains($displayValue, 'تم الاصلاح') || str_contains($displayValue, 'تم الإصلاح') => 'bg-emerald-100/90 text-emerald-950 ring-1 ring-inset ring-emerald-600/30',
-                                    str_contains($displayValue, 'متعطل') || str_contains($displayValue, 'منتهي') || str_contains($displayValue, 'متأخر') || str_contains($displayValue, 'مرفوض') => 'bg-rose-100/90 text-rose-950 ring-1 ring-inset ring-rose-600/30',
-                                    str_contains($displayValue, 'بانتظار') || str_contains($displayValue, 'انتظار') || str_contains($displayValue, 'متوقف') || str_contains($displayValue, 'بدون') || str_contains($displayValue, 'تحت') || str_contains($displayValue, 'قيد') => 'bg-amber-100/90 text-amber-950 ring-1 ring-inset ring-amber-600/35',
-                                    default => 'bg-sky-100/80 text-sky-950 ring-1 ring-inset ring-sky-600/25',
+                                    str_contains($displayValue, 'تم الاصلاح') || str_contains($displayValue, 'تم الإصلاح') || str_contains($displayValue, 'نشط') || str_contains($displayValue, 'تشغيل') || str_contains($displayValue, 'مكتمل') || str_contains($displayValue, 'تم التعويض') => 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/35',
+                                    str_contains($displayValue, 'دعم مالي') || str_contains($displayValue, 'متعطل') || str_contains($displayValue, 'منتهي') || str_contains($displayValue, 'متأخر') || str_contains($displayValue, 'مرفوض') => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/35',
+                                    str_contains($displayValue, 'متوقف تسعير') => 'bg-orange-100 text-orange-900 ring-1 ring-inset ring-orange-600/35',
+                                    str_contains($displayValue, 'توريد قطع') || str_contains($displayValue, 'بانتظار') || str_contains($displayValue, 'انتظار') || str_contains($displayValue, 'متوقف') || str_contains($displayValue, 'بدون') || str_contains($displayValue, 'تحت') || str_contains($displayValue, 'قيد') => 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/35',
+                                    str_contains($displayValue, 'كشف') => 'bg-indigo-100 text-indigo-900 ring-1 ring-inset ring-indigo-600/35',
+                                    str_contains($displayValue, 'نقل') => 'bg-purple-100 text-purple-900 ring-1 ring-inset ring-purple-600/35',
+                                    str_contains($displayValue, 'مؤجل') => 'bg-slate-200 text-slate-800 ring-1 ring-inset ring-slate-500/30',
+                                    default => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-600/30',
                                 };
                             }
+
                             $severityPillClass = null;
                             if ($kind === 'severity' && $displayValue !== '—') {
                                 $severityPillClass = match (true) {
-                                    str_contains($displayValue, 'ثقيل') || str_contains($displayValue, 'حرج') => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/30',
-                                    str_contains($displayValue, 'متوسط') => 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-600/30',
-                                    default => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-600/25',
+                                    str_contains($displayValue, 'ثقيل') || str_contains($displayValue, 'حرج') => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/35',
+                                    str_contains($displayValue, 'متوسط') => 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-600/35',
+                                    default => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-600/30',
                                 };
                             }
                         @endphp
                         <td
-                            @if ($isLtr) dir="ltr" @endif
-                            class="{{ ! $loop->last ? 'border-e-2 border-slate-500' : '' }} {{ $cellAccent }} {{ $tdPadding }} {{ $wrapClass }} text-center align-middle font-bold tabular-nums"
+                            @if ($isLtr && $kind !== 'code') dir="ltr" @endif
+                            class="{{ $cellAccent }} {{ $wrapClass }} px-3.5 py-3 text-sm font-bold align-middle tabular-nums"
                         >
                             @if ($displayValue === '—')
-                                <span class="font-semibold text-slate-300">—</span>
+                                <span class="font-bold text-slate-400">—</span>
+                            @elseif ($kind === 'code')
+                                <code dir="ltr" class="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs sm:text-sm font-black text-slate-950 ring-1 ring-inset ring-slate-300">
+                                    {{ $displayValue }}
+                                </code>
+                            @elseif ($kind === 'badge_location')
+                                <span class="inline-flex items-center rounded-full bg-sky-50 px-3 py-1 text-xs sm:text-sm font-extrabold text-sky-900 ring-1 ring-inset ring-sky-600/25">
+                                    {{ $displayValue }}
+                                </span>
                             @elseif ($kind === 'days')
-                                <span class="inline-flex items-center justify-center rounded-lg bg-rose-100 px-2.5 py-0.5 text-xs sm:text-sm font-black text-rose-700 ring-1 ring-inset ring-rose-600/30 tabular-nums">
+                                <span class="inline-flex items-center justify-center rounded-lg bg-rose-100 px-3 py-1 text-sm font-black text-rose-700 ring-1 ring-inset ring-rose-600/35 tabular-nums">
                                     {{ $displayValue }}
                                 </span>
                             @elseif ($severityPillClass !== null)
-                                <span class="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] sm:text-xs font-black {{ $severityPillClass }}">
+                                <span class="inline-flex items-center justify-center rounded-full px-3 py-1 text-xs sm:text-sm font-black {{ $severityPillClass }}">
                                     {{ $displayValue }}
                                 </span>
                             @elseif ($statusPillClass !== null)
-                                <span class="inline-flex items-center justify-center rounded-lg px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold leading-snug {{ $statusPillClass }}">
+                                <span class="inline-flex items-center justify-center rounded-full px-3 py-1 text-xs sm:text-sm font-extrabold leading-snug {{ $statusPillClass }}">
                                     {{ $displayValue }}
                                 </span>
                             @else
@@ -162,7 +174,7 @@
         </tbody>
         @if ($footerTotalLabel !== null && $footerTotalValue !== null && $records->total() > 0)
             <tfoot class="sticky bottom-0 z-10 bg-slate-950 text-sm font-black text-white shadow-inner">
-                <tr class="border-t-2 border-slate-700">
+                <tr>
                     <td colspan="{{ max(1, count($headers)) }}" class="px-4 py-3.5 text-center">
                         <span>{{ $footerTotalLabel }}:</span>
                         <span class="ms-2 inline-flex items-center rounded-lg bg-emerald-700 px-3 py-1 text-sm font-black text-white tabular-nums">

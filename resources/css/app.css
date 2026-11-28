@@ -102,3 +102,40 @@
         grid-column: span 8 / span 8;
     }
 }
+
+/* Rock-solid executive table gridlines (never disappear on sticky headers or high-DPI zoom) */
+.executive-excel-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    border-top: 2px solid #0f172a;
+    border-right: 2px solid #0f172a;
+}
+
+.executive-excel-table thead th {
+    border-bottom: 2px solid #334155;
+    border-left: 2px solid #334155;
+}
+
+.executive-excel-table thead th:last-child {
+    border-left: 2px solid #0f172a;
+}
+
+.executive-excel-table tbody td {
+    border-bottom: 2px solid #64748b;
+    border-left: 2px solid #64748b;
+}
+
+.executive-excel-table tbody td:last-child {
+    border-left: 2px solid #0f172a;
+}
+
+.executive-excel-table tbody tr:last-child td {
+    border-bottom: 2px solid #0f172a;
+}
+
+.executive-excel-table tfoot td {
+    border-top: 2px solid #0f172a;
+    border-bottom: 2px solid #0f172a;
+    border-left: 2px solid #0f172a;
+}
