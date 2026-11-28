@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\DriverStoppageStatus;
 use App\Models\BreakdownDriverStoppage;
 use App\Models\EquipmentBreakdown;
+use App\Support\ExtraColumns;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -95,7 +96,163 @@ class BreakdownDriverStoppageService
      */
     public function paginate(array $filters, int $perPage = 25): LengthAwarePaginator
     {
-        return $this->filteredQuery($filters)->paginate($perPage)->withQueryString();
+        $paginator = $this->filteredQuery($filters)->paginate($perPage)->withQueryString();
+        $breakdownMap = $this->breakdownsByNormalizedCode($paginator->getCollection());
+
+        if (! empty($breakdownMap)) {
+            $paginator->getCollection()->transform(
+                fn (BreakdownDriverStoppage $stoppage): BreakdownDriverStoppage => $this->applyLiveBreakdownLink($stoppage, $breakdownMap),
+            );
+        }
+
+        return $paginator;
+    }
+
+    /**
+     * Extract the authoritative workshop status (الموقف) and status notes (ملاحظات الموقف) from an EquipmentBreakdown.
+     *
+     * @return array{workshop_status: string, status_notes: string}
+     */
+    public static function extractBreakdownStatusAndNotes(EquipmentBreakdown $breakdown): array
+    {
+        $status = trim((string) ($breakdown->workshop_status ?? ''));
+        if ($status === '' || $status === '—' || $status === '-') {
+            foreach (['الموقف', 'موقف الورش', 'موقف الورشة', 'موقف الورشه'] as $header) {
+                $candidate = ExtraColumns::exactValue($breakdown, $header);
+                if ($candidate !== '—' && $candidate !== '') {
+                    $status = $candidate;
+                    break;
+                }
+            }
+        }
+        if ($status === '' || $status === '—' || $status === '-') {
+            $status = $breakdown->repair_status?->label() ?? '';
+        }
+
+        $notes = '';
+        foreach (['ملاحظات الموقف', 'ملاحظة الموقف', 'ملاحظه الموقف', 'ملاحظات', 'ملاحظة', 'ملاحظه'] as $header) {
+            $candidate = ExtraColumns::exactValue($breakdown, $header);
+            if ($candidate !== '—' && $candidate !== '') {
+                $notes = $candidate;
+                break;
+            }
+        }
+        if ($notes === '') {
+            $rawNotes = trim((string) ($breakdown->notes ?? ''));
+            if ($rawNotes !== '' && $rawNotes !== '—' && $rawNotes !== '-') {
+                $notes = $rawNotes;
+            }
+        }
+
+        return [
+            'workshop_status' => $status,
+            'status_notes' => $notes,
+        ];
+    }
+
+    /**
+     * Live-apply linked الموقف and ملاحظات الموقف from "معدات متعطلة بالورش" onto a stoppage model for display & export.
+     *
+     * @param  array<string, EquipmentBreakdown>  $breakdownMap
+     */
+    public function applyLiveBreakdownLink(BreakdownDriverStoppage $stoppage, array $breakdownMap): BreakdownDriverStoppage
+    {
+        $norm = self::normalizeEquipmentCode($stoppage->equipment_code);
+        if ($norm === '' || ! isset($breakdownMap[$norm])) {
+            return $stoppage;
+        }
+
+        $breakdown = $breakdownMap[$norm];
+        $linked = self::extractBreakdownStatusAndNotes($breakdown);
+
+        $stoppage->breakdown_id = $breakdown->id;
+        if ($linked['workshop_status'] !== '') {
+            $stoppage->workshop_status = $linked['workshop_status'];
+        }
+        if ($linked['status_notes'] !== '') {
+            $stoppage->notes = $linked['status_notes'];
+        }
+
+        $extra = $stoppage->extra_columns;
+        if (is_array($extra) && isset($extra[ExtraColumns::EXACT_KEY]) && is_array($extra[ExtraColumns::EXACT_KEY])) {
+            $exact = $extra[ExtraColumns::EXACT_KEY];
+            $statusUpdated = false;
+            $notesUpdated = false;
+
+            foreach (array_keys($exact) as $header) {
+                $cleanHeader = trim((string) $header);
+                if (in_array($cleanHeader, ['الموقف', 'موقف الورش', 'موقف الورشة', 'موقف الورشه'], true)) {
+                    if ($linked['workshop_status'] !== '') {
+                        $exact[$header] = $linked['workshop_status'];
+                    }
+                    $statusUpdated = true;
+                } elseif (in_array($cleanHeader, ['ملاحظات الموقف', 'ملاحظة الموقف', 'ملاحظه الموقف', 'ملاحظات', 'ملاحظة', 'ملاحظه'], true)) {
+                    if ($linked['status_notes'] !== '') {
+                        $exact[$header] = $linked['status_notes'];
+                    }
+                    $notesUpdated = true;
+                }
+            }
+
+            if (! $statusUpdated && $linked['workshop_status'] !== '') {
+                $exact['الموقف'] = $linked['workshop_status'];
+            }
+            if (! $notesUpdated && $linked['status_notes'] !== '') {
+                $exact['ملاحظات الموقف'] = $linked['status_notes'];
+            }
+
+            $extra[ExtraColumns::EXACT_KEY] = $exact;
+            $stoppage->extra_columns = $extra;
+        }
+
+        return $stoppage;
+    }
+
+    /**
+     * Permanently sync الموقف and ملاحظات الموقف on all BreakdownDriverStoppage records from EquipmentBreakdown.
+     */
+    public function syncFromBreakdowns(): int
+    {
+        $stoppages = BreakdownDriverStoppage::query()
+            ->whereNotNull('equipment_code')
+            ->where('equipment_code', '!=', '')
+            ->get();
+
+        if ($stoppages->isEmpty()) {
+            return 0;
+        }
+
+        $breakdownMap = $this->breakdownsByNormalizedCode($stoppages);
+        if (empty($breakdownMap)) {
+            return 0;
+        }
+
+        $updated = 0;
+        foreach ($stoppages as $stoppage) {
+            $norm = self::normalizeEquipmentCode($stoppage->equipment_code);
+            if ($norm === '' || ! isset($breakdownMap[$norm])) {
+                continue;
+            }
+
+            $beforeStatus = $stoppage->workshop_status;
+            $beforeNotes = $stoppage->notes;
+            $beforeExtra = $stoppage->extra_columns;
+            $beforeBreakdownId = $stoppage->breakdown_id;
+
+            $this->applyLiveBreakdownLink($stoppage, $breakdownMap);
+
+            if (
+                $stoppage->breakdown_id !== $beforeBreakdownId
+                || $stoppage->workshop_status !== $beforeStatus
+                || $stoppage->notes !== $beforeNotes
+                || $stoppage->extra_columns !== $beforeExtra
+            ) {
+                $stoppage->save();
+                $updated++;
+            }
+        }
+
+        return $updated;
     }
 
     /**
@@ -151,6 +308,7 @@ class BreakdownDriverStoppageService
                 'cost_note',
                 'expected_repair_date',
                 'notes',
+                'extra_columns',
             ]);
 
         $map = [];
@@ -255,6 +413,10 @@ class BreakdownDriverStoppageService
     public function exportCsv(array $filters): StreamedResponse
     {
         $records = $this->filteredQuery($filters)->get();
+        $breakdownMap = $this->breakdownsByNormalizedCode($records);
+        if (! empty($breakdownMap)) {
+            $records->transform(fn (BreakdownDriverStoppage $item): BreakdownDriverStoppage => $this->applyLiveBreakdownLink($item, $breakdownMap));
+        }
 
         $headers = [
             'م',
@@ -267,7 +429,8 @@ class BreakdownDriverStoppageService
             'آخر تشغيل',
             'عدد أيام التوقف',
             'تشخيص العطل',
-            'موقف الورش',
+            'الموقف',
+            'ملاحظات الموقف',
             'الإجراء المتخذ',
             'الحالة',
         ];
@@ -284,16 +447,18 @@ class BreakdownDriverStoppageService
             $item->idle_days,
             $item->fault_diagnosis,
             $item->workshop_status,
+            $item->notes,
             $item->action_taken,
             $item->status->label(),
         ]);
 
         return $this->csvExportService->stream(
-            filename: 'breakdown-stoppages-'.now()->format('Y-m-d').'.csv',
+            filename: 'breakdown-stoppages-'.now()->format('Y-m-d').'.xlsx',
             auditableClass: BreakdownDriverStoppage::class,
             headers: $headers,
             rows: $rows,
             filters: $filters,
+            sheetTitle: 'سائقين متوقفين على أعطال المعدات',
         );
     }
 

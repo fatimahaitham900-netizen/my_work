@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Cache;
 
 class DashboardService
 {
-    public const string CACHE_KEY = 'executive_dashboard.summary.v23';
+    public const string CACHE_KEY = 'executive_dashboard.summary.v24';
 
     public const int CACHE_TTL_SECONDS = 300;
 

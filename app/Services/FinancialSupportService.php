@@ -162,20 +162,23 @@ class FinancialSupportService
             ->get()
             ->keyBy('support_month');
 
-        $underRepairByMonth = FinancialSupportTransfer::query()
+        $notTransferredByMonth = FinancialSupportTransfer::query()
             ->where(static function (Builder $sub): void {
-                $sub->where('repair_status', 'like', '%لم يتم الاصلاح%')
-                    ->orWhere('repair_status', 'like', '%لم يتم الإصلاح%')
-                    ->orWhere('repair_status', 'like', '%لم يتم اصلاح%');
+                $sub->where('transfer_stage', 'like', '%لم يتم التحويل%')
+                    ->orWhere('transfer_stage', 'like', '%لم يتم تحويل%')
+                    ->orWhere('repair_status', 'like', '%لم يتم التحويل%')
+                    ->orWhere('repair_status', 'like', '%لم يتم تحويل%');
             })
-            ->selectRaw('support_month, COUNT(*) as under_repair_rows')
+            ->selectRaw('support_month, COALESCE(SUM(amount), 0) as not_transferred_sum')
             ->groupBy('support_month')
-            ->pluck('under_repair_rows', 'support_month');
+            ->pluck('not_transferred_sum', 'support_month');
 
-        return $this->monthSummaries()->map(static function (FinancialSupportMonth $month) use ($countsByMonth, $underRepairByMonth): array {
+        return $this->monthSummaries()->map(static function (FinancialSupportMonth $month) use ($countsByMonth, $notTransferredByMonth): array {
             $stats = $countsByMonth->get($month->month);
-            $liveUnderRepair = (int) ($underRepairByMonth[$month->month] ?? 0);
-            $effectiveUnderRepair = max((int) $month->under_repair_count, $liveUnderRepair);
+            $totalEquipment = (int) $month->total_equipment_count;
+            $repairedCount = (int) $month->repaired_count;
+            $remainingCount = max(0, $totalEquipment - $repairedCount);
+            $liveNotTransferred = round((float) ($notTransferredByMonth[$month->month] ?? 0), 2);
 
             return [
                 'id' => $month->id,
@@ -187,10 +190,10 @@ class FinancialSupportService
                 'repair_support_amount' => (float) $month->repair_support_amount,
                 'custody_amount' => (float) $month->custody_amount,
                 'total_amount' => (float) $month->total_amount,
-                'not_transferred_amount' => $month->not_transferred_amount !== null ? (float) $month->not_transferred_amount : null,
-                'total_equipment_count' => (int) $month->total_equipment_count,
-                'repaired_count' => (int) $month->repaired_count,
-                'under_repair_count' => $effectiveUnderRepair,
+                'not_transferred_amount' => $liveNotTransferred > 0 ? $liveNotTransferred : null,
+                'total_equipment_count' => $totalEquipment,
+                'repaired_count' => $repairedCount,
+                'under_repair_count' => $remainingCount,
             ];
         })->values()->all();
     }
@@ -214,13 +217,7 @@ class FinancialSupportService
      */
     public function dashboardTableSummary(): array
     {
-        $tabs = $this->monthTabs();
-
-        // Hide months 8 and 9 unless an unrepaired equipment appears in their sheet
-        $visibleRows = array_values(array_filter(
-            $tabs,
-            static fn (array $row): bool => ! in_array((int) $row['month'], [8, 9], true) || (int) $row['under_repair_count'] > 0,
-        ));
+        $visibleRows = $this->monthTabs();
 
         $totals = [
             'repair_support_amount' => 0.0,

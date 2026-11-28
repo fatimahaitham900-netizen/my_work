@@ -232,3 +232,43 @@ it('decodes extra_columns even if MariaDB returns a raw JSON string', function (
     expect(ExtraColumns::exactHeaders([$fakeRow]))->toBe(['العمود الأول', 'العمود الثاني'])
         ->and(ExtraColumns::exactValue($fakeRow, 'العمود الأول'))->toBe('قيمة أ');
 });
+
+it('smoothly appends 1 or 2 new rows without deleting existing data when import_mode is append', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+    $initialCsv = implode("\n", [
+        'رقم العقد,الفرع,اسم المقاول,مبلغ الإيجار',
+        'CNT-1,الرياض,شركة الأولى,10000',
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('rental-equipment.import.direct'), [
+            'file' => UploadedFile::fake()->createWithContent('initial.csv', "\xEF\xBB\xBF".$initialCsv),
+        ])
+        ->assertRedirect();
+
+    expect(RentalEquipment::query()->count())->toBe(1);
+
+    // Append 2 new rows without deleting the existing row
+    $appendCsv = implode("\n", [
+        'رقم العقد,الفرع,اسم المقاول,مبلغ الإيجار',
+        'CNT-2,مكة,شركة الثانية,15000',
+        'CNT-3,نجران,شركة الثالثة,20000',
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('rental-equipment.import.direct'), [
+            'file' => UploadedFile::fake()->createWithContent('append.csv', "\xEF\xBB\xBF".$appendCsv),
+            'import_mode' => 'append',
+        ])
+        ->assertRedirect();
+
+    expect(RentalEquipment::query()->count())->toBe(3);
+
+    $this->actingAs($admin)
+        ->get(route('rental-equipment.index'))
+        ->assertOk()
+        ->assertSee('CNT-1')
+        ->assertSee('CNT-2')
+        ->assertSee('CNT-3');
+});

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Carbon\Carbon;
+use DateTimeInterface;
+
 final class ExtraColumns
 {
     public const EXACT_KEY = '__exact__';
@@ -55,6 +58,19 @@ final class ExtraColumns
             return '—';
         }
 
+        // Live-compute "تاريخ اليوم" dynamically
+        if (self::isTodayDateHeader($header)) {
+            return today()->format('Y-m-d');
+        }
+
+        // Live-compute "أيام التوقف / عدد أيام التوقف / مدة التوقف" dynamically from the stoppage date
+        if (self::isStoppageDaysHeader($header)) {
+            $computedDays = self::computeLiveStoppageDays($record, $exact);
+            if ($computedDays !== null) {
+                return (string) $computedDays;
+            }
+        }
+
         $value = trim((string) ($exact[$header] ?? ''));
         if ($value === '' || $value === '-' || $value === '—') {
             return '—';
@@ -89,7 +105,7 @@ final class ExtraColumns
 
             foreach (array_keys($extra) as $header) {
                 $label = trim((string) $header);
-                if ($label !== '' && $label !== self::EXACT_KEY && ! in_array($label, $headers, true)) {
+                if ($label !== '' && $label !== self::EXACT_KEY && ! str_starts_with($label, '__') && ! in_array($label, $headers, true)) {
                     $headers[] = $label;
                 }
             }
@@ -128,5 +144,75 @@ final class ExtraColumns
         }
 
         return false;
+    }
+
+    private static function isTodayDateHeader(string $header): bool
+    {
+        $clean = trim($header);
+
+        return in_array($clean, ['تاريخ اليوم', 'اليوم', 'today'], true);
+    }
+
+    private static function isStoppageDaysHeader(string $header): bool
+    {
+        $clean = trim($header);
+        foreach (['أيام التوقف', 'ايام التوقف', 'عدد أيام التوقف', 'عدد ايام التوقف', 'مدة التوقف', 'أيام الخمول', 'ايام الخمول', 'idle_days', 'downtime_days'] as $needle) {
+            if (mb_stripos($clean, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $exact
+     */
+    private static function computeLiveStoppageDays(object $record, array $exact): ?int
+    {
+        // 1. Prefer structured model date attributes
+        foreach (['stoppage_start_date', 'breakdown_date', 'unassigned_since', 'idle_since'] as $prop) {
+            $val = $record->{$prop} ?? null;
+            if ($val instanceof DateTimeInterface) {
+                return max(0, (int) Carbon::instance($val)->startOfDay()->diffInDays(today(), false));
+            }
+        }
+
+        // 2. Fallback to any stoppage/last-operation date column inside the imported exact columns
+        foreach ($exact as $colHeader => $rawDate) {
+            $h = trim((string) $colHeader);
+            $isStopDateHeader = false;
+            foreach (['تاريخ التوقف', 'آخر تشغيل', 'اخر تشغيل', 'أخر تشغيل', 'تاريخ العطل', 'تاريخ التعطل', 'تاريخ الدخول', 'بدون معدة منذ'] as $needle) {
+                if (mb_stripos($h, $needle) !== false) {
+                    $isStopDateHeader = true;
+                    break;
+                }
+            }
+
+            if (! $isStopDateHeader) {
+                continue;
+            }
+
+            $dateStr = trim((string) ($rawDate ?? ''));
+            if ($dateStr === '' || $dateStr === '—' || $dateStr === '-') {
+                continue;
+            }
+
+            try {
+                if (is_numeric($dateStr) && (int) $dateStr > 20000 && (int) $dateStr < 65000) {
+                    $dt = Carbon::create(1899, 12, 30)?->addDays((int) $dateStr);
+                } else {
+                    $dt = Carbon::parse($dateStr);
+                }
+
+                if ($dt instanceof Carbon) {
+                    return max(0, (int) $dt->startOfDay()->diffInDays(today(), false));
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return null;
     }
 }

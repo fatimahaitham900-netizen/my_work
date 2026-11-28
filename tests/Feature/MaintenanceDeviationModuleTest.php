@@ -43,6 +43,27 @@ it('renders maintenance deviations page and dashboard box with regular and preve
         ->assertSee('99%')
         ->assertSee('68%')
         ->assertSee('32%');
+
+    $this->actingAs($admin)
+        ->get(route('maintenance-deviations.index', ['view' => 'analysis']))
+        ->assertOk()
+        ->assertSee('تحليل انحراف الصيانة وطرق المعالجة')
+        ->assertSee('الأسباب الجذرية المرصودة لانحراف الصيانة')
+        ->assertSee('خطة وطرق معالجة انحراف الصيانة');
+
+    MaintenanceDeviation::query()->first()?->update([
+        'extra_columns' => [
+            '__exact__' => [
+                'التاريخ' => '1',
+                'نسبة انحراف الصيانة الوقائية' => 'مسؤول الصيانة مجاز',
+            ],
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('maintenance-deviations.index'))
+        ->assertOk()
+        ->assertSee('مسؤول الصيانة مجاز');
 });
 
 it('creates, updates, exports csv, logs audits, and soft-deletes maintenance deviation records', function (): void {

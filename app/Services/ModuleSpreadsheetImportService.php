@@ -77,29 +77,39 @@ class ModuleSpreadsheetImportService
             return ['imported' => 0, 'deleted' => 0];
         }
 
+        // Automatically sort by highest stoppage/idle days descending when applicable, and re-number serial columns (1..N)
+        $recordsToInsert = $this->sortAndRenumberImportedRecords($recordsToInsert);
+
         /** @var class-string<Model> $modelClass */
         $modelClass = $config['model'];
         $tableName = (new $modelClass)->getTable();
         $tableSchema = $this->describeTableColumns($tableName);
 
-        return DB::transaction(function () use ($modelClass, $module, $recordsToInsert, $context, $tableSchema): array {
-            $deleteQuery = $modelClass::query();
+        $importMode = strtolower(trim((string) ($context['import_mode'] ?? (app()->bound('request') ? request()->input('import_mode', 'replace') : 'replace'))));
+        $isAppendMode = $importMode === 'append';
 
-            // Scoped replacement when user imports under a specific tab (e.g. Regulatory Document Type or Financial Support Month)
-            if (in_array($module, ['regulatory-documents', 'car-regulatory-documents'], true) && ! empty($context['document_type'])) {
-                $deleteQuery->where('document_type', (string) $context['document_type']);
-            } elseif ($module === 'accident-claims' && ! empty($context['record_type'])) {
-                $deleteQuery->where('record_type', (string) $context['record_type']);
-            } elseif ($module === 'drivers' && ! empty($context['staff_category'])) {
-                $deleteQuery->where('staff_category', (string) $context['staff_category']);
-            } elseif ($module === 'financial-support' && ! empty($context['support_month'])) {
-                $deleteQuery->where('support_month', (int) $context['support_month']);
-                if (! empty($context['support_year'])) {
-                    $deleteQuery->where('support_year', (int) $context['support_year']);
+        return DB::transaction(function () use ($modelClass, $module, $recordsToInsert, $context, $tableSchema, $isAppendMode): array {
+            $deletedCount = 0;
+
+            if (! $isAppendMode) {
+                $deleteQuery = $modelClass::query();
+
+                // Scoped replacement when user imports under a specific tab (e.g. Regulatory Document Type or Financial Support Month)
+                if (in_array($module, ['regulatory-documents', 'car-regulatory-documents'], true) && ! empty($context['document_type'])) {
+                    $deleteQuery->where('document_type', (string) $context['document_type']);
+                } elseif ($module === 'accident-claims' && ! empty($context['record_type'])) {
+                    $deleteQuery->where('record_type', (string) $context['record_type']);
+                } elseif ($module === 'drivers' && ! empty($context['staff_category'])) {
+                    $deleteQuery->where('staff_category', (string) $context['staff_category']);
+                } elseif ($module === 'financial-support' && ! empty($context['support_month'])) {
+                    $deleteQuery->where('support_month', (int) $context['support_month']);
+                    if (! empty($context['support_year'])) {
+                        $deleteQuery->where('support_year', (int) $context['support_year']);
+                    }
                 }
-            }
 
-            $deletedCount = $deleteQuery->delete();
+                $deletedCount = $deleteQuery->delete();
+            }
 
             foreach ($recordsToInsert as $attributes) {
                 $safeAttributes = $this->sanitizeAttributesForTable($attributes, $tableSchema);
@@ -108,6 +118,10 @@ class ModuleSpreadsheetImportService
 
             if (in_array($module, ['drivers', 'equipment-distributions'], true)) {
                 app(DriverService::class)->syncBranchAndSiteFromDistributions();
+            }
+
+            if (in_array($module, ['breakdown-stoppages', 'equipment-breakdowns'], true)) {
+                app(BreakdownDriverStoppageService::class)->syncFromBreakdowns();
             }
 
             DashboardService::clearCache();
@@ -319,8 +333,8 @@ class ModuleSpreadsheetImportService
                 'model' => CarBreakdown::class,
                 'dictionary' => [
                     'car_code' => ['كود السيارة', 'كود المركبة', 'الكود', 'كود', 'car_code', 'code'],
-                    'vehicle_category' => ['التصنيف', 'سيارة / باص', 'سياره / باص', 'نوع المركبة', 'vehicle_category', 'category'],
-                    'car_type' => ['نوع السيارة', 'السيارة', 'السياره', 'النوع', 'car_type'],
+                    'vehicle_category' => ['الفئة', 'الفئه', 'فئة المركبة', 'فئة', 'التصنيف', 'سيارة / باص', 'سياره / باص', 'نوع المركبة', 'vehicle_category', 'category'],
+                    'car_type' => ['المركبة والموديل', 'المركبة', 'نوع السيارة', 'السيارة', 'السياره', 'النوع', 'car_type'],
                     'plate_number' => ['اللوحة', 'رقم اللوحة', 'لوحة', 'plate_number'],
                     'model_year' => ['موديل', 'الموديل', 'سنة الصنع', 'model_year', 'model'],
                     'previous_receiver' => ['المستلم السابق', 'المستلم', 'السائق', 'previous_receiver'],
@@ -614,7 +628,16 @@ class ModuleSpreadsheetImportService
             }
 
             $mappedAttr = $headerMap[$colIndex] ?? null;
-            if ($mappedAttr !== null && in_array($mappedAttr, $dateFields, true) && is_numeric($val)) {
+            $isDateLikeHeader = str_contains($exactLabel, 'تاريخ')
+                || str_contains($exactLabel, 'تشغيل')
+                || str_contains(strtolower($exactLabel), 'date');
+
+            if (
+                is_numeric($val)
+                && (int) $val > 20000
+                && (int) $val < 65000
+                && (($mappedAttr !== null && in_array($mappedAttr, $dateFields, true)) || $isDateLikeHeader)
+            ) {
                 $parsed = $this->parseDate($val);
                 $exactColumns[$exactLabel] = $parsed ?? $val;
             } else {
@@ -703,17 +726,39 @@ class ModuleSpreadsheetImportService
                 }
             }
         } elseif ($module === 'maintenance-deviations') {
-            $rawNote = (string) ($raw['preventive_deviation_rate'] ?? '').' '.(string) ($raw['status_note'] ?? '');
-            if (str_contains($rawNote, 'بدون انحراف') || str_contains($rawNote, 'مستوى الصيانة ممتاز')) {
-                $attributes['row_type'] = 'no_deviations';
+            $rawDate = trim((string) ($raw['day_number'] ?? ''));
+            if ($attributes['day_number'] === null && (str_contains($rawDate, 'الإجمالي') || str_contains($rawDate, 'الاجمالي') || str_contains($rawDate, 'المتوسط'))) {
+                return [];
+            }
+
+            $rawNote = trim((string) ($raw['preventive_deviation_rate'] ?? '').' '.(string) ($raw['status_note'] ?? '').' '.(string) ($raw['notes'] ?? ''));
+
+            if (str_contains($rawNote, 'مجاز') || str_contains($rawNote, 'اجازة المسؤول') || str_contains($rawNote, 'إجازة المسؤول')) {
+                $attributes['row_type'] = 'on_leave';
+                $attributes['status_note'] = trim((string) ($raw['status_note'] ?: ($raw['preventive_deviation_rate'] ?: 'مسؤول الصيانة مجاز')));
+                $attributes['daily_maintenance_rate'] = null;
+                $attributes['preventive_maintenance_rate'] = null;
+                $attributes['daily_deviation_rate'] = null;
+                $attributes['preventive_deviation_rate'] = null;
+            } elseif (str_contains($rawNote, 'بدون انحراف') || str_contains($rawNote, 'مستوى الصيانة ممتاز')) {
+                $attributes['row_type'] = 'day_off';
                 $attributes['status_note'] = trim((string) ($raw['status_note'] ?: $raw['preventive_deviation_rate']));
                 $attributes['preventive_deviation_rate'] = null;
             } elseif (str_contains($rawNote, 'إجازة') || str_contains($rawNote, 'اجازة') || str_contains($rawNote, 'جمعة') || str_contains($rawNote, 'عطلة')) {
-                $attributes['row_type'] = 'holiday';
+                $attributes['row_type'] = 'day_off';
+                if (empty($attributes['status_note'])) {
+                    $attributes['status_note'] = trim((string) ($raw['preventive_deviation_rate'] ?? '')) ?: null;
+                }
             } elseif ($attributes['daily_maintenance_rate'] === null && $attributes['preventive_maintenance_rate'] === null && $attributes['daily_deviation_rate'] === null && $attributes['preventive_deviation_rate'] === null) {
-                $attributes['row_type'] = 'holiday';
+                $attributes['row_type'] = 'day_off';
             } else {
                 $attributes['row_type'] = 'active';
+                if ($attributes['daily_maintenance_rate'] !== null && $attributes['daily_deviation_rate'] === null) {
+                    $attributes['daily_deviation_rate'] = max(0, 100 - (float) $attributes['daily_maintenance_rate']);
+                }
+                if ($attributes['preventive_maintenance_rate'] !== null && $attributes['preventive_deviation_rate'] === null) {
+                    $attributes['preventive_deviation_rate'] = max(0, 100 - (float) $attributes['preventive_maintenance_rate']);
+                }
             }
         } elseif ($module === 'car-regulatory-documents') {
             if (empty($attributes['document_type'])) {
@@ -722,8 +767,17 @@ class ModuleSpreadsheetImportService
                     : CarRegulatoryDocument::TYPE_INSPECTION;
             }
         } elseif ($module === 'car-breakdowns') {
+            $rawCat = isset($attributes['vehicle_category']) ? (string) $attributes['vehicle_category'] : null;
+            if (($rawCat === null || trim($rawCat) === '') && ! empty($exactColumns)) {
+                foreach ($exactColumns as $h => $v) {
+                    if (in_array(trim((string) $h), ['الفئة', 'الفئه', 'التصنيف', 'فئة المركبة'], true) && trim((string) $v) !== '') {
+                        $rawCat = (string) $v;
+                        break;
+                    }
+                }
+            }
             $attributes['vehicle_category'] = CarBreakdown::resolveCategory(
-                isset($attributes['vehicle_category']) ? (string) $attributes['vehicle_category'] : null,
+                $rawCat,
                 isset($attributes['car_code']) ? (string) $attributes['car_code'] : null,
                 isset($attributes['car_type']) ? (string) $attributes['car_type'] : null,
             );
@@ -836,6 +890,92 @@ class ModuleSpreadsheetImportService
         }
 
         return [$bestIdx, $bestMap];
+    }
+
+    /**
+     * If imported records contain stoppage/idle days or stoppage dates, sort them with highest stoppage days on top,
+     * and always re-sequence any serial number column (م / # / تسلسل) cleanly from 1 to N.
+     *
+     * @param  list<array<string, mixed>>  $records
+     * @return list<array<string, mixed>>
+     */
+    protected function sortAndRenumberImportedRecords(array $records): array
+    {
+        $hasStoppageMetric = false;
+        $scored = [];
+
+        foreach ($records as $originalIdx => $record) {
+            $days = $this->extractImportedStoppageDays($record);
+            if ($days !== null) {
+                $hasStoppageMetric = true;
+            }
+            $scored[] = [
+                'days' => $days ?? -1,
+                'idx' => $originalIdx,
+                'record' => $record,
+            ];
+        }
+
+        if ($hasStoppageMetric) {
+            usort($scored, static function (array $a, array $b): int {
+                if ($a['days'] !== $b['days']) {
+                    return $b['days'] <=> $a['days'];
+                }
+
+                return $a['idx'] <=> $b['idx'];
+            });
+        }
+
+        $serialHeaders = ['م', 'م.', '#', 'ت', 'تسلسل', 'no', 'no.', 'sn', 's/n'];
+        $result = [];
+
+        foreach ($scored as $seq => $entry) {
+            $rec = $entry['record'];
+            if (isset($rec['extra_columns'][ExtraColumns::EXACT_KEY]) && is_array($rec['extra_columns'][ExtraColumns::EXACT_KEY])) {
+                foreach (array_keys($rec['extra_columns'][ExtraColumns::EXACT_KEY]) as $header) {
+                    if (in_array(mb_strtolower(trim((string) $header), 'UTF-8'), $serialHeaders, true)) {
+                        $rec['extra_columns'][ExtraColumns::EXACT_KEY][$header] = (string) ($seq + 1);
+                    }
+                }
+            }
+            $result[] = $rec;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     */
+    protected function extractImportedStoppageDays(array $record): ?int
+    {
+        foreach (['stoppage_start_date', 'breakdown_date', 'unassigned_since'] as $dateKey) {
+            if (! empty($record[$dateKey])) {
+                try {
+                    return max(0, (int) Carbon::parse((string) $record[$dateKey])->startOfDay()->diffInDays(today(), false));
+                } catch (\Throwable) {
+                    // ignore
+                }
+            }
+        }
+
+        if (isset($record['total_idle_days']) && is_numeric($record['total_idle_days'])) {
+            return (int) $record['total_idle_days'];
+        }
+
+        $exact = $record['extra_columns'][ExtraColumns::EXACT_KEY] ?? null;
+        if (is_array($exact)) {
+            foreach ($exact as $header => $val) {
+                $h = trim((string) $header);
+                foreach (['أيام التوقف', 'ايام التوقف', 'عدد أيام التوقف', 'عدد ايام التوقف', 'مدة التوقف', 'أيام الخمول'] as $needle) {
+                    if (mb_stripos($h, $needle) !== false && is_numeric(trim((string) $val))) {
+                        return (int) trim((string) $val);
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

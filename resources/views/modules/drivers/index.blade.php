@@ -304,13 +304,13 @@
             :action="route('drivers.import.direct')"
             :template-url="route('drivers.import.template')"
             :title="$isWorkshopStaff ? 'استيراد ملف كادر الورش' : 'استيراد ملف السائقين'"
-            :context-fields="['staff_category' => $currentStaffCategory]"
+            :hidden-fields="['staff_category' => $currentStaffCategory]"
         />
 
         <x-module.purge-modal
             :action="route('drivers.purge-all')"
             :module-name="$isWorkshopStaff ? 'كادر الورش' : 'السائقين'"
-            :context-fields="['staff_category' => $currentStaffCategory]"
+            :hidden-fields="['staff_category' => $currentStaffCategory]"
         />
     </div>
 @endsection

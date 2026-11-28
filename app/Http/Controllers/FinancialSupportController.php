@@ -11,6 +11,7 @@ use App\Http\Requests\FinancialSupport\UpdateFinancialSupportMonthRequest;
 use App\Http\Requests\FinancialSupport\UpdateFinancialSupportTransferRequest;
 use App\Models\FinancialSupportMonth;
 use App\Models\FinancialSupportTransfer;
+use App\Services\DashboardService;
 use App\Services\FinancialSupportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -172,27 +173,61 @@ class FinancialSupportController extends Controller
     {
         Gate::authorize('update', $financialSupportMonth);
 
-        $rawCustody = str_replace([',', ' '], '', (string) $request->input('custody_amount', '0'));
-        $request->merge([
-            'custody_amount' => $rawCustody === '' ? 0 : $rawCustody,
-        ]);
+        $input = [];
+        if ($request->has('custody_amount')) {
+            $rawCustody = str_replace([',', ' '], '', (string) $request->input('custody_amount', '0'));
+            $input['custody_amount'] = $rawCustody === '' ? 0 : $rawCustody;
+        }
+        if ($request->has('total_equipment_count')) {
+            $rawTotalEq = str_replace([',', ' '], '', (string) $request->input('total_equipment_count', '0'));
+            $input['total_equipment_count'] = $rawTotalEq === '' ? 0 : $rawTotalEq;
+        }
+        if ($request->has('repaired_count')) {
+            $rawRepaired = str_replace([',', ' '], '', (string) $request->input('repaired_count', '0'));
+            $input['repaired_count'] = $rawRepaired === '' ? 0 : $rawRepaired;
+        }
+        $request->merge($input);
 
         $validated = $request->validate([
-            'custody_amount' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'custody_amount' => ['sometimes', 'numeric', 'min:0', 'max:99999999.99'],
+            'total_equipment_count' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
+            'repaired_count' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
 
-        $updated = $this->service->updateMonthCustody($financialSupportMonth, (float) $validated['custody_amount']);
+        $newCustody = array_key_exists('custody_amount', $validated)
+            ? round((float) $validated['custody_amount'], 2)
+            : (float) $financialSupportMonth->custody_amount;
+        $newTotalEquipment = array_key_exists('total_equipment_count', $validated)
+            ? (int) $validated['total_equipment_count']
+            : (int) $financialSupportMonth->total_equipment_count;
+        $newRepaired = array_key_exists('repaired_count', $validated)
+            ? (int) $validated['repaired_count']
+            : (int) $financialSupportMonth->repaired_count;
+        $newRemaining = max(0, $newTotalEquipment - $newRepaired);
+
+        $financialSupportMonth->update([
+            'custody_amount' => $newCustody,
+            'total_equipment_count' => $newTotalEquipment,
+            'repaired_count' => $newRepaired,
+            'under_repair_count' => $newRemaining,
+        ]);
+
+        $updated = $financialSupportMonth->refresh();
+        DashboardService::clearCache();
         $summary = $this->service->dashboardTableSummary();
 
         if ($request->expectsJson()) {
             return response()->json([
-                'message' => 'تم تحديث مبلغ العهد بنجاح',
+                'message' => 'تم التحديث بنجاح',
                 'data' => [
                     'id' => $updated->id,
                     'month' => (int) $updated->month,
                     'repair_support_amount' => (float) $updated->repair_support_amount,
                     'custody_amount' => (float) $updated->custody_amount,
                     'total_amount' => (float) $updated->total_amount,
+                    'total_equipment_count' => (int) $updated->total_equipment_count,
+                    'repaired_count' => (int) $updated->repaired_count,
+                    'under_repair_count' => max(0, (int) $updated->total_equipment_count - (int) $updated->repaired_count),
                 ],
                 'totals' => $summary['totals'],
             ]);
@@ -200,7 +235,7 @@ class FinancialSupportController extends Controller
 
         return redirect()
             ->route('dashboard')
-            ->with('status', 'تم تحديث مبلغ العهد بنجاح');
+            ->with('status', 'تم التحديث بنجاح');
     }
 
     public function export(FilterFinancialSupportRequest $request): StreamedResponse

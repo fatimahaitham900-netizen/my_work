@@ -94,13 +94,25 @@
         </style>
         @php
             $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status', 'expired_regulatory_documents_status'];
+            $bottomRowKeys = [
+                'equipment_department_investigations',
+                'monthly_payment_certificate_delays',
+                'project_targets_month_12',
+                'equipment_department_plan',
+                'projects_needing_diesel_funding',
+            ];
             $topGroupedCards = array_values(array_filter(
                 $executiveCards,
                 static fn (array $c): bool => in_array($c['key'] ?? '', $topGroupKeys, true),
             ));
-            $remainingCards = array_values(array_filter(
+            $upperRemainingCards = array_values(array_filter(
                 $executiveCards,
-                static fn (array $c): bool => ! in_array($c['key'] ?? '', $topGroupKeys, true),
+                static fn (array $c): bool => ! in_array($c['key'] ?? '', $topGroupKeys, true)
+                    && ! in_array($c['key'] ?? '', $bottomRowKeys, true),
+            ));
+            $lowerRemainingCards = array_values(array_filter(
+                $executiveCards,
+                static fn (array $c): bool => in_array($c['key'] ?? '', $bottomRowKeys, true),
             ));
         @endphp
 
@@ -150,7 +162,7 @@
 
         <section aria-label="ملخص إجمالي الأعداد لجميع المحاور">
             <div class="executive-kpi-grid">
-                @foreach ($remainingCards as $card)
+                @foreach ($upperRemainingCards as $card)
                     @php
                         $cardSpanClass = match (true) {
                             ! empty($card['full_width']) => 'executive-kpi-card--full',
@@ -366,6 +378,160 @@
             </section>
         @endif
 
+        {{-- Bottom Row of Editable Executive Cards (تحقيقات إدارة المعدات والمستخلصات والمستهدفات والخطة وتمويل الديزل) --}}
+        @if (count($lowerRemainingCards) > 0)
+            <section aria-label="تحقيقات إدارة المعدات والمستخلصات والمستهدفات">
+                <div class="executive-kpi-grid">
+                    @foreach ($lowerRemainingCards as $card)
+                        @php
+                            $cardSpanClass = match (true) {
+                                ! empty($card['full_width']) => 'executive-kpi-card--full',
+                                ! empty($card['quad']) => 'executive-kpi-card--quad',
+                                ! empty($card['triple']) => 'executive-kpi-card--triple',
+                                ! empty($card['four_cols']) => 'executive-kpi-card--four',
+                                ! empty($card['wide']) => 'executive-kpi-card--wide',
+                                ! empty($card['compact_two']) || count($card['cells'] ?? []) > 1 => 'executive-kpi-card--mobile-full',
+                                default => 'executive-kpi-card',
+                            };
+                        @endphp
+                        <div class="{{ $cardSpanClass }} group flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
+                            <a
+                                href="{{ route($card['route'], $card['route_params'] ?? []) }}"
+                                class="flex min-h-[48px] sm:min-h-[64px] items-center justify-center bg-slate-900 px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-lg xl:text-xl font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
+                            >
+                                <span>{{ $card['title'] }}</span>
+                            </a>
+
+                            <table class="w-full flex-1 table-fixed border-collapse">
+                                <thead>
+                                    <tr class="border-b-2 border-black bg-slate-100/80">
+                                        @foreach ($card['cells'] as $cell)
+                                            <th scope="col" class="border-e-2 border-black last:border-e-0 px-2 sm:px-2.5 py-2 sm:py-2.5 text-xs sm:text-base text-center font-black leading-tight sm:leading-snug text-black break-words">
+                                                {{ $cell['label'] }}
+                                            </th>
+                                        @endforeach
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        @foreach ($card['cells'] as $cell)
+                                            @php
+                                                $isCellEditable = ! empty($cell['editable']) || ! empty($card['editable']);
+                                                $cellMetricKey = $cell['metric_key'] ?? ($card['metric_key'] ?? null);
+                                                $cellRawValue = $cell['raw_value'] ?? ($card['raw_value'] ?? $cell['value']);
+                                            @endphp
+                                            <td class="border-e-2 border-black last:border-e-0 p-0 text-center {{ ! empty($cell['tinted']) ? 'bg-sky-50/60' : 'bg-white' }}">
+                                                @if ($isCellEditable && $cellMetricKey)
+                                                    <div
+                                                        x-data="{
+                                                            editing: false,
+                                                            saving: false,
+                                                            rawValue: @js($cellRawValue),
+                                                            displayValue: @js($cell['value']),
+                                                            canEdit: @js((bool) auth()->user()?->canManageDeviations()),
+                                                            async saveMetric() {
+                                                                if (this.saving) return;
+                                                                this.saving = true;
+                                                                try {
+                                                                    const response = await fetch(@js(route('dashboard.metrics.update', $cellMetricKey, false)), {
+                                                                        method: 'PATCH',
+                                                                        headers: {
+                                                                            'Content-Type': 'application/json',
+                                                                            'Accept': 'application/json',
+                                                                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                                                        },
+                                                                        body: JSON.stringify({ value: String(this.rawValue ?? '') }),
+                                                                    });
+                                                                    if (response.ok) {
+                                                                        const data = await response.json();
+                                                                        this.rawValue = data.raw_value;
+                                                                        this.displayValue = data.display_value;
+                                                                        this.editing = false;
+                                                                        if (window.Alpine && Alpine.store('toast')) {
+                                                                            Alpine.store('toast').push(data.message || 'تم الحفظ بنجاح');
+                                                                        }
+                                                                    }
+                                                                } finally {
+                                                                    this.saving = false;
+                                                                }
+                                                            }
+                                                        }"
+                                                        class="relative flex h-full min-h-[72px] sm:min-h-[96px] w-full items-center justify-center px-2 sm:px-3 py-3 sm:py-4"
+                                                    >
+                                                        <div x-show="!editing" class="flex items-center justify-center gap-2 w-full">
+                                                            <button
+                                                                type="button"
+                                                                @click="if (canEdit) { editing = true; $nextTick(() => $refs.metricInput.focus()); }"
+                                                                :class="canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'"
+                                                                class="text-2xl sm:text-5xl font-black tracking-tight tabular-nums break-words {{ $colorClasses[$cell['color']] ?? 'text-black' }}"
+                                                                title="اضغط لتعديل القيمة مباشرة"
+                                                            >
+                                                                <span x-text="displayValue">{{ $cell['value'] }}</span>
+                                                            </button>
+
+                                                            @if (auth()->user()?->canManageDeviations())
+                                                                <button
+                                                                    type="button"
+                                                                    @click="editing = true; $nextTick(() => $refs.metricInput.focus())"
+                                                                    class="absolute top-2 end-2 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600 hover:border-slate-900 hover:bg-slate-900 hover:text-white transition cursor-pointer"
+                                                                    title="تعديل الرقم من المربع"
+                                                                >
+                                                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                                                                    </svg>
+                                                                    <span>تعديل</span>
+                                                                </button>
+                                                            @endif
+                                                        </div>
+
+                                                        <form
+                                                            x-show="editing"
+                                                            x-cloak
+                                                            @submit.prevent="saveMetric()"
+                                                            class="flex w-full max-w-xs items-center justify-center gap-2"
+                                                        >
+                                                            <input
+                                                                x-ref="metricInput"
+                                                                type="text"
+                                                                x-model="rawValue"
+                                                                @keydown.escape.prevent="editing = false"
+                                                                class="w-full rounded-xl border-2 border-slate-900 bg-white px-3 py-2 text-center text-xl font-black text-slate-950 focus:outline-none"
+                                                            >
+                                                            <button
+                                                                type="submit"
+                                                                :disabled="saving"
+                                                                class="rounded-xl bg-slate-900 px-3 py-2 text-xs font-black text-white hover:bg-emerald-700 transition cursor-pointer shrink-0"
+                                                            >
+                                                                حفظ
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                @click="editing = false"
+                                                                class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
+                                                            >
+                                                                إلغاء
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                @else
+                                                    <a
+                                                        href="{{ route($cell['route'] ?? $card['route'], $cell['params'] ?? []) }}"
+                                                        class="flex h-full min-h-[72px] sm:min-h-[96px] w-full items-center justify-center px-2 sm:px-3 py-3 sm:py-4 text-3xl sm:text-5xl font-black tracking-tight tabular-nums {{ $colorClasses[$cell['color']] ?? 'text-black' }} hover:bg-slate-50/90 transition-colors"
+                                                    >
+                                                        {{ $cell['value'] }}
+                                                    </a>
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Executive Financial Support Summary Table (موقف الدعم المالي للمعدات 2026) --}}
         @if ($financialSupport && count($financialSupport['rows'] ?? []) > 0)
             @php
@@ -374,8 +540,13 @@
                     'id' => (int) $r['id'],
                     'repair_support_amount' => (float) $r['repair_support_amount'],
                     'custody_amount' => (float) $r['custody_amount'],
+                    'total_equipment_count' => (int) $r['total_equipment_count'],
+                    'repaired_count' => (int) $r['repaired_count'],
                     'draft' => (string) round((float) $r['custody_amount']),
+                    'draft_total_eq' => (string) ((int) $r['total_equipment_count']),
+                    'draft_repaired' => (string) ((int) $r['repaired_count']),
                     'editing' => false,
+                    'editing_field' => null,
                     'saving' => false,
                     'update_url' => route('financial-support.months.custody.update', $r['id']),
                 ])->values()->all();
@@ -390,10 +561,28 @@
                         const num = parseFloat(cleaned);
                         return Number.isFinite(num) && num >= 0 ? num : 0;
                     },
+                    parseIntVal(val) {
+                        const cleaned = String(val ?? '').replace(/,/g, '').trim();
+                        const num = parseInt(cleaned, 10);
+                        return Number.isFinite(num) && num >= 0 ? num : 0;
+                    },
                     effectiveCustody(index) {
                         const row = this.rows[index];
                         if (!row) return 0;
-                        return row.editing ? this.parseAmount(row.draft) : Number(row.custody_amount || 0);
+                        return row.editing_field === 'custody' ? this.parseAmount(row.draft) : Number(row.custody_amount || 0);
+                    },
+                    effectiveTotalEq(index) {
+                        const row = this.rows[index];
+                        if (!row) return 0;
+                        return row.editing_field === 'total_eq' ? this.parseIntVal(row.draft_total_eq) : Number(row.total_equipment_count || 0);
+                    },
+                    effectiveRepaired(index) {
+                        const row = this.rows[index];
+                        if (!row) return 0;
+                        return row.editing_field === 'repaired' ? this.parseIntVal(row.draft_repaired) : Number(row.repaired_count || 0);
+                    },
+                    rowRemaining(index) {
+                        return Math.max(0, this.effectiveTotalEq(index) - this.effectiveRepaired(index));
                     },
                     rowTotal(index) {
                         const row = this.rows[index];
@@ -406,22 +595,34 @@
                     totalGrandAmount() {
                         return this.rows.reduce((sum, _, idx) => sum + this.rowTotal(idx), 0);
                     },
+                    totalEquipmentSum() {
+                        return this.rows.reduce((sum, _, idx) => sum + this.effectiveTotalEq(idx), 0);
+                    },
+                    totalRepairedSum() {
+                        return this.rows.reduce((sum, _, idx) => sum + this.effectiveRepaired(idx), 0);
+                    },
+                    totalRemainingSum() {
+                        return this.rows.reduce((sum, _, idx) => sum + this.rowRemaining(idx), 0);
+                    },
                     formatNumber(val) {
                         return Math.round(Number(val) || 0).toLocaleString('en-US');
                     },
-                    startEdit(index) {
+                    startEdit(index, field = 'custody') {
                         if (!this.canEdit) return;
                         this.rows.forEach((r, i) => {
-                            if (i !== index) {
+                            if (i !== index || r.editing_field !== field) {
                                 r.editing = false;
+                                r.editing_field = null;
                                 r.draft = String(Math.round(Number(r.custody_amount || 0)));
+                                r.draft_total_eq = String(Number(r.total_equipment_count || 0));
+                                r.draft_repaired = String(Number(r.repaired_count || 0));
                             }
                         });
                         const row = this.rows[index];
-                        row.draft = String(Math.round(Number(row.custody_amount || 0)));
                         row.editing = true;
+                        row.editing_field = field;
                         this.$nextTick(() => {
-                            const input = this.$el.querySelector(`[data-custody-input='${index}']`);
+                            const input = this.$el.querySelector(`[data-${field}-input='${index}']`);
                             if (input) {
                                 input.focus();
                                 input.select();
@@ -432,12 +633,22 @@
                         const row = this.rows[index];
                         if (!row) return;
                         row.draft = String(Math.round(Number(row.custody_amount || 0)));
+                        row.draft_total_eq = String(Number(row.total_equipment_count || 0));
+                        row.draft_repaired = String(Number(row.repaired_count || 0));
                         row.editing = false;
+                        row.editing_field = null;
                     },
-                    async saveCustody(index) {
+                    async saveField(index, field = 'custody') {
                         const row = this.rows[index];
                         if (!row || row.saving) return;
-                        const amount = this.parseAmount(row.draft);
+                        const body = {};
+                        if (field === 'custody') {
+                            body.custody_amount = this.parseAmount(row.draft);
+                        } else if (field === 'total_eq') {
+                            body.total_equipment_count = this.parseIntVal(row.draft_total_eq);
+                        } else if (field === 'repaired') {
+                            body.repaired_count = this.parseIntVal(row.draft_repaired);
+                        }
                         row.saving = true;
                         try {
                             const response = await fetch(row.update_url, {
@@ -447,18 +658,23 @@
                                     'Accept': 'application/json',
                                     'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
                                 },
-                                body: JSON.stringify({ custody_amount: amount }),
+                                body: JSON.stringify(body),
                             });
                             if (response.ok) {
                                 const payload = await response.json();
-                                row.custody_amount = Number(payload.data?.custody_amount ?? amount);
+                                row.custody_amount = Number(payload.data?.custody_amount ?? row.custody_amount);
+                                row.total_equipment_count = Number(payload.data?.total_equipment_count ?? row.total_equipment_count);
+                                row.repaired_count = Number(payload.data?.repaired_count ?? row.repaired_count);
                                 row.draft = String(Math.round(row.custody_amount));
+                                row.draft_total_eq = String(row.total_equipment_count);
+                                row.draft_repaired = String(row.repaired_count);
                                 row.editing = false;
+                                row.editing_field = null;
                                 if (window.Alpine && Alpine.store('toast')) {
-                                    Alpine.store('toast').push(payload.message || 'تم تحديث مبلغ العهد بنجاح');
+                                    Alpine.store('toast').push(payload.message || 'تم الحفظ بنجاح');
                                 }
                             } else if (window.Alpine && Alpine.store('toast')) {
-                                Alpine.store('toast').push('تعذر حفظ مبلغ العهد، يرجى التأكد من صحة الرقم', 'error');
+                                Alpine.store('toast').push('تعذر الحفظ، يرجى التأكد من صحة الرقم', 'error');
                             }
                         } catch (e) {
                             if (window.Alpine && Alpine.store('toast')) {
@@ -508,10 +724,10 @@
                                         </td>
                                         <td class="whitespace-nowrap border-e-2 border-black px-2.5 py-3 text-lg sm:text-xl xl:text-2xl font-black text-slate-950 tabular-nums">
                                             @if ($canEditCustody)
-                                                <div x-show="!rows[{{ $rowIndex }}].editing" class="inline-flex items-center justify-center gap-2">
+                                                <div x-show="rows[{{ $rowIndex }}].editing_field !== 'custody'" class="inline-flex items-center justify-center gap-2">
                                                     <button
                                                         type="button"
-                                                        @click="startEdit({{ $rowIndex }})"
+                                                        @click="startEdit({{ $rowIndex }}, 'custody')"
                                                         class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 hover:bg-slate-200/70 transition cursor-pointer"
                                                         title="اضغط لتعديل مبلغ العهد"
                                                     >
@@ -523,9 +739,9 @@
                                                 </div>
 
                                                 <form
-                                                    x-show="rows[{{ $rowIndex }}].editing"
+                                                    x-show="rows[{{ $rowIndex }}].editing_field === 'custody'"
                                                     x-cloak
-                                                    @submit.prevent="saveCustody({{ $rowIndex }})"
+                                                    @submit.prevent="saveField({{ $rowIndex }}, 'custody')"
                                                     class="inline-flex items-center justify-center gap-1.5"
                                                 >
                                                     <input
@@ -573,32 +789,119 @@
                                             @endif
                                         </td>
                                         <td class="whitespace-nowrap border-e-2 border-black px-2.5 py-3 text-lg sm:text-xl xl:text-2xl font-black text-slate-950 tabular-nums">
-                                            <a
-                                                href="{{ route('financial-support.index', ['month' => $row['month']]) }}"
-                                                class="hover:underline"
-                                            >
+                                            @if ($canEditCustody)
+                                                <div x-show="rows[{{ $rowIndex }}].editing_field !== 'total_eq'" class="inline-flex items-center justify-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        @click="startEdit({{ $rowIndex }}, 'total_eq')"
+                                                        class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 hover:bg-slate-200/70 transition cursor-pointer"
+                                                        title="اضغط لتعديل إجمالي المعدات يدوياً"
+                                                    >
+                                                        <span x-text="formatNumber(rows[{{ $rowIndex }}].total_equipment_count)">{{ number_format((int) $row['total_equipment_count']) }}</span>
+                                                        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+
+                                                <form
+                                                    x-show="rows[{{ $rowIndex }}].editing_field === 'total_eq'"
+                                                    x-cloak
+                                                    @submit.prevent="saveField({{ $rowIndex }}, 'total_eq')"
+                                                    class="inline-flex items-center justify-center gap-1.5"
+                                                >
+                                                    <input
+                                                        type="number"
+                                                        step="1"
+                                                        min="0"
+                                                        data-total_eq-input="{{ $rowIndex }}"
+                                                        x-model="rows[{{ $rowIndex }}].draft_total_eq"
+                                                        @keydown.escape.prevent="cancelEdit({{ $rowIndex }})"
+                                                        class="w-20 rounded-xl border-2 border-slate-900 bg-white px-2 py-1 text-center text-lg font-black text-slate-950 focus:outline-none tabular-nums"
+                                                    >
+                                                    <button
+                                                        type="submit"
+                                                        :disabled="rows[{{ $rowIndex }}].saving"
+                                                        class="rounded-xl bg-slate-900 px-2 py-1.5 text-xs font-black text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        حفظ
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        @click="cancelEdit({{ $rowIndex }})"
+                                                        class="rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                                                    >
+                                                        إلغاء
+                                                    </button>
+                                                </form>
+                                            @else
                                                 {{ number_format((int) $row['total_equipment_count']) }}
-                                            </a>
+                                            @endif
                                         </td>
                                         <td class="whitespace-nowrap border-e-2 border-black px-2.5 py-3 text-lg sm:text-xl xl:text-2xl font-black text-emerald-600 tabular-nums">
-                                            <a
-                                                href="{{ route('financial-support.index', ['month' => $row['month'], 'repair_status' => 'تم الاصلاح']) }}"
-                                                class="hover:underline"
-                                                title="عرض المعدات التي تم إصلاحها في {{ $row['title'] }}"
-                                            >
+                                            @if ($canEditCustody)
+                                                <div x-show="rows[{{ $rowIndex }}].editing_field !== 'repaired'" class="inline-flex items-center justify-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        @click="startEdit({{ $rowIndex }}, 'repaired')"
+                                                        class="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 hover:bg-emerald-100/70 transition cursor-pointer"
+                                                        title="اضغط لتعديل عدد المعدات التي تم إصلاحها يدوياً"
+                                                    >
+                                                        <span x-text="formatNumber(rows[{{ $rowIndex }}].repaired_count)">{{ number_format((int) $row['repaired_count']) }}</span>
+                                                        <svg class="h-4 w-4 text-emerald-500/70" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+
+                                                <form
+                                                    x-show="rows[{{ $rowIndex }}].editing_field === 'repaired'"
+                                                    x-cloak
+                                                    @submit.prevent="saveField({{ $rowIndex }}, 'repaired')"
+                                                    class="inline-flex items-center justify-center gap-1.5"
+                                                >
+                                                    <input
+                                                        type="number"
+                                                        step="1"
+                                                        min="0"
+                                                        data-repaired-input="{{ $rowIndex }}"
+                                                        x-model="rows[{{ $rowIndex }}].draft_repaired"
+                                                        @keydown.escape.prevent="cancelEdit({{ $rowIndex }})"
+                                                        class="w-20 rounded-xl border-2 border-emerald-700 bg-white px-2 py-1 text-center text-lg font-black text-emerald-900 focus:outline-none tabular-nums"
+                                                    >
+                                                    <button
+                                                        type="submit"
+                                                        :disabled="rows[{{ $rowIndex }}].saving"
+                                                        class="rounded-xl bg-slate-900 px-2 py-1.5 text-xs font-black text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        حفظ
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        @click="cancelEdit({{ $rowIndex }})"
+                                                        class="rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                                                    >
+                                                        إلغاء
+                                                    </button>
+                                                </form>
+                                            @else
                                                 {{ number_format((int) $row['repaired_count']) }}
-                                            </a>
+                                            @endif
                                         </td>
                                         <td class="whitespace-nowrap px-2.5 py-3">
-                                            @if ((int) $row['under_repair_count'] > 0)
-                                                <a
-                                                    href="{{ route('financial-support.index', ['month' => $row['month'], 'repair_status' => 'لم يتم الاصلاح']) }}"
-                                                    title="عرض المعدات المتبقية تحت الإصلاح في {{ $row['title'] }}"
-                                                    class="inline-flex min-w-11 items-center justify-center rounded-xl bg-rose-50 px-3 py-1 text-lg sm:text-xl xl:text-2xl font-black text-rose-600 ring-2 ring-inset ring-rose-600/35 hover:bg-rose-600 hover:text-white transition-all tabular-nums shadow-2xs"
-                                                >
-                                                    {{ number_format((int) $row['under_repair_count']) }}
-                                                </a>
-                                            @endif
+                                            <a
+                                                x-show="rowRemaining({{ $rowIndex }}) > 0"
+                                                href="{{ route('financial-support.index', ['month' => $row['month'], 'repair_status' => 'لم يتم الاصلاح']) }}"
+                                                title="متبقي تحت الإصلاح (محسوب تلقائياً: إجمالي المعدات - تم الإصلاح)"
+                                                class="inline-flex min-w-11 items-center justify-center rounded-xl bg-rose-50 px-3 py-1 text-lg sm:text-xl xl:text-2xl font-black text-rose-600 ring-2 ring-inset ring-rose-600/35 hover:bg-rose-600 hover:text-white transition-all tabular-nums shadow-2xs"
+                                            >
+                                                <span x-text="formatNumber(rowRemaining({{ $rowIndex }}))">{{ number_format((int) $row['under_repair_count']) }}</span>
+                                            </a>
+                                            <span
+                                                x-show="rowRemaining({{ $rowIndex }}) === 0"
+                                                x-cloak
+                                                class="text-lg font-black text-slate-400"
+                                            >—</span>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -631,10 +934,10 @@
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap border-e-2 border-black px-2.5 py-3 text-lg sm:text-xl xl:text-2xl font-black text-black tabular-nums">
-                                        {{ number_format((int) $financialSupport['totals']['total_equipment_count']) }}
+                                        <span x-text="formatNumber(totalEquipmentSum())">{{ number_format((int) $financialSupport['totals']['total_equipment_count']) }}</span>
                                     </td>
                                     <td class="whitespace-nowrap border-e-2 border-black px-2.5 py-3 text-lg sm:text-xl xl:text-2xl font-black text-emerald-700 tabular-nums">
-                                        {{ number_format((int) $financialSupport['totals']['repaired_count']) }}
+                                        <span x-text="formatNumber(totalRepairedSum())">{{ number_format((int) $financialSupport['totals']['repaired_count']) }}</span>
                                     </td>
                                     <td class="whitespace-nowrap px-2.5 py-3">
                                         <a
@@ -642,7 +945,7 @@
                                             title="عرض جميع المعدات المتبقية تحت الإصلاح"
                                             class="inline-flex min-w-11 items-center justify-center rounded-xl bg-rose-600 px-3 py-1 text-lg sm:text-xl xl:text-2xl font-black text-white hover:bg-rose-700 transition-colors tabular-nums"
                                         >
-                                            {{ number_format((int) $financialSupport['totals']['under_repair_count']) }}
+                                            <span x-text="formatNumber(totalRemainingSum())">{{ number_format((int) $financialSupport['totals']['under_repair_count']) }}</span>
                                         </a>
                                     </td>
                                 </tr>

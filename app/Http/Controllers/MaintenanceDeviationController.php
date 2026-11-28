@@ -41,6 +41,8 @@ class MaintenanceDeviationController extends Controller
         $records = $this->service->paginate($filters);
         $summary = $this->service->summaryAverages();
         $kpis = $this->service->kpis();
+        $analysis = $this->service->analysis();
+        $activeView = ($filters['view'] ?? 'table') === 'analysis' ? 'analysis' : 'table';
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
             return response()->json([
@@ -48,6 +50,9 @@ class MaintenanceDeviationController extends Controller
                 'table_html' => view('modules.maintenance-deviations._table', [
                     'records' => $records,
                     'summary' => $summary,
+                ])->render(),
+                'analysis_html' => view('modules.maintenance-deviations._analysis', [
+                    'analysis' => $analysis,
                 ])->render(),
                 'export_url' => route('maintenance-deviations.export', array_filter($filters, static fn (mixed $v): bool => $v !== null && $v !== '')),
                 'total' => $records->total(),
@@ -58,6 +63,8 @@ class MaintenanceDeviationController extends Controller
             'records' => $records,
             'summary' => $summary,
             'kpis' => $kpis,
+            'analysis' => $analysis,
+            'activeView' => $activeView,
             'filters' => $filters,
         ]);
     }

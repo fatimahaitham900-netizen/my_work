@@ -296,6 +296,7 @@ class EquipmentBreakdownDailyImportService
                 ->whereNotIn('equipment_code', $incomingCodes)
                 ->delete();
 
+            app(BreakdownDriverStoppageService::class)->syncFromBreakdowns();
             DashboardService::clearCache();
 
             return [
@@ -314,6 +315,7 @@ class EquipmentBreakdownDailyImportService
     {
         return DB::transaction(static function (): int {
             $deletedCount = EquipmentBreakdown::query()->delete();
+            app(BreakdownDriverStoppageService::class)->syncFromBreakdowns();
             DashboardService::clearCache();
 
             return $deletedCount;

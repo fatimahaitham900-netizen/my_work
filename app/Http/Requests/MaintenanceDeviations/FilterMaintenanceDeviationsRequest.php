@@ -21,7 +21,8 @@ class FilterMaintenanceDeviationsRequest extends BaseModuleFilterRequest
     {
         return [
             ...$this->baseFilterRules(),
-            'row_type' => ['nullable', 'in:active,on_leave,day_off'],
+            'row_type' => ['nullable', 'in:active,on_leave,day_off,holiday'],
+            'view' => ['nullable', 'string', 'in:table,analysis'],
         ];
     }
 }

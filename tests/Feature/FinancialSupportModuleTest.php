@@ -39,30 +39,44 @@ it('renders financial support monthly tabs, deep-links under-repair counts per m
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('موقف الدعم المالي للمعدات 2026')
-        ->assertDontSee('شهر 8')
-        ->assertDontSee('شهر 9')
-        ->assertSee('309,342')
-        ->assertSee('167,942')
-        ->assertSee('141,400')
+        ->assertSee('شهر 8')
+        ->assertSee('شهر 9')
+        ->assertSee('شهر 10')
+        ->assertSee('شهر 11')
+        ->assertSee('704,983')
+        ->assertSee('406,629')
+        ->assertSee('298,354')
         ->assertSee('56,608')
         ->assertSee($month10Link)
         ->assertSee($month11Link)
         ->assertSee($month11NotTransferredLink);
 
-    // When an unrepaired equipment appears in month 8, month 8 automatically reappears on the dashboard table
+    // Inline manual update of total_equipment_count & repaired_count auto-calculates remaining under_repair_count
+    $month10 = FinancialSupportMonth::query()->where('month', 10)->firstOrFail();
+    $this->actingAs($user)
+        ->patchJson(route('financial-support.months.custody.update', $month10), [
+            'total_equipment_count' => 30,
+            'repaired_count' => 24,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.total_equipment_count', 30)
+        ->assertJsonPath('data.repaired_count', 24)
+        ->assertJsonPath('data.under_repair_count', 6);
+
+    // Adding a "لم يتم التحويل" transfer in month 9 automatically surfaces its amount on the dashboard
     FinancialSupportTransfer::factory()->create([
         'support_year' => 2026,
-        'support_month' => 8,
-        'equipment_code' => 'EQ-M8-UNREPAIRED',
-        'repair_status' => 'لم يتم الاصلاح',
+        'support_month' => 9,
+        'amount' => 14500,
+        'transfer_stage' => 'لم يتم التحويل',
     ]);
     DashboardService::clearCache();
 
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('شهر 8')
-        ->assertDontSee('شهر 9');
+        ->assertSee('14,500')
+        ->assertSee('71,108');
 
     $this->actingAs($user)
         ->get(route('financial-support.index', ['month' => 9]))
@@ -153,8 +167,8 @@ it('creates with optional fields, updates transfer and month summary, logs audit
         ->assertOk()
         ->assertJsonPath('data.custody_amount', 55000)
         ->assertJsonPath('data.total_amount', 104195)
-        ->assertJsonPath('totals.custody_amount', 151400)
-        ->assertJsonPath('totals.total_amount', 319342);
+        ->assertJsonPath('totals.custody_amount', 308354)
+        ->assertJsonPath('totals.total_amount', 714983);
 
     expect((float) $month11->fresh()->custody_amount)->toBe(55000.0)
         ->and((float) $month11->fresh()->repair_support_amount)->toBe(49195.0);
@@ -164,8 +178,8 @@ it('creates with optional fields, updates transfer and month summary, logs audit
         ->assertOk()
         ->assertSee('55,000')
         ->assertSee('104,195')
-        ->assertSee('151,400')
-        ->assertSee('319,342');
+        ->assertSee('308,354')
+        ->assertSee('714,983');
 
     $csv = $this->actingAs($admin)
         ->get(route('financial-support.export', ['month' => 11, 'search' => 'WL-999']))
