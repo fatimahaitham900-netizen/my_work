@@ -5,7 +5,7 @@
 @endphp
 
 @if ($exactHeaders !== [])
-    <x-module.exact-table :records="$records" :headers="$exactHeaders" />
+    <x-module.exact-table :records="$records" :headers="$exactHeaders" :green-headers="['ملاحظات الموقف', 'ملاحظة الموقف', 'موقف الورش']" />
 @else
 <div class="overflow-x-auto max-h-[76vh]">
     <table class="min-w-full border-collapse text-sm">

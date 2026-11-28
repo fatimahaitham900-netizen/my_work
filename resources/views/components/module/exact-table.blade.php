@@ -4,6 +4,7 @@
     'emptyMessage' => 'لا توجد سجلات مطابقة لمعايير البحث',
     'footerTotalLabel' => null,
     'footerTotalValue' => null,
+    'greenHeaders' => [],
 ])
 
 @php
@@ -54,8 +55,17 @@
     };
 
     $headerKinds = [];
+    $isGreenHeader = [];
     foreach ($headers as $h) {
         $headerKinds[$h] = $classifyHeader((string) $h);
+        $matchedGreen = false;
+        foreach ((array) $greenHeaders as $g) {
+            if ($g !== '' && mb_stripos((string) $h, (string) $g) !== false) {
+                $matchedGreen = true;
+                break;
+            }
+        }
+        $isGreenHeader[$h] = $matchedGreen;
     }
 @endphp
 
@@ -66,9 +76,12 @@
                 @foreach ($headers as $header)
                     @php
                         $hKind = $headerKinds[$header] ?? 'default';
-                        $thAccent = $hKind === 'days'
-                            ? 'bg-rose-950 text-rose-200'
-                            : 'bg-slate-950 text-white';
+                        $hGreen = $isGreenHeader[$header] ?? false;
+                        $thAccent = match (true) {
+                            $hGreen => 'bg-emerald-900 text-emerald-100',
+                            $hKind === 'days' => 'bg-rose-950 text-rose-200',
+                            default => 'bg-slate-950 text-white',
+                        };
                     @endphp
                     <th
                         scope="col"
@@ -102,7 +115,10 @@
                                     : 'min-w-[160px] max-w-[260px] whitespace-normal break-words text-center leading-relaxed',
                             };
 
+                            $isGreenCol = $isGreenHeader[$header] ?? false;
                             $cellAccent = match (true) {
+                                $isGreenCol && $displayValue !== '—' => 'bg-emerald-50 text-emerald-950 font-extrabold',
+                                $isGreenCol => 'bg-emerald-50/40 text-emerald-900',
                                 $kind === 'serial' => 'bg-slate-100 text-slate-950 font-black',
                                 $kind === 'money' && $displayValue !== '—' => 'bg-emerald-50/50 text-emerald-950 font-black',
                                 $kind === 'days' && $displayValue !== '—' => 'bg-rose-50/80 text-rose-700 font-black',
