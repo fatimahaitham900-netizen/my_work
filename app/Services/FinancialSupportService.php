@@ -175,6 +175,11 @@ class FinancialSupportService
 
         return $this->monthSummaries()->map(static function (FinancialSupportMonth $month) use ($countsByMonth, $notTransferredByMonth): array {
             $stats = $countsByMonth->get($month->month);
+            $transfersCount = (int) ($stats->total_rows ?? 0);
+            $transfersSum = round((float) ($stats->total_sum ?? 0), 2);
+            $repairSupportAmount = $transfersCount > 0 ? $transfersSum : (float) $month->repair_support_amount;
+            $custodyAmount = (float) $month->custody_amount;
+            $totalAmount = round($repairSupportAmount + $custodyAmount, 2);
             $totalEquipment = (int) $month->total_equipment_count;
             $repairedCount = (int) $month->repaired_count;
             $remainingCount = max(0, $totalEquipment - $repairedCount);
@@ -185,11 +190,11 @@ class FinancialSupportService
                 'month' => (int) $month->month,
                 'year' => (int) $month->year,
                 'title' => $month->title ?: sprintf('شهر %d', (int) $month->month),
-                'transfers_count' => (int) ($stats->total_rows ?? 0),
-                'transfers_sum' => (float) ($stats->total_sum ?? 0),
-                'repair_support_amount' => (float) $month->repair_support_amount,
-                'custody_amount' => (float) $month->custody_amount,
-                'total_amount' => (float) $month->total_amount,
+                'transfers_count' => $transfersCount,
+                'transfers_sum' => $transfersSum,
+                'repair_support_amount' => $repairSupportAmount,
+                'custody_amount' => $custodyAmount,
+                'total_amount' => $totalAmount,
                 'not_transferred_amount' => $liveNotTransferred > 0 ? $liveNotTransferred : null,
                 'total_equipment_count' => $totalEquipment,
                 'repaired_count' => $repairedCount,

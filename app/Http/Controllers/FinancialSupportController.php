@@ -215,6 +215,7 @@ class FinancialSupportController extends Controller
         $updated = $financialSupportMonth->refresh();
         DashboardService::clearCache();
         $summary = $this->service->dashboardTableSummary();
+        $liveRow = collect($summary['rows'])->firstWhere('id', $updated->id);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -222,9 +223,9 @@ class FinancialSupportController extends Controller
                 'data' => [
                     'id' => $updated->id,
                     'month' => (int) $updated->month,
-                    'repair_support_amount' => (float) $updated->repair_support_amount,
-                    'custody_amount' => (float) $updated->custody_amount,
-                    'total_amount' => (float) $updated->total_amount,
+                    'repair_support_amount' => (float) ($liveRow['repair_support_amount'] ?? $updated->repair_support_amount),
+                    'custody_amount' => (float) ($liveRow['custody_amount'] ?? $updated->custody_amount),
+                    'total_amount' => (float) ($liveRow['total_amount'] ?? $updated->total_amount),
                     'total_equipment_count' => (int) $updated->total_equipment_count,
                     'repaired_count' => (int) $updated->repaired_count,
                     'under_repair_count' => max(0, (int) $updated->total_equipment_count - (int) $updated->repaired_count),

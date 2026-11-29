@@ -43,8 +43,9 @@ it('renders financial support monthly tabs, deep-links under-repair counts per m
         ->assertSee('شهر 9')
         ->assertSee('شهر 10')
         ->assertSee('شهر 11')
-        ->assertSee('704,983')
-        ->assertSee('406,629')
+        ->assertSee('110,525')
+        ->assertSee('766,313')
+        ->assertSee('467,959')
         ->assertSee('298,354')
         ->assertSee('56,608')
         ->assertSee($month10Link)
@@ -166,9 +167,9 @@ it('creates with optional fields, updates transfer and month summary, logs audit
         ])
         ->assertOk()
         ->assertJsonPath('data.custody_amount', 55000)
-        ->assertJsonPath('data.total_amount', 104195)
+        ->assertJsonPath('data.total_amount', 170725)
         ->assertJsonPath('totals.custody_amount', 308354)
-        ->assertJsonPath('totals.total_amount', 714983);
+        ->assertJsonPath('totals.total_amount', 781513);
 
     expect((float) $month11->fresh()->custody_amount)->toBe(55000.0)
         ->and((float) $month11->fresh()->repair_support_amount)->toBe(49195.0);
@@ -177,9 +178,9 @@ it('creates with optional fields, updates transfer and month summary, logs audit
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('55,000')
-        ->assertSee('104,195')
+        ->assertSee('170,725')
         ->assertSee('308,354')
-        ->assertSee('714,983');
+        ->assertSee('781,513');
 
     $csv = $this->actingAs($admin)
         ->get(route('financial-support.export', ['month' => 11, 'search' => 'WL-999']))
