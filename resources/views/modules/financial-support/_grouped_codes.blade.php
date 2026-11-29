@@ -48,7 +48,15 @@
                         <th scope="col" class="sticky top-0 z-20 bg-slate-950 px-4 py-3.5 text-center whitespace-nowrap">الفرع</th>
                         <th scope="col" class="sticky top-0 z-20 bg-amber-900 px-3 py-3.5 text-center text-amber-100 whitespace-nowrap">عدد المرات</th>
                         @foreach ($orderedMonths as $m)
-                            <th scope="col" class="sticky top-0 z-20 bg-slate-900 px-4 py-3.5 text-center whitespace-nowrap">شهر {{ $m }}</th>
+                            <th scope="col" class="sticky top-0 z-20 bg-slate-900 px-4 py-3.5 text-center whitespace-nowrap">
+                                <a
+                                    href="{{ route('financial-support.index', ['month' => $m]) }}"
+                                    title="الانتقال إلى كشف شهر {{ $m }}"
+                                    class="hover:text-sky-300 hover:underline transition"
+                                >
+                                    شهر {{ $m }}
+                                </a>
+                            </th>
                         @endforeach
                         <th scope="col" class="sticky top-0 z-20 bg-emerald-900 px-4 py-3.5 text-center text-emerald-100 whitespace-nowrap">الإجمالي (ر.س)</th>
                     </tr>
@@ -89,7 +97,17 @@
                             @foreach ($orderedMonths as $m)
                                 @php $mVal = (float) ($row['months'][$m] ?? 0); @endphp
                                 <td class="px-4 py-3 text-center whitespace-nowrap tabular-nums {{ $mVal > 0 ? 'font-black text-slate-950 bg-sky-50/40' : 'text-slate-300 font-bold' }}">
-                                    {{ $mVal > 0 ? number_format($mVal, 0) : '—' }}
+                                    @if ($mVal > 0)
+                                        <a
+                                            href="{{ route('financial-support.index', array_filter(['month' => $m, 'search' => $row['raw_code'] !== '' ? $row['raw_code'] : null])) }}"
+                                            title="الانتقال إلى مبلغ {{ $row['equipment_code'] }} في شهر {{ $m }}"
+                                            class="inline-flex items-center justify-center rounded-lg px-2.5 py-0.5 text-sm font-black text-blue-800 hover:bg-blue-700 hover:text-white transition"
+                                        >
+                                            {{ number_format($mVal, 0) }}
+                                        </a>
+                                    @else
+                                        —
+                                    @endif
                                 </td>
                             @endforeach
                             <td class="bg-emerald-50/80 px-4 py-3 text-center whitespace-nowrap text-base font-black text-emerald-950 tabular-nums">
@@ -111,7 +129,13 @@
                             <td class="bg-amber-800 px-3 py-3.5 text-center text-white tabular-nums">{{ number_format((int) $totals['total_transfers_count']) }}</td>
                             @foreach ($orderedMonths as $m)
                                 <td class="bg-slate-900 px-4 py-3.5 text-center text-sky-300 tabular-nums">
-                                    {{ number_format((float) ($totals['months'][$m] ?? 0), 0) }}
+                                    <a
+                                        href="{{ route('financial-support.index', ['month' => $m]) }}"
+                                        title="الانتقال إلى كشف شهر {{ $m }}"
+                                        class="hover:text-white hover:underline transition"
+                                    >
+                                        {{ number_format((float) ($totals['months'][$m] ?? 0), 0) }}
+                                    </a>
                                 </td>
                             @endforeach
                             <td class="bg-emerald-800 px-4 py-3.5 text-center text-white tabular-nums">
@@ -124,3 +148,4 @@
         </div>
     </div>
 </div>
+
