@@ -50,7 +50,14 @@ class RegulatoryDocumentService
 
         $complianceStatus = (string) ($filters['compliance_status'] ?? '');
         if ($complianceStatus !== '' && ComplianceStatus::tryFrom($complianceStatus) !== null) {
-            $query->where('compliance_status', $complianceStatus);
+            if ($complianceStatus === ComplianceStatus::Expired->value) {
+                $query->whereIn('compliance_status', [
+                    ComplianceStatus::Expired->value,
+                    ComplianceStatus::Missing->value,
+                ]);
+            } else {
+                $query->where('compliance_status', $complianceStatus);
+            }
         }
 
         foreach (['document_type', 'branch', 'transport_type', 'equipment_type', 'renewal_status'] as $column) {

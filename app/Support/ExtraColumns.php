@@ -98,6 +98,24 @@ final class ExtraColumns
             return '—';
         }
 
+        // Convert 5-digit Excel serial dates in date/expiry columns (e.g. "46154" -> "2026-05-12")
+        if (is_numeric($value) && self::isDateHeader($header)) {
+            $serial = (int) round((float) $value);
+            if ($serial > 20000 && $serial < 65000) {
+                $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
+                if ($dt instanceof Carbon) {
+                    return $dt->format('Y-m-d');
+                }
+            }
+        }
+
+        // Clean up Excel blank-date formula artifacts like "-46355" in remaining-days columns
+        if (is_numeric($value) && (mb_stripos($header, 'باقي') !== false || mb_stripos($header, 'أيام') !== false || mb_stripos($header, 'ايام') !== false)) {
+            if ((float) $value < -10000) {
+                return 'منتهي (بدون تاريخ)';
+            }
+        }
+
         // Translate English enum values (e.g. critical / medium / minor) to clean Arabic labels
         if (self::isSeverityHeader($header)) {
             return match (mb_strtolower($value, 'UTF-8')) {
@@ -197,6 +215,17 @@ final class ExtraColumns
         $clean = trim($header);
 
         return in_array($clean, ['تاريخ اليوم', 'اليوم', 'today'], true);
+    }
+
+    private static function isDateHeader(string $header): bool
+    {
+        foreach (['تاريخ', 'انتهاء', 'الميلادي', 'ميلادي', 'date', 'expiry'] as $needle) {
+            if (mb_stripos($header, $needle) !== false && mb_stripos($header, 'هجري') === false && mb_stripos($header, 'باقي') === false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function isStoppageDaysHeader(string $header): bool

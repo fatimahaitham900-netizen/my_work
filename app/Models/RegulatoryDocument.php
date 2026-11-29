@@ -139,7 +139,10 @@ class RegulatoryDocument extends Model
     {
         return $query
             ->where('document_type', 'فحص دوري')
-            ->where('compliance_status', ComplianceStatus::Expired->value);
+            ->whereIn('compliance_status', [
+                ComplianceStatus::Expired->value,
+                ComplianceStatus::Missing->value,
+            ]);
     }
 
     /**
@@ -150,7 +153,10 @@ class RegulatoryDocument extends Model
     {
         return $query
             ->where('document_type', 'كرت تشغيل')
-            ->where('compliance_status', ComplianceStatus::Expired->value);
+            ->whereIn('compliance_status', [
+                ComplianceStatus::Expired->value,
+                ComplianceStatus::Missing->value,
+            ]);
     }
 
     /**
@@ -161,7 +167,10 @@ class RegulatoryDocument extends Model
     {
         return $query
             ->where('document_type', 'استمارة')
-            ->where('compliance_status', ComplianceStatus::Expired->value);
+            ->whereIn('compliance_status', [
+                ComplianceStatus::Expired->value,
+                ComplianceStatus::Missing->value,
+            ]);
     }
 
     /**
@@ -172,6 +181,9 @@ class RegulatoryDocument extends Model
     {
         return $query
             ->where('document_type', 'تأمين')
-            ->where('compliance_status', ComplianceStatus::Expired->value);
+            ->whereIn('compliance_status', [
+                ComplianceStatus::Expired->value,
+                ComplianceStatus::Missing->value,
+            ]);
     }
 }
