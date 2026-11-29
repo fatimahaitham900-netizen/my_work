@@ -107,26 +107,36 @@ final class ExtraColumns
             return '—';
         }
 
-        // Convert 5-digit Excel serial dates in Hijri columns directly to Hijri (YYYY/MM/DD)
-        if (is_numeric($value) && self::isHijriHeader($header)) {
-            $serial = (int) round((float) $value);
-            if ($serial > 20000 && $serial < 65000) {
-                $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
-                if ($dt instanceof Carbon) {
-                    return self::gregorianToHijri($dt);
+        // Format Hijri or Saudi regulatory expiry columns (e.g. "انتهاء الفحص الدوري") as exact DD/MM/YYYY Hijri matching Excel
+        $isNonGregorianExpiry = mb_stripos($header, 'انتهاء') !== false
+            && mb_stripos($header, 'ميلادي') === false
+            && mb_stripos($header, 'باقي') === false;
+
+        if (self::isHijriHeader($header) || $isNonGregorianExpiry) {
+            if (is_numeric($value)) {
+                $serial = (int) round((float) $value);
+                if ($serial > 20000 && $serial < 65000) {
+                    $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
+                    if ($dt instanceof Carbon) {
+                        return self::gregorianToHijri($dt);
+                    }
+                }
+            } elseif (preg_match('/^(19|20)\d{2}[-\/]\d{1,2}[-\/]\d{1,2}$/', $value)) {
+                try {
+                    return self::gregorianToHijri(Carbon::parse($value));
+                } catch (\Throwable) {
+                    // keep original value
                 }
             }
         }
 
-        // Convert 5-digit Excel serial dates in general expiry/date columns (show Hijri + Gregorian cleanly)
+        // Convert 5-digit Excel serial dates in general Gregorian date columns
         if (is_numeric($value) && self::isDateHeader($header)) {
             $serial = (int) round((float) $value);
             if ($serial > 20000 && $serial < 65000) {
                 $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
                 if ($dt instanceof Carbon) {
-                    return mb_stripos($header, 'انتهاء') !== false
-                        ? self::gregorianToHijri($dt).' هـ ('.$dt->format('Y-m-d').')'
-                        : $dt->format('Y-m-d');
+                    return $dt->format('Y-m-d');
                 }
             }
         }
@@ -273,7 +283,7 @@ final class ExtraColumns
     }
 
     /**
-     * Convert a Gregorian Carbon date to Hijri (YYYY/MM/DD) using IntlDateFormatter if available or tabular fallback.
+     * Convert a Gregorian Carbon date to Hijri (DD/MM/YYYY) matching Excel's Saudi Hijri format.
      */
     public static function gregorianToHijri(Carbon $date): string
     {
@@ -284,7 +294,7 @@ final class ExtraColumns
                 \IntlDateFormatter::NONE,
                 'Asia/Riyadh',
                 \IntlDateFormatter::TRADITIONAL,
-                'yyyy/MM/dd',
+                'dd/MM/yyyy',
             );
             $formatted = $formatter->format($date);
             if (is_string($formatted) && $formatted !== '') {
@@ -304,7 +314,7 @@ final class ExtraColumns
         $day = $l - (int) floor((709 * $month) / 24);
         $year = 30 * $n + $j - 30;
 
-        return sprintf('%04d/%02d/%02d', $year, $month, $day);
+        return sprintf('%02d/%02d/%04d', $day, $month, $year);
     }
 
     /**
