@@ -140,7 +140,6 @@ class FinancialSupportService
                     'total_equipment_count' => 0,
                     'repaired_count' => 0,
                     'under_repair_count' => 0,
-                    'show_on_dashboard' => true,
                 ],
             );
         }
