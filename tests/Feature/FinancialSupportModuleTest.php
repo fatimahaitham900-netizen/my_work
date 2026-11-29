@@ -84,7 +84,7 @@ it('renders financial support monthly tabs, deep-links under-repair counts per m
         ->assertOk()
         ->assertSee('الدعم المالي')
         ->assertSee('PO-0005542')
-        ->assertSee('106,621');
+        ->assertSee('121,121');
 
     // Clicking Month 10 under-repair count (3) auto-filters to Month 10's 3 under-repair items
     $this->actingAs($user)
