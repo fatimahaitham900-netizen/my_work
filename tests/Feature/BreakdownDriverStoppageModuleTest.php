@@ -123,16 +123,17 @@ it('creates with optional breakdown link, validates invalid inputs, updates, sof
 it('automatically links workshop status (الموقف) and status notes (ملاحظات الموقف) from equipment breakdowns on import and re-import', function (): void {
     $admin = User::factory()->admin()->create();
 
-    // Seed an active workshop breakdown with الموقف and ملاحظات الموقف
+    // Seed an active workshop breakdown with الموقف, المبلغ, and ملاحظات الموقف
     EquipmentBreakdown::factory()->create([
         'equipment_code' => 'BU_000028',
         'workshop_status' => 'بانتظار قطع غيار',
+        'estimated_cost' => 12500,
         'notes' => 'تم رفع طلب رولات من المشتريات',
     ]);
 
     $csv = "\xEF\xBB\xBF"
-        ."م,اسم السائق,رقم وظيفي,المهنة,الفرع,كود المعدة,نوع المعدة,آخر تشغيل,تاريخ اليوم,عدد أيام التوقف,العطل,الموقف,ملاحظات الموقف\n"
-        ."1,مسعود صالح حمد قحطان,505,سائق بلدوزر,مكة,BU_000028,بلدوزر,2026-11-07,46354,21,لحام بالرولات,,\n";
+        ."م,اسم السائق,رقم وظيفي,المهنة,الفرع,كود المعدة,نوع المعدة,آخر تشغيل,تاريخ اليوم,عدد أيام التوقف,العطل,الموقف,مبلغ الاصلاح,ملاحظات الموقف\n"
+        ."1,مسعود صالح حمد قحطان,505,سائق بلدوزر,مكة,BU_000028,بلدوزر,2026-11-07,46354,21,لحام بالرولات,,,\n";
 
     $this->actingAs($admin)
         ->post(route('breakdown-stoppages.import.direct'), [
@@ -145,13 +146,14 @@ it('automatically links workshop status (الموقف) and status notes (ملا�
     expect($record->workshop_status)->toBe('بانتظار قطع غيار')
         ->and($record->notes)->toBe('تم رفع طلب رولات من المشتريات');
 
-    // Table renders linked الموقف, ملاحظات الموقف, AND formatted date instead of 46354
+    // Table renders linked الموقف, مبلغ الاصلاح, ملاحظات الموقف, AND live today date instead of 46354
     $this->actingAs($admin)
         ->get(route('breakdown-stoppages.index'))
         ->assertOk()
         ->assertSee('بانتظار قطع غيار')
+        ->assertSee('12,500')
         ->assertSee('تم رفع طلب رولات من المشتريات')
-        ->assertSee('2026-11-28')
+        ->assertSee(today()->format('Y-m-d'))
         ->assertDontSee('46354');
 
     // Excel export also includes linked الموقف and ملاحظات الموقف
