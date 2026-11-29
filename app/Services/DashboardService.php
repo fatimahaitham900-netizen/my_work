@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Cache;
 
 class DashboardService
 {
-    public const string CACHE_KEY = 'executive_dashboard.summary.v25';
+    public const string CACHE_KEY = 'executive_dashboard.summary.v26';
 
     public const int CACHE_TTL_SECONDS = 300;
 
@@ -818,14 +818,14 @@ class DashboardService
                 'value' => number_format($companySponsorDrivers),
                 'color' => 'text-blue-700',
                 'route' => 'drivers.index',
-                'params' => ['view' => 'table'],
+                'params' => ['view' => 'table', 'sponsorship_type' => 'company'],
             ],
             [
                 'label' => 'إجمالي السائقين على رأس العمل عمالة خارجية',
                 'value' => number_format($externalLaborDrivers),
                 'color' => 'text-purple-700',
                 'route' => 'drivers.index',
-                'params' => ['view' => 'table'],
+                'params' => ['view' => 'table', 'sponsorship_type' => 'external'],
             ],
             [
                 'label' => 'سائقين مجازين',
@@ -839,14 +839,14 @@ class DashboardService
                 'value' => number_format($workshopStaffOnDuty),
                 'color' => 'text-emerald-700',
                 'route' => 'drivers.index',
-                'params' => ['view' => 'workshop_staff'],
+                'params' => ['view' => 'workshop_staff', 'duty_state' => 'on_duty'],
             ],
             [
                 'label' => 'عمالة الورش مجازين',
                 'value' => number_format($workshopStaffOnLeave),
                 'color' => 'text-amber-600',
                 'route' => 'drivers.index',
-                'params' => ['view' => 'workshop_staff', 'search' => 'مجاز'],
+                'params' => ['view' => 'workshop_staff', 'duty_state' => 'on_leave'],
             ],
         ];
 

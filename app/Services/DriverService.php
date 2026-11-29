@@ -288,6 +288,45 @@ class DriverService
             }
         }
 
+        $sponsorshipType = trim((string) ($filters['sponsorship_type'] ?? ''));
+        if ($sponsorshipType === 'company') {
+            $query->where('sponsor', 'like', '%شرك%');
+        } elseif ($sponsorshipType === 'external') {
+            $query->where(static function (Builder $sub): void {
+                $sub->whereNull('sponsor')
+                    ->orWhere('sponsor', '')
+                    ->orWhere('sponsor', 'not like', '%شرك%');
+            });
+        }
+
+        $dutyState = trim((string) ($filters['duty_state'] ?? ''));
+        if ($dutyState === 'on_leave') {
+            $query->where(static function (Builder $sub): void {
+                $sub->where('status', 'like', '%مجاز%')
+                    ->orWhere('status', 'like', '%إجاز%')
+                    ->orWhere('status', 'like', '%اجاز%')
+                    ->orWhere('notes', 'like', '%مجاز%')
+                    ->orWhere('notes', 'like', '%إجاز%')
+                    ->orWhere('notes', 'like', '%اجاز%');
+            });
+        } elseif ($dutyState === 'on_duty') {
+            $query->where(static function (Builder $sub): void {
+                $sub->whereNull('status')
+                    ->orWhere(static function (Builder $s): void {
+                        $s->where('status', 'not like', '%مجاز%')
+                            ->where('status', 'not like', '%إجاز%')
+                            ->where('status', 'not like', '%اجاز%');
+                    });
+            })->where(static function (Builder $sub): void {
+                $sub->whereNull('notes')
+                    ->orWhere(static function (Builder $n): void {
+                        $n->where('notes', 'not like', '%مجاز%')
+                            ->where('notes', 'not like', '%إجاز%')
+                            ->where('notes', 'not like', '%اجاز%');
+                    });
+            });
+        }
+
         $nationality = trim((string) ($filters['nationality'] ?? ''));
         if ($nationality !== '') {
             if ($nationality === 'غير محدد') {

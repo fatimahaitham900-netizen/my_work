@@ -27,6 +27,8 @@
                 'job_title' => $filters['job_title'] ?? '',
                 'nationality' => $filters['nationality'] ?? '',
                 'sponsor' => $filters['sponsor'] ?? '',
+                'sponsorship_type' => $filters['sponsorship_type'] ?? '',
+                'duty_state' => $filters['duty_state'] ?? '',
                 'status' => $filters['status'] ?? '',
             ],
             'defaultFilters' => [
@@ -37,6 +39,8 @@
                 'job_title' => '',
                 'nationality' => '',
                 'sponsor' => '',
+                'sponsorship_type' => '',
+                'duty_state' => '',
                 'status' => '',
             ],
             'initialKpis' => $kpis,
@@ -243,6 +247,28 @@
                 {{ $errors->first('file') }}
             </div>
         @endif
+
+        {{-- Active Dashboard Filter Banner (كفالة الشركة / عمالة خارجية / حالة الدوام) --}}
+        <div
+            x-show="filters.sponsorship_type !== '' || filters.duty_state !== ''"
+            x-cloak
+            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-purple-300 bg-purple-50/80 px-4 py-3 text-sm font-black text-purple-950"
+        >
+            <div class="flex items-center gap-2">
+                <span class="inline-block h-2.5 w-2.5 rounded-full bg-purple-600"></span>
+                <span x-show="filters.sponsorship_type === 'external'">تصفية نشطة: السائقون على رأس العمل — عمالة خارجية فقط</span>
+                <span x-show="filters.sponsorship_type === 'company'">تصفية نشطة: السائقون على رأس العمل — كفالة الشركة فقط</span>
+                <span x-show="filters.duty_state === 'on_leave'">تصفية نشطة: عمالة الورش — المجازون فقط</span>
+                <span x-show="filters.duty_state === 'on_duty'">تصفية نشطة: عمالة الورش — على رأس العمل فقط</span>
+            </div>
+            <button
+                type="button"
+                @click="filters.sponsorship_type = ''; filters.duty_state = ''; applyFilters();"
+                class="rounded-xl border border-purple-300 bg-white px-3 py-1.5 text-xs font-black text-purple-900 hover:bg-purple-700 hover:text-white transition cursor-pointer"
+            >
+                إلغاء الفلتر وعرض الجميع
+            </button>
+        </div>
 
         {{-- Main Table / Summary Container --}}
         <section class="relative overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-sm">

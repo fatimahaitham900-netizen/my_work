@@ -28,6 +28,8 @@ class FilterDriversRequest extends BaseModuleFilterRequest
             'job_title' => ['nullable', 'string', 'max:150'],
             'nationality' => ['nullable', 'string', 'max:100'],
             'sponsor' => ['nullable', 'string', 'max:150'],
+            'sponsorship_type' => ['nullable', 'string', 'in:company,external'],
+            'duty_state' => ['nullable', 'string', 'in:on_duty,on_leave'],
             'status' => ['nullable', 'string', 'max:60'],
         ];
     }

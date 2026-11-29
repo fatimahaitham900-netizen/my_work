@@ -112,6 +112,25 @@ it('imports drivers, auto-links branch and site from equipment distributions, re
         ->assertOk()
         ->assertJsonPath('total', 1);
 
+    // Filter by external vs company sponsorship from Dashboard boxes works
+    Driver::factory()->create([
+        'staff_category' => Driver::CATEGORY_DRIVER,
+        'driver_name' => 'سائق عمالة خارجية',
+        'sponsor' => 'مؤسسة مقاولات خارجية',
+    ]);
+
+    $this->actingAs($admin)
+        ->withHeaders(['X-Partial' => 'true', 'Accept' => 'application/json'])
+        ->get(route('drivers.index', ['view' => 'table', 'sponsorship_type' => 'external']))
+        ->assertOk()
+        ->assertJsonPath('total', 1);
+
+    $this->actingAs($admin)
+        ->withHeaders(['X-Partial' => 'true', 'Accept' => 'application/json'])
+        ->get(route('drivers.index', ['view' => 'table', 'sponsorship_type' => 'company']))
+        ->assertOk()
+        ->assertJsonPath('total', 2);
+
     // Export Excel (.xlsx) includes linked branch & site
     $exportedBinary = $this->actingAs($admin)
         ->get(route('drivers.export'))
