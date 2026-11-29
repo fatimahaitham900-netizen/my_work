@@ -58,6 +58,24 @@ final class ExtraColumns
             array_splice($headers, $stoppageDateIndex + 1, 0, ['أيام التوقف']);
         }
 
+        // If the spreadsheet has an expiry date header (e.g. "انتهاء الفحص الدوري") without a remaining-days column, inject "الأيام المتبقية"
+        $hasExpiryDateHeader = false;
+        $hasRemainingDaysHeader = false;
+        $expiryDateIndex = null;
+        foreach ($headers as $idx => $h) {
+            if (self::isRemainingDaysHeader($h)) {
+                $hasRemainingDaysHeader = true;
+            }
+            if ($expiryDateIndex === null && mb_stripos($h, 'انتهاء') !== false && mb_stripos($h, 'باقي') === false && mb_stripos($h, 'متبقي') === false) {
+                $hasExpiryDateHeader = true;
+                $expiryDateIndex = $idx;
+            }
+        }
+
+        if ($hasExpiryDateHeader && ! $hasRemainingDaysHeader && $expiryDateIndex !== null) {
+            array_splice($headers, $expiryDateIndex + 1, 0, ['الأيام المتبقية']);
+        }
+
         return $headers;
     }
 
@@ -89,13 +107,19 @@ final class ExtraColumns
             }
         }
 
-        // Live-compute "باقي ايام للانتهاء / الأيام المتبقية" dynamically from the expiry date (Gregorian or Hijri)
+        // Live-compute "باقي ايام للانتهاء / متبقي ايام / الأيام المتبقية" dynamically from the expiry date (Gregorian or Hijri)
         if (self::isRemainingDaysHeader($header)) {
             $computedRemaining = self::computeLiveRemainingDays($record, $exact);
 
-            return $computedRemaining !== null
-                ? (string) $computedRemaining
-                : 'منتهي (بدون تاريخ)';
+            if ($computedRemaining === null) {
+                return 'منتهي (بدون تاريخ)';
+            }
+
+            if ($computedRemaining === 0) {
+                return 'ينتهي اليوم';
+            }
+
+            return $computedRemaining.' يوم';
         }
 
         if (! array_key_exists($header, $exact)) {
@@ -273,7 +297,7 @@ final class ExtraColumns
 
     private static function isRemainingDaysHeader(string $header): bool
     {
-        foreach (['باقي ايام', 'باقي أيام', 'الايام المتبقية', 'الأيام المتبقية', 'ايام متبقية', 'أيام متبقية', 'المتبقي للانتهاء', 'remaining_days'] as $needle) {
+        foreach (['باقي ايام', 'باقي أيام', 'متبقي ايام', 'متبقي أيام', 'الايام المتبقية', 'الأيام المتبقية', 'ايام متبقية', 'أيام متبقية', 'المتبقي للانتهاء', 'متبقي للانتهاء', 'الأيام وحالة', 'remaining_days'] as $needle) {
             if (mb_stripos($header, $needle) !== false) {
                 return true;
             }
