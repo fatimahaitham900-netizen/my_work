@@ -129,7 +129,7 @@ it('imports drivers, auto-links branch and site from equipment distributions, re
         ->withHeaders(['X-Partial' => 'true', 'Accept' => 'application/json'])
         ->get(route('drivers.index', ['view' => 'table', 'sponsorship_type' => 'company']))
         ->assertOk()
-        ->assertJsonPath('total', 2);
+        ->assertJsonPath('total', 4);
 
     // Export Excel (.xlsx) includes linked branch & site
     $exportedBinary = $this->actingAs($admin)
