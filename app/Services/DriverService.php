@@ -276,7 +276,8 @@ class DriverService
                     ->orWhere('job_title', 'like', "%{$search}%")
                     ->orWhere('nationality', 'like', "%{$search}%")
                     ->orWhere('sponsor', 'like', "%{$search}%")
-                    ->orWhere('status', 'like', "%{$search}%");
+                    ->orWhere('status', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%");
             });
         }
 

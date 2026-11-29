@@ -794,13 +794,13 @@ class DashboardService
         $workshopStaffBase = Driver::query()->where('staff_category', Driver::CATEGORY_WORKSHOP_STAFF);
         $workshopStaffTotal = (clone $workshopStaffBase)->count();
         $workshopStaffOnLeave = (clone $workshopStaffBase)
-            ->whereNotNull('status')
-            ->where('status', '!=', '')
             ->where(static function ($q): void {
                 $q->where('status', 'like', '%مجاز%')
                     ->orWhere('status', 'like', '%إجاز%')
                     ->orWhere('status', 'like', '%اجاز%')
-                    ->orWhere('status', 'not like', '%نشط%');
+                    ->orWhere('notes', 'like', '%مجاز%')
+                    ->orWhere('notes', 'like', '%إجاز%')
+                    ->orWhere('notes', 'like', '%اجاز%');
             })
             ->count();
         $workshopStaffOnDuty = max(0, $workshopStaffTotal - $workshopStaffOnLeave);
@@ -846,7 +846,7 @@ class DashboardService
                 'value' => number_format($workshopStaffOnLeave),
                 'color' => 'text-amber-600',
                 'route' => 'drivers.index',
-                'params' => ['view' => 'workshop_staff'],
+                'params' => ['view' => 'workshop_staff', 'search' => 'مجاز'],
             ],
         ];
 
