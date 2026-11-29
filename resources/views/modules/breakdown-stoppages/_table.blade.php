@@ -5,7 +5,7 @@
 @endphp
 
 @if ($exactHeaders !== [])
-    <x-module.exact-table :records="$records" :headers="$exactHeaders" :green-headers="['ملاحظات الموقف', 'ملاحظة الموقف', 'موقف الورش']" />
+    <x-module.exact-table :records="$records" :headers="$exactHeaders" :green-headers="['ملاحظات الموقف', 'ملاحظة الموقف', 'ملاحظه الموقف']" />
 @else
 <div class="overflow-x-auto max-h-[76vh]">
     <table class="min-w-full border-collapse text-sm">
@@ -21,8 +21,9 @@
                 <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-3.5 py-4 text-center">آخر تشغيل</th>
                 <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-amber-500/80 bg-amber-500/25 px-3.5 py-4 text-center text-amber-200">عدد أيام التوقف</th>
                 <th scope="col" class="min-w-52 border-b-2 border-e-2 border-slate-700 px-4 py-4 text-start">تشخيص العطل</th>
-                <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-4 py-4 text-center">الحالة</th>
-                <th scope="col" class="min-w-64 border-b-2 border-emerald-500/80 bg-emerald-600/25 px-4 py-4 text-start text-emerald-200">موقف الورش (من كشف الأعطال)</th>
+                <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-4 py-4 text-center">موقف الورش</th>
+                <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-4 py-4 text-center">مبلغ الإصلاح</th>
+                <th scope="col" class="min-w-64 border-b-2 border-emerald-500/80 bg-emerald-900 px-4 py-4 text-start text-emerald-100">ملاحظات الموقف</th>
                 <x-module.extra-headers :headers="$extraHeaders" />
             </tr>
         </thead>
@@ -105,14 +106,25 @@
                             {{ $ws !== '' ? $ws : $stoppage->status->label() }}
                         </span>
                     </td>
-                    <td class="min-w-64 max-w-md bg-emerald-50/35 px-4 py-3.5 text-start text-sm font-bold leading-relaxed text-slate-950">
+                    <td class="whitespace-nowrap border-e-2 border-slate-400 px-4 py-3.5 text-center text-sm font-black text-emerald-950 tabular-nums">
+                        @php
+                            $linkedInfo = $matchedBreakdown ? \App\Services\BreakdownDriverStoppageService::extractBreakdownStatusAndNotes($matchedBreakdown) : ['repair_amount' => ''];
+                            $repairAmt = $linkedInfo['repair_amount'] ?? '';
+                        @endphp
+                        @if ($repairAmt !== '')
+                            {{ $repairAmt }}
+                        @else
+                            <span class="font-bold text-slate-400">—</span>
+                        @endif
+                    </td>
+                    <td class="min-w-64 max-w-md px-4 py-3.5 text-start text-sm font-bold leading-relaxed text-slate-950">
                         @php
                             $workshopNote = trim((string) ($matchedBreakdown?->notes ?? ''));
                         @endphp
                         @if ($workshopNote !== '' && $workshopNote !== '—' && $workshopNote !== '-')
-                            <p class="rounded-lg bg-emerald-100/80 px-3 py-1.5 text-xs font-extrabold text-emerald-950 ring-1 ring-inset ring-emerald-600/30">
+                            <span class="inline-block rounded-lg bg-emerald-100/95 px-3 py-1.5 text-xs sm:text-sm font-extrabold leading-relaxed text-emerald-950 ring-1 ring-inset ring-emerald-600/35">
                                 {{ $workshopNote }}
-                            </p>
+                            </span>
                         @else
                             <span class="font-bold text-slate-400">—</span>
                         @endif
@@ -121,7 +133,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ 12 + count($extraHeaders) }}" class="px-6 py-12 text-center">
+                    <td colspan="{{ 13 + count($extraHeaders) }}" class="px-6 py-12 text-center">
                         <p class="text-base font-black text-slate-900">لا توجد سجلات توقف سائقين مطابقة لمعايير البحث</p>
                         <p class="mt-1 text-xs font-bold text-slate-500">جرب إعادة ضبط الفلاتر أو استيراد ملف جديد.</p>
                     </td>

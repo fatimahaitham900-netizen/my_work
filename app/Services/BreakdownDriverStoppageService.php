@@ -109,9 +109,9 @@ class BreakdownDriverStoppageService
     }
 
     /**
-     * Extract the authoritative workshop status (الموقف) and status notes (ملاحظات الموقف) from an EquipmentBreakdown.
+     * Extract the authoritative workshop status (الموقف), repair amount (المبلغ), and status notes (ملاحظات الموقف) from an EquipmentBreakdown.
      *
-     * @return array{workshop_status: string, status_notes: string}
+     * @return array{workshop_status: string, repair_amount: string, status_notes: string}
      */
     public static function extractBreakdownStatusAndNotes(EquipmentBreakdown $breakdown): array
     {
@@ -127,6 +127,26 @@ class BreakdownDriverStoppageService
         }
         if ($status === '' || $status === '—' || $status === '-') {
             $status = $breakdown->repair_status?->label() ?? '';
+        }
+
+        $repairAmount = '';
+        foreach (['المبلغ', 'مبلغ الاصلاح', 'مبلغ الإصلاح', 'تكلفة الإصلاح', 'تكلفة الاصلاح', 'التكلفة'] as $header) {
+            $candidate = ExtraColumns::exactValue($breakdown, $header);
+            if ($candidate !== '—' && $candidate !== '' && $candidate !== '0') {
+                $repairAmount = $candidate;
+                break;
+            }
+        }
+        if ($repairAmount === '') {
+            $costNote = trim((string) ($breakdown->cost_note ?? ''));
+            if ($costNote !== '' && $costNote !== '—' && $costNote !== '-') {
+                $repairAmount = $costNote;
+            } elseif ((float) $breakdown->estimated_cost > 0) {
+                $num = (float) $breakdown->estimated_cost;
+                $repairAmount = fmod($num, 1.0) === 0.0
+                    ? number_format($num, 0)
+                    : number_format($num, 2);
+            }
         }
 
         $notes = '';
@@ -146,12 +166,13 @@ class BreakdownDriverStoppageService
 
         return [
             'workshop_status' => $status,
+            'repair_amount' => $repairAmount,
             'status_notes' => $notes,
         ];
     }
 
     /**
-     * Live-apply linked الموقف and ملاحظات الموقف from "معدات متعطلة بالورش" onto a stoppage model for display & export.
+     * Live-apply linked الموقف, مبلغ الاصلاح, and ملاحظات الموقف from "معدات متعطلة بالورش" onto a stoppage model for display & export.
      *
      * @param  array<string, EquipmentBreakdown>  $breakdownMap
      */
@@ -177,6 +198,7 @@ class BreakdownDriverStoppageService
         if (is_array($extra) && isset($extra[ExtraColumns::EXACT_KEY]) && is_array($extra[ExtraColumns::EXACT_KEY])) {
             $exact = $extra[ExtraColumns::EXACT_KEY];
             $statusUpdated = false;
+            $amountUpdated = false;
             $notesUpdated = false;
 
             foreach (array_keys($exact) as $header) {
@@ -186,6 +208,9 @@ class BreakdownDriverStoppageService
                         $exact[$header] = $linked['workshop_status'];
                     }
                     $statusUpdated = true;
+                } elseif (in_array($cleanHeader, ['مبلغ الاصلاح', 'مبلغ الإصلاح', 'المبلغ', 'تكلفة الاصلاح', 'تكلفة الإصلاح'], true)) {
+                    $exact[$header] = $linked['repair_amount'];
+                    $amountUpdated = true;
                 } elseif (in_array($cleanHeader, ['ملاحظات الموقف', 'ملاحظة الموقف', 'ملاحظه الموقف', 'ملاحظات', 'ملاحظة', 'ملاحظه'], true)) {
                     if ($linked['status_notes'] !== '') {
                         $exact[$header] = $linked['status_notes'];
@@ -196,6 +221,9 @@ class BreakdownDriverStoppageService
 
             if (! $statusUpdated && $linked['workshop_status'] !== '') {
                 $exact['الموقف'] = $linked['workshop_status'];
+            }
+            if (! $amountUpdated && $linked['repair_amount'] !== '') {
+                $exact['مبلغ الاصلاح'] = $linked['repair_amount'];
             }
             if (! $notesUpdated && $linked['status_notes'] !== '') {
                 $exact['ملاحظات الموقف'] = $linked['status_notes'];

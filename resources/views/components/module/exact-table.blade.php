@@ -117,8 +117,6 @@
 
                             $isGreenCol = $isGreenHeader[$header] ?? false;
                             $cellAccent = match (true) {
-                                $isGreenCol && $displayValue !== '—' => 'bg-emerald-50 text-emerald-950 font-extrabold',
-                                $isGreenCol => 'bg-emerald-50/40 text-emerald-900',
                                 $kind === 'serial' => 'bg-slate-100 text-slate-950 font-black',
                                 $kind === 'money' && $displayValue !== '—' => 'bg-emerald-50/50 text-emerald-950 font-black',
                                 $kind === 'days' && $displayValue !== '—' => 'bg-rose-50/80 text-rose-700 font-black',
@@ -154,6 +152,10 @@
                         >
                             @if ($displayValue === '—')
                                 <span class="font-bold text-slate-400">—</span>
+                            @elseif ($isGreenCol)
+                                <span class="inline-block rounded-lg bg-emerald-100/95 px-3 py-1.5 text-xs sm:text-sm font-extrabold leading-relaxed text-emerald-950 ring-1 ring-inset ring-emerald-600/35">
+                                    {{ $displayValue }}
+                                </span>
                             @elseif ($kind === 'code')
                                 <code dir="ltr" class="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs sm:text-sm font-black text-slate-950 ring-1 ring-inset ring-slate-300">
                                     {{ $displayValue }}
