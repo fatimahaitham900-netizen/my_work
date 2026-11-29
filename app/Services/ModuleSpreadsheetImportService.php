@@ -14,6 +14,7 @@ use App\Models\CarBreakdown;
 use App\Models\CarRegulatoryDocument;
 use App\Models\Driver;
 use App\Models\EquipmentDistribution;
+use App\Models\FinancialSupportMonth;
 use App\Models\FinancialSupportTransfer;
 use App\Models\IdleProjectEquipment;
 use App\Models\MaintenanceDeviation;
@@ -161,6 +162,26 @@ class ModuleSpreadsheetImportService
             }
 
             $deleted = $query->delete();
+
+            if ($module === 'financial-support') {
+                $monthQuery = FinancialSupportMonth::query();
+                if (! empty($context['support_month'])) {
+                    $monthQuery->where('month', (int) $context['support_month']);
+                    if (! empty($context['support_year'])) {
+                        $monthQuery->where('year', (int) $context['support_year']);
+                    }
+                }
+
+                $monthQuery->update([
+                    'repair_support_amount' => 0,
+                    'custody_amount' => 0,
+                    'not_transferred_amount' => null,
+                    'total_equipment_count' => 0,
+                    'repaired_count' => 0,
+                    'under_repair_count' => 0,
+                ]);
+            }
+
             DashboardService::clearCache();
 
             return $deleted;

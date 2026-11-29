@@ -195,6 +195,22 @@ it('creates with optional fields, updates transfer and month summary, logs audit
         ->assertOk();
 
     expect($transfer->fresh()->trashed())->toBeTrue();
+
+    // Purging a specific month also resets its FinancialSupportMonth summary row to zeros
+    $this->actingAs($admin)
+        ->post(route('financial-support.purge-all'), [
+            'month' => 11,
+            'year' => 2026,
+        ])
+        ->assertRedirect();
+
+    $purgedMonth11 = FinancialSupportMonth::query()->where('month', 11)->firstOrFail();
+    expect(FinancialSupportTransfer::query()->where('support_month', 11)->count())->toBe(0)
+        ->and((float) $purgedMonth11->repair_support_amount)->toBe(0.0)
+        ->and((float) $purgedMonth11->custody_amount)->toBe(0.0)
+        ->and($purgedMonth11->total_equipment_count)->toBe(0)
+        ->and($purgedMonth11->repaired_count)->toBe(0)
+        ->and($purgedMonth11->under_repair_count)->toBe(0);
 });
 
 it('enforces rbac permissions on financial support endpoints', function (): void {
