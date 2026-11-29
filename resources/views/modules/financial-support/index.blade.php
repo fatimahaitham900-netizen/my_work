@@ -56,7 +56,7 @@
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
         {{-- Monthly Sub-Pages Navigation Cards (صفحات الشهور) --}}
         <section class="space-y-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 @foreach ($monthTabs as $tab)
                     @php $isActive = ! $isGroupedView && (string) $tab['month'] === (string) $activeMonth; @endphp
                     <a
@@ -79,7 +79,7 @@
                     class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $isGroupedView ? 'border-indigo-900 bg-indigo-700 text-white shadow-lg ring-4 ring-indigo-700/20' : 'border-indigo-300 bg-indigo-50/50 text-slate-900 shadow-xs hover:border-indigo-700 hover:bg-indigo-50 hover:shadow-md' }}"
                 >
                     <div class="min-w-0">
-                        <p class="text-base sm:text-lg font-black leading-tight">تجميع الأكواد (شهر 8 – 11)</p>
+                        <p class="text-base sm:text-lg font-black leading-tight">تجميع الأكواد (شهر 8 – 12)</p>
                         <p class="mt-1 text-xs font-bold {{ $isGroupedView ? 'text-indigo-100' : 'text-indigo-900/75' }}">جمع الأكواد المتشابهة والمبالغ بالترتيب</p>
                     </div>
                     <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $isGroupedView ? 'bg-white/15 text-white' : 'bg-indigo-100 text-indigo-900' }}">
@@ -296,6 +296,7 @@
                         <option value="9">شهر 9 / 2026</option>
                         <option value="10">شهر 10 / 2026</option>
                         <option value="11">شهر 11 / 2026</option>
+                        <option value="12">شهر 12 / 2026</option>
                         <option value="12">شهر 12 / 2026</option>
                     </select>
                 </div>

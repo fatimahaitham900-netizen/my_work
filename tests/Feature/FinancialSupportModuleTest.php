@@ -214,11 +214,12 @@ it('creates with optional fields, updates transfer and month summary, logs audit
     $this->actingAs($admin)
         ->get(route('financial-support.index', ['view' => 'grouped_codes']))
         ->assertOk()
-        ->assertSee('تجميع الأكواد (شهر 8 – 11)')
+        ->assertSee('تجميع الأكواد (شهر 8 – 12)')
         ->assertSee('شهر 8')
         ->assertSee('شهر 9')
         ->assertSee('شهر 10')
-        ->assertSee('شهر 11');
+        ->assertSee('شهر 11')
+        ->assertSee('شهر 12');
 });
 
 it('enforces rbac permissions on financial support endpoints', function (): void {

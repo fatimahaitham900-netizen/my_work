@@ -22,7 +22,7 @@
             <p class="mt-1 text-2xl sm:text-3xl font-black text-rose-700 tabular-nums">{{ number_format((int) $totals['recurring_codes_count']) }}</p>
         </div>
         <div class="rounded-2xl border-2 border-slate-900 bg-white p-3.5 text-center shadow-xs">
-            <p class="text-xs font-black text-slate-600">إجمالي التحويلات (8 – 11)</p>
+            <p class="text-xs font-black text-slate-600">إجمالي التحويلات (8 – 12)</p>
             <p class="mt-1 text-2xl sm:text-3xl font-black text-slate-950 tabular-nums">{{ number_format((int) $totals['total_transfers_count']) }}</p>
         </div>
         <div class="rounded-2xl border-2 border-emerald-700 bg-emerald-50/70 p-3.5 text-center shadow-xs">
@@ -31,10 +31,10 @@
         </div>
     </div>
 
-    {{-- Grouped Codes Table: Months 8 -> 11 --}}
+    {{-- Grouped Codes Table: Months 8 -> 12 --}}
     <div class="overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-sm">
         <div class="bg-indigo-950 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-white">
-            <h3 class="text-base sm:text-lg font-black">تجميع الأكواد المتشابهة ومبالغ الدعم المالي بالترتيب (شهر 8 إلى شهر 11)</h3>
+            <h3 class="text-base sm:text-lg font-black">تجميع الأكواد المتشابهة ومبالغ الدعم المالي بالترتيب (شهر 8 إلى شهر 12)</h3>
             <span class="rounded-lg bg-white/15 px-3 py-1 text-xs font-black text-indigo-100">مرتبة من الأعلى إجمالياً إلى الأقل</span>
         </div>
 

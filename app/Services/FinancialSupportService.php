@@ -129,6 +129,22 @@ class FinancialSupportService
      */
     public function monthSummaries(): Collection
     {
+        if (FinancialSupportMonth::query()->where('year', 2026)->exists()) {
+            FinancialSupportMonth::query()->firstOrCreate(
+                ['year' => 2026, 'month' => 12],
+                [
+                    'title' => 'شهر 12',
+                    'repair_support_amount' => 0,
+                    'custody_amount' => 0,
+                    'not_transferred_amount' => null,
+                    'total_equipment_count' => 0,
+                    'repaired_count' => 0,
+                    'under_repair_count' => 0,
+                    'show_on_dashboard' => true,
+                ],
+            );
+        }
+
         return FinancialSupportMonth::query()
             ->orderBy('year')
             ->orderBy('month')
@@ -269,7 +285,7 @@ class FinancialSupportService
      */
     public function groupedByCodeSummary(array $filters = []): array
     {
-        $orderedMonths = [8, 9, 10, 11];
+        $orderedMonths = [8, 9, 10, 11, 12];
         $queryFilters = array_merge($filters, ['month' => 'all']);
 
         $transfers = $this->filteredQuery($queryFilters)
@@ -277,7 +293,7 @@ class FinancialSupportService
             ->get(['support_month', 'equipment_code', 'equipment_type', 'branch', 'amount']);
 
         $groups = [];
-        $monthTotals = [8 => 0.0, 9 => 0.0, 10 => 0.0, 11 => 0.0];
+        $monthTotals = [8 => 0.0, 9 => 0.0, 10 => 0.0, 11 => 0.0, 12 => 0.0];
         $grandTotal = 0.0;
         $totalTransfers = 0;
 
@@ -299,7 +315,7 @@ class FinancialSupportService
                     'equipment_type' => $type,
                     'branches' => [],
                     'transfers_count' => 0,
-                    'months' => [8 => 0.0, 9 => 0.0, 10 => 0.0, 11 => 0.0],
+                    'months' => [8 => 0.0, 9 => 0.0, 10 => 0.0, 11 => 0.0, 12 => 0.0],
                     'total_amount' => 0.0,
                 ];
             }
