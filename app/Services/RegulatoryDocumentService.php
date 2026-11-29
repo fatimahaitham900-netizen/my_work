@@ -85,8 +85,8 @@ class RegulatoryDocumentService
         }
 
         return $query
-            ->orderByRaw("CASE compliance_status WHEN 'missing' THEN 1 WHEN 'expired' THEN 2 WHEN 'expiring_soon' THEN 3 ELSE 4 END")
-            ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 0 ELSE 1 END, expiry_date ASC')
+            ->orderByRaw("CASE compliance_status WHEN 'expired' THEN 1 WHEN 'expiring_soon' THEN 2 WHEN 'valid' THEN 3 WHEN 'missing' THEN 4 ELSE 5 END")
+            ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END, expiry_date ASC')
             ->orderBy('id');
     }
 
