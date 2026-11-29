@@ -313,6 +313,47 @@
             </div>
         </section>
 
+        {{-- Workforce & Fleet 6-Box Summary Strip (فوق صف المخالفات) --}}
+        @php
+            $workforceFleetStrip = $summary['workforce_fleet_strip'] ?? [];
+        @endphp
+        @if (count($workforceFleetStrip) > 0)
+            <section aria-label="ملخص معدات الشركة والسائقين وعمالة الورش">
+                <div class="overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:shadow-lg">
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[720px] table-fixed border-collapse text-center">
+                            <thead>
+                                <tr class="border-b-2 border-black bg-slate-900 text-white">
+                                    @foreach ($workforceFleetStrip as $box)
+                                        <th
+                                            scope="col"
+                                            class="{{ ! $loop->last ? 'border-e-2 border-slate-600' : '' }} px-2.5 py-3 text-center text-xs sm:text-sm font-black leading-snug align-middle"
+                                        >
+                                            {{ $box['label'] }}
+                                        </th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    @foreach ($workforceFleetStrip as $box)
+                                        <td class="{{ ! $loop->last ? 'border-e-2 border-black' : '' }} p-0 align-middle bg-white">
+                                            <a
+                                                href="{{ route($box['route'], $box['params'] ?? []) }}"
+                                                class="flex min-h-[76px] sm:min-h-[92px] w-full items-center justify-center px-2 py-3 text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight tabular-nums {{ $box['color'] }} hover:bg-slate-50 transition-colors"
+                                            >
+                                                {{ $box['value'] }}
+                                            </a>
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        @endif
+
         {{-- Unified Per-Year Transport Violations Card (مخالفات وزارة النقل مجمّعة حسب السنة) --}}
         @if (count($transportViolationYearCards) > 0)
             <section aria-label="مخالفات وزارة النقل حسب السنة">

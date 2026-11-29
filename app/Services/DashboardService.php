@@ -14,7 +14,9 @@ use App\Models\BreakdownDriverStoppage;
 use App\Models\CarBreakdown;
 use App\Models\CarRegulatoryDocument;
 use App\Models\DashboardMetric;
+use App\Models\Driver;
 use App\Models\EquipmentBreakdown;
+use App\Models\EquipmentDistribution;
 use App\Models\FinancialSupportTransfer;
 use App\Models\IdleProjectEquipment;
 use App\Models\OwnershipTransfer;
@@ -28,7 +30,7 @@ use Illuminate\Support\Facades\Cache;
 
 class DashboardService
 {
-    public const string CACHE_KEY = 'executive_dashboard.summary.v24';
+    public const string CACHE_KEY = 'executive_dashboard.summary.v25';
 
     public const int CACHE_TTL_SECONDS = 300;
 
@@ -773,6 +775,81 @@ class DashboardService
             ];
         }
 
+        // Live Workforce & Fleet Summary Strip (above Transport Violations)
+        $companyEquipmentTotal = EquipmentDistribution::query()->count();
+
+        $activeDriversBase = Driver::query()->where('staff_category', Driver::CATEGORY_DRIVER);
+        $companySponsorDrivers = (clone $activeDriversBase)
+            ->where(static function ($q): void {
+                $q->where('sponsor', 'like', '%شرك%');
+            })
+            ->count();
+        $totalActiveDrivers = (clone $activeDriversBase)->count();
+        $externalLaborDrivers = max(0, $totalActiveDrivers - $companySponsorDrivers);
+
+        $onLeaveDriversCount = Driver::query()
+            ->where('staff_category', Driver::CATEGORY_ON_LEAVE_DRIVER)
+            ->count();
+
+        $workshopStaffBase = Driver::query()->where('staff_category', Driver::CATEGORY_WORKSHOP_STAFF);
+        $workshopStaffTotal = (clone $workshopStaffBase)->count();
+        $workshopStaffOnLeave = (clone $workshopStaffBase)
+            ->whereNotNull('status')
+            ->where('status', '!=', '')
+            ->where(static function ($q): void {
+                $q->where('status', 'like', '%مجاز%')
+                    ->orWhere('status', 'like', '%إجاز%')
+                    ->orWhere('status', 'like', '%اجاز%')
+                    ->orWhere('status', 'not like', '%نشط%');
+            })
+            ->count();
+        $workshopStaffOnDuty = max(0, $workshopStaffTotal - $workshopStaffOnLeave);
+
+        $workforceFleetStrip = [
+            [
+                'label' => 'إجمالي معدات الشركة',
+                'value' => number_format($companyEquipmentTotal),
+                'color' => 'text-slate-950',
+                'route' => 'equipment-distributions.index',
+                'params' => [],
+            ],
+            [
+                'label' => 'إجمالي السائقين على رأس العمل كفالة الشركة',
+                'value' => number_format($companySponsorDrivers),
+                'color' => 'text-blue-700',
+                'route' => 'drivers.index',
+                'params' => ['view' => 'table'],
+            ],
+            [
+                'label' => 'إجمالي السائقين على رأس العمل عمالة خارجية',
+                'value' => number_format($externalLaborDrivers),
+                'color' => 'text-purple-700',
+                'route' => 'drivers.index',
+                'params' => ['view' => 'table'],
+            ],
+            [
+                'label' => 'سائقين مجازين',
+                'value' => number_format($onLeaveDriversCount),
+                'color' => 'text-rose-600',
+                'route' => 'drivers.index',
+                'params' => ['view' => 'on_leave_drivers'],
+            ],
+            [
+                'label' => 'عمالة الورش على رأس العمل',
+                'value' => number_format($workshopStaffOnDuty),
+                'color' => 'text-emerald-700',
+                'route' => 'drivers.index',
+                'params' => ['view' => 'workshop_staff'],
+            ],
+            [
+                'label' => 'عمالة الورش مجازين',
+                'value' => number_format($workshopStaffOnLeave),
+                'color' => 'text-amber-600',
+                'route' => 'drivers.index',
+                'params' => ['view' => 'workshop_staff'],
+            ],
+        ];
+
         return [
             'generated_at' => now()->format('Y-m-d H:i'),
             'kpis' => [
@@ -784,6 +861,7 @@ class DashboardService
             ],
             'modules' => $modules,
             'executive_cards' => $executiveCards,
+            'workforce_fleet_strip' => $workforceFleetStrip,
             'transport_violation_year_cards' => $transportViolationYearCards,
             'financial_support_summary' => $financialSupportSummary,
             'charts' => [
