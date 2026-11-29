@@ -8,7 +8,12 @@
     @php
         $currentView = $activeView ?? 'table';
         $isWorkshopStaff = $currentView === 'workshop_staff';
-        $currentStaffCategory = $isWorkshopStaff ? \App\Models\Driver::CATEGORY_WORKSHOP_STAFF : \App\Models\Driver::CATEGORY_DRIVER;
+        $isOnLeaveDrivers = $currentView === 'on_leave_drivers';
+        $currentStaffCategory = match (true) {
+            $isWorkshopStaff => \App\Models\Driver::CATEGORY_WORKSHOP_STAFF,
+            $isOnLeaveDrivers => \App\Models\Driver::CATEGORY_ON_LEAVE_DRIVER,
+            default => \App\Models\Driver::CATEGORY_DRIVER,
+        };
         $moduleConfig = [
             'baseUrl' => url('/drivers'),
             'storeUrl' => route('drivers.store'),
@@ -53,8 +58,8 @@
     @endphp
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
-        {{-- View Switcher Cards: جدول السائقين | ملخص السائقين | ملخص حسب نوع المعدة | كادر الورش --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {{-- View Switcher Cards: جدول السائقين | ملخص السائقين | ملخص حسب نوع المعدة | كادر الورش | السائقين المجازين --}}
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <a
                 href="{{ route('drivers.index', array_merge(request()->except('view', 'page'), ['view' => 'table'])) }}"
                 class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $currentView === 'table' ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"
@@ -138,13 +143,34 @@
                     <p class="mt-1 text-[11px] font-extrabold {{ $isWorkshopStaff ? 'text-amber-100' : 'text-amber-800' }}">فني</p>
                 </div>
             </a>
+
+            <a
+                href="{{ route('drivers.index', ['view' => 'on_leave_drivers']) }}"
+                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $isOnLeaveDrivers ? 'border-rose-800 bg-rose-700 text-white shadow-lg ring-4 ring-rose-700/20' : 'border-rose-300 bg-rose-50/40 text-slate-900 shadow-xs hover:border-rose-700 hover:bg-rose-50 hover:shadow-md' }}"
+            >
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl {{ $isOnLeaveDrivers ? 'bg-white/15 text-white' : 'bg-rose-100 text-rose-800 group-hover:bg-rose-700 group-hover:text-white transition-colors' }}">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-base sm:text-lg font-black leading-tight">السائقين المجازين</p>
+                        <p class="mt-1 text-xs font-bold {{ $isOnLeaveDrivers ? 'text-rose-100' : 'text-rose-900/75' }}">اسم السائق، الرقم الوظيفي، المهنة، والفرع</p>
+                    </div>
+                </div>
+                <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $isOnLeaveDrivers ? 'bg-white/15 text-white' : 'bg-rose-100 text-rose-900' }}">
+                    <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format((int) ($kpis['on_leave_drivers_total'] ?? 0)) }}</p>
+                    <p class="mt-1 text-[11px] font-extrabold {{ $isOnLeaveDrivers ? 'text-rose-100' : 'text-rose-800' }}">مجاز</p>
+                </div>
+            </a>
         </section>
 
         {{-- Action & Filter Toolbar --}}
         <x-module.toolbar
-            :search-placeholder="$isWorkshopStaff ? 'ابحث بالاسم، الرقم الوظيفي، الجنسية، المهنة، الفرع (الورشة)، أو الحالة...' : 'ابحث بكود المعدة، اسم السائق، الرقم الوظيفي، المهنة، الجنسية، الفرع، أو الموقع...'"
+            :search-placeholder="$isOnLeaveDrivers ? 'ابحث باسم السائق المجاز، الرقم الوظيفي، المهنة، أو الفرع...' : ($isWorkshopStaff ? 'ابحث بالاسم، الرقم الوظيفي، الجنسية، المهنة، الفرع (الورشة)، أو الحالة...' : 'ابحث بكود المعدة، اسم السائق، الرقم الوظيفي، المهنة، الجنسية، الفرع، أو الموقع...')"
             :create-model="\App\Models\Driver::class"
-            :create-label="$isWorkshopStaff ? 'إضافة موظف ورشة' : 'إضافة سائق جديد'"
+            :create-label="$isOnLeaveDrivers ? 'إضافة سائق مجاز' : ($isWorkshopStaff ? 'إضافة موظف ورشة' : 'إضافة سائق جديد')"
             :show-import-purge="true"
         >
             <div>
@@ -157,7 +183,7 @@
                 </select>
             </div>
 
-            @if (! $isWorkshopStaff)
+            @if (! $isWorkshopStaff && ! $isOnLeaveDrivers)
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">الموقع</label>
                     <select x-model="filters.site_location" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
@@ -239,6 +265,10 @@
                         'kpis' => $kpis,
                         'workshopSummary' => $workshopSummary ?? null,
                     ])
+                @elseif ($isOnLeaveDrivers)
+                    @include('modules.drivers._on_leave_table', [
+                        'records' => $records,
+                    ])
                 @else
                     @include('modules.drivers._table', ['records' => $records, 'filteredSalaryTotal' => $filteredSalaryTotal])
                 @endif
@@ -247,11 +277,11 @@
 
         {{-- Create / Edit Drawer --}}
         <x-module.drawer
-            :create-title="$isWorkshopStaff ? 'إضافة موظف في كادر الورش' : 'إضافة سائق جديد'"
-            :edit-title="$isWorkshopStaff ? 'تعديل بيانات كادر الورشة' : 'تعديل بيانات السائق'"
+            :create-title="$isOnLeaveDrivers ? 'إضافة سائق مجاز' : ($isWorkshopStaff ? 'إضافة موظف في كادر الورش' : 'إضافة سائق جديد')"
+            :edit-title="$isOnLeaveDrivers ? 'تعديل بيانات السائق المجاز' : ($isWorkshopStaff ? 'تعديل بيانات كادر الورشة' : 'تعديل بيانات السائق')"
         >
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                @if (! $isWorkshopStaff)
+                @if (! $isWorkshopStaff && ! $isOnLeaveDrivers)
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">كود المعدة</label>
                         <input type="text" x-model="form.equipment_code" dir="ltr" placeholder="مثال: AP_000008" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
@@ -265,28 +295,32 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">الرقم الوظيفي</label>
                     <input type="text" x-model="form.employee_id" dir="ltr" placeholder="مثال: 2521" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">الجنسية</label>
-                    <input type="text" x-model="form.nationality" placeholder="مثال: India / Egypt / Pakistan / Yemen" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
-                </div>
+                @if (! $isOnLeaveDrivers)
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الجنسية</label>
+                        <input type="text" x-model="form.nationality" placeholder="مثال: India / Egypt / Pakistan / Yemen" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
+                    </div>
+                @endif
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">المهنة</label>
-                    <input type="text" x-model="form.job_title" placeholder="{{ $isWorkshopStaff ? 'مثال: ميكانيكي ديزل / كهربائي معدات / سمكري' : 'مثال: سائق فرادة اسفلت' }}" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
+                    <input type="text" x-model="form.job_title" placeholder="{{ $isWorkshopStaff ? 'مثال: ميكانيكي ديزل / كهربائي معدات / سمكري' : 'مثال: سائق قلاب / سائق حفار' }}" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                 </div>
+                @if (! $isOnLeaveDrivers)
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">{{ $isWorkshopStaff ? 'الراتب الإجمالي' : 'الراتب' }}</label>
+                        <input type="number" step="0.01" min="0" x-model="form.salary" placeholder="3358" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-slate-900 focus:outline-none">
+                    </div>
+                @endif
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ $isWorkshopStaff ? 'الراتب الإجمالي' : 'الراتب' }}</label>
-                    <input type="number" step="0.01" min="0" x-model="form.salary" placeholder="3358" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-slate-900 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ $isWorkshopStaff ? 'الفرع (الورشة)' : 'الفرع (يُسحب تلقائياً من توزيعة المعدات)' }}</label>
-                    <input type="text" x-model="form.branch" placeholder="{{ $isWorkshopStaff ? 'مثال: ورشة المدينة الدار / ورشة الحائر الرياض' : 'يُترك فارغاً للربط التلقائي' }}" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ $isOnLeaveDrivers ? 'الفرع' : ($isWorkshopStaff ? 'الفرع (الورشة)' : 'الفرع (يُسحب تلقائياً من توزيعة المعدات)') }}</label>
+                    <input type="text" x-model="form.branch" placeholder="{{ $isOnLeaveDrivers ? 'مثال: الرياض / نجران / مكة' : ($isWorkshopStaff ? 'مثال: ورشة المدينة الدار / ورشة الحائر الرياض' : 'يُترك فارغاً للربط التلقائي') }}" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                 </div>
                 @if ($isWorkshopStaff)
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">الحالة</label>
                         <input type="text" x-model="form.status" placeholder="نشط" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                     </div>
-                @else
+                @elseif (! $isOnLeaveDrivers)
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">الكفيل</label>
                         <input type="text" x-model="form.sponsor" placeholder="كفاله شركة" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
@@ -302,13 +336,13 @@
         <x-module.import-modal
             :action="route('drivers.import.direct')"
             :template-url="route('drivers.import.template')"
-            :title="$isWorkshopStaff ? 'استيراد ملف كادر الورش' : 'استيراد ملف السائقين'"
+            :title="$isOnLeaveDrivers ? 'استيراد ملف السائقين المجازين' : ($isWorkshopStaff ? 'استيراد ملف كادر الورش' : 'استيراد ملف السائقين')"
             :hidden-fields="['staff_category' => $currentStaffCategory]"
         />
 
         <x-module.purge-modal
             :action="route('drivers.purge-all')"
-            :module-name="$isWorkshopStaff ? 'كادر الورش' : 'السائقين'"
+            :module-name="$isOnLeaveDrivers ? 'السائقين المجازين' : ($isWorkshopStaff ? 'كادر الورش' : 'السائقين')"
             :hidden-fields="['staff_category' => $currentStaffCategory]"
         />
     </div>

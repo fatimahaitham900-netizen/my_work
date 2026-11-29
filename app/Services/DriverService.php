@@ -257,9 +257,11 @@ class DriverService
      */
     public function filteredQuery(array $filters): Builder
     {
-        $category = ($filters['view'] ?? '') === 'workshop_staff' || ($filters['staff_category'] ?? '') === Driver::CATEGORY_WORKSHOP_STAFF
-            ? Driver::CATEGORY_WORKSHOP_STAFF
-            : Driver::CATEGORY_DRIVER;
+        $category = match (true) {
+            ($filters['view'] ?? '') === 'workshop_staff' || ($filters['staff_category'] ?? '') === Driver::CATEGORY_WORKSHOP_STAFF => Driver::CATEGORY_WORKSHOP_STAFF,
+            ($filters['view'] ?? '') === 'on_leave_drivers' || ($filters['staff_category'] ?? '') === Driver::CATEGORY_ON_LEAVE_DRIVER => Driver::CATEGORY_ON_LEAVE_DRIVER,
+            default => Driver::CATEGORY_DRIVER,
+        };
 
         $query = Driver::query()->where('staff_category', $category);
 
@@ -398,6 +400,9 @@ class DriverService
                 ->where('branch', '!=', '')
                 ->distinct('branch')
                 ->count('branch'),
+            'on_leave_drivers_total' => Driver::query()
+                ->where('staff_category', Driver::CATEGORY_ON_LEAVE_DRIVER)
+                ->count(),
         ];
     }
 
@@ -739,6 +744,39 @@ class DriverService
     {
         $isWorkshopStaff = ($filters['view'] ?? '') === 'workshop_staff'
             || ($filters['staff_category'] ?? '') === Driver::CATEGORY_WORKSHOP_STAFF;
+        $isOnLeaveDrivers = ($filters['view'] ?? '') === 'on_leave_drivers'
+            || ($filters['staff_category'] ?? '') === Driver::CATEGORY_ON_LEAVE_DRIVER;
+
+        if ($isOnLeaveDrivers) {
+            $headers = [
+                'م',
+                'اسم السائق',
+                'الرقم الوظيفي',
+                'المهنة',
+                'الفرع',
+            ];
+
+            $rows = [];
+            $index = 1;
+            foreach ($this->filteredQuery($filters)->cursor() as $record) {
+                $rows[] = [
+                    $index++,
+                    $record->driver_name ?? '',
+                    $record->employee_id ?? '',
+                    $record->job_title ?? '',
+                    $record->branch ?? '',
+                ];
+            }
+
+            return $this->csvExportService->stream(
+                filename: 'on-leave-drivers-'.now()->format('Y-m-d').'.xlsx',
+                auditableClass: Driver::class,
+                headers: $headers,
+                rows: $rows,
+                filters: $filters,
+                sheetTitle: 'السائقين المجازين',
+            );
+        }
 
         if ($isWorkshopStaff) {
             $headers = [

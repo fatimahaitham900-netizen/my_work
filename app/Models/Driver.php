@@ -35,6 +35,8 @@ class Driver extends Model
 
     public const CATEGORY_WORKSHOP_STAFF = 'workshop_staff';
 
+    public const CATEGORY_ON_LEAVE_DRIVER = 'on_leave_driver';
+
     /**
      * @return array<string, string>
      */

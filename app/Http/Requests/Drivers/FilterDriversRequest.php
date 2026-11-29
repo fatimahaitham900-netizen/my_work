@@ -21,7 +21,7 @@ class FilterDriversRequest extends BaseModuleFilterRequest
     {
         return [
             ...$this->baseFilterRules(),
-            'view' => ['nullable', 'string', 'in:table,summary,equipment_type_summary,workshop_staff'],
+            'view' => ['nullable', 'string', 'in:table,summary,equipment_type_summary,workshop_staff,on_leave_drivers'],
             'equipment_type' => ['nullable', 'string', 'max:150'],
             'branch' => ['nullable', 'string', 'max:120'],
             'site_location' => ['nullable', 'string', 'max:200'],

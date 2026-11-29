@@ -32,16 +32,19 @@ class DriverController extends Controller
             'summary' => 'summary',
             'equipment_type_summary' => 'equipment_type_summary',
             'workshop_staff' => 'workshop_staff',
+            'on_leave_drivers' => 'on_leave_drivers',
             default => 'table',
         };
-        $staffCategory = $activeView === 'workshop_staff'
-            ? Driver::CATEGORY_WORKSHOP_STAFF
-            : Driver::CATEGORY_DRIVER;
+        $staffCategory = match ($activeView) {
+            'workshop_staff' => Driver::CATEGORY_WORKSHOP_STAFF,
+            'on_leave_drivers' => Driver::CATEGORY_ON_LEAVE_DRIVER,
+            default => Driver::CATEGORY_DRIVER,
+        };
 
         $records = $this->service->paginate($filters);
         $filteredSalaryTotal = $this->service->filteredSalaryTotal($filters);
         $kpis = $this->service->kpis();
-        $summary = $this->service->summary($activeView === 'workshop_staff' ? [] : $filters);
+        $summary = $this->service->summary(in_array($activeView, ['workshop_staff', 'on_leave_drivers'], true) ? [] : $filters);
         $workshopSummary = $activeView === 'workshop_staff' ? $this->service->workshopStaffSummary($filters) : null;
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
@@ -49,6 +52,7 @@ class DriverController extends Controller
                 'summary' => 'modules.drivers._summary',
                 'equipment_type_summary' => 'modules.drivers._equipment_type_summary',
                 'workshop_staff' => 'modules.drivers._workshop_staff_table',
+                'on_leave_drivers' => 'modules.drivers._on_leave_table',
                 default => 'modules.drivers._table',
             };
 
@@ -99,9 +103,11 @@ class DriverController extends Controller
         $record = $this->service->create($data);
 
         return response()->json([
-            'message' => $data['staff_category'] === Driver::CATEGORY_WORKSHOP_STAFF
-                ? 'تم إضافة بيانات كادر الورشة بنجاح'
-                : 'تم إضافة بيانات السائق بنجاح',
+            'message' => match ($data['staff_category']) {
+                Driver::CATEGORY_WORKSHOP_STAFF => 'تم إضافة بيانات كادر الورشة بنجاح',
+                Driver::CATEGORY_ON_LEAVE_DRIVER => 'تم إضافة السائق المجاز بنجاح',
+                default => 'تم إضافة بيانات السائق بنجاح',
+            },
             'data' => $this->service->detailPayload($record, false),
         ], 201);
     }
@@ -148,16 +154,18 @@ class DriverController extends Controller
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:20480'],
-            'staff_category' => ['nullable', 'string', 'in:driver,workshop_staff'],
+            'staff_category' => ['nullable', 'string', 'in:driver,workshop_staff,on_leave_driver'],
         ], [
             'file.required' => 'يرجى اختيار ملف CSV أو Excel لرفع البيانات.',
             'file.mimes' => 'صيغة الملف غير مدعومة. الصيغ المدعومة: CSV, XLSX, XLS.',
         ]);
 
         $staffCategory = (string) ($validated['staff_category'] ?? Driver::CATEGORY_DRIVER);
-        $redirectParams = $staffCategory === Driver::CATEGORY_WORKSHOP_STAFF
-            ? ['view' => 'workshop_staff']
-            : [];
+        $redirectParams = match ($staffCategory) {
+            Driver::CATEGORY_WORKSHOP_STAFF => ['view' => 'workshop_staff'],
+            Driver::CATEGORY_ON_LEAVE_DRIVER => ['view' => 'on_leave_drivers'],
+            default => [],
+        };
 
         try {
             $result = $this->importService->importDirect('drivers', $validated['file'], [
@@ -175,9 +183,11 @@ class DriverController extends Controller
                 ->withErrors(['file' => 'لم يتم العثور على صفوف صالحة للاستيراد داخل الملف.']);
         }
 
-        $message = $staffCategory === Driver::CATEGORY_WORKSHOP_STAFF
-            ? "تم استيراد {$result['imported']} موظف في كادر الورش بنجاح (وحذف {$result['deleted']} سجل قديم)."
-            : "تم استيراد {$result['imported']} سائق بنجاح وربط الفروع والمواقع تلقائياً من توزيعة المعدات (وحذف {$result['deleted']} سجل قديم).";
+        $message = match ($staffCategory) {
+            Driver::CATEGORY_WORKSHOP_STAFF => "تم استيراد {$result['imported']} موظف في كادر الورش بنجاح (وحذف {$result['deleted']} سجل قديم).",
+            Driver::CATEGORY_ON_LEAVE_DRIVER => "تم استيراد {$result['imported']} سائق في كشف السائقين المجازين بنجاح (وحذف {$result['deleted']} سجل قديم).",
+            default => "تم استيراد {$result['imported']} سائق بنجاح وربط الفروع والمواقع تلقائياً من توزيعة المعدات (وحذف {$result['deleted']} سجل قديم).",
+        };
 
         return redirect()
             ->route('drivers.index', $redirectParams)
@@ -189,7 +199,7 @@ class DriverController extends Controller
         Gate::authorize('delete-deviations');
 
         $staffCategory = (string) $request->input('staff_category', Driver::CATEGORY_DRIVER);
-        if (! in_array($staffCategory, [Driver::CATEGORY_DRIVER, Driver::CATEGORY_WORKSHOP_STAFF], true)) {
+        if (! in_array($staffCategory, [Driver::CATEGORY_DRIVER, Driver::CATEGORY_WORKSHOP_STAFF, Driver::CATEGORY_ON_LEAVE_DRIVER], true)) {
             $staffCategory = Driver::CATEGORY_DRIVER;
         }
 
@@ -197,11 +207,17 @@ class DriverController extends Controller
             'staff_category' => $staffCategory,
         ]);
 
-        $redirectParams = $staffCategory === Driver::CATEGORY_WORKSHOP_STAFF
-            ? ['view' => 'workshop_staff']
-            : [];
+        $redirectParams = match ($staffCategory) {
+            Driver::CATEGORY_WORKSHOP_STAFF => ['view' => 'workshop_staff'],
+            Driver::CATEGORY_ON_LEAVE_DRIVER => ['view' => 'on_leave_drivers'],
+            default => [],
+        };
 
-        $label = $staffCategory === Driver::CATEGORY_WORKSHOP_STAFF ? 'كادر الورش' : 'السائقين';
+        $label = match ($staffCategory) {
+            Driver::CATEGORY_WORKSHOP_STAFF => 'كادر الورش',
+            Driver::CATEGORY_ON_LEAVE_DRIVER => 'السائقين المجازين',
+            default => 'السائقين',
+        };
 
         return redirect()
             ->route('drivers.index', $redirectParams)

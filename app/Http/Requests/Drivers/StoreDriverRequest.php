@@ -20,7 +20,7 @@ class StoreDriverRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'staff_category' => ['nullable', 'string', 'in:driver,workshop_staff'],
+            'staff_category' => ['nullable', 'string', 'in:driver,workshop_staff,on_leave_driver'],
             'equipment_code' => ['nullable', 'string', 'max:80'],
             'branch' => ['nullable', 'string', 'max:120'],
             'site_location' => ['nullable', 'string', 'max:200'],
