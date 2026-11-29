@@ -56,7 +56,7 @@
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
         {{-- Monthly Sub-Pages Navigation Cards (صفحات الشهور) --}}
         <section class="space-y-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 @foreach ($monthTabs as $tab)
                     @php $isActive = ! $isGroupedView && (string) $tab['month'] === (string) $activeMonth; @endphp
                     <a
@@ -73,20 +73,6 @@
                         </div>
                     </a>
                 @endforeach
-
-                <a
-                    href="{{ route('financial-support.index', ['month' => 'all']) }}"
-                    class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ ! $isGroupedView && $activeMonth === 'all' ? 'border-emerald-800 bg-emerald-700 text-white shadow-lg ring-4 ring-emerald-700/15' : 'border-emerald-300 bg-emerald-50/40 text-slate-900 shadow-xs hover:border-emerald-700 hover:bg-emerald-50 hover:shadow-md' }}"
-                >
-                    <div class="min-w-0">
-                        <p class="text-base sm:text-lg font-black leading-tight">جميع الشهور</p>
-                        <p class="mt-1 text-xs font-bold {{ ! $isGroupedView && $activeMonth === 'all' ? 'text-emerald-100' : 'text-emerald-900/75' }}">كشف شامل لجميع التحويلات</p>
-                    </div>
-                    <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ ! $isGroupedView && $activeMonth === 'all' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-900' }}">
-                        <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format(array_sum(array_column($monthTabs, 'transfers_count'))) }}</p>
-                        <p class="mt-1 text-[11px] font-extrabold {{ ! $isGroupedView && $activeMonth === 'all' ? 'text-emerald-100' : 'text-emerald-800' }}">تحويل</p>
-                    </div>
-                </a>
 
                 <a
                     href="{{ route('financial-support.index', ['view' => 'grouped_codes']) }}"
