@@ -118,8 +118,9 @@ it('imports maintenance deviations CSV without status_note column and classifies
     $csv = implode("\n", [
         'التاريخ,نسبة الصيانة اليومية,نسبة الصيانة الوقائية,نسبة انحراف الصيانة اليومية,نسبة انحراف الصيانة الوقائية,ملاحظات',
         '1,,,,مسؤول الصيانة مجاز,',
-        '2,99%,65%,1%,35%,',
-        'الإجمالي,99%,65%,1%,35%,',
+        '2,0.99,0.65,0.01,0.35,',
+        '3,1,0.75,0,0.25,',
+        'الإجمالي,0.995,0.70,0.005,0.30,',
     ]);
 
     $file = UploadedFile::fake()->createWithContent('deviations.csv', $csv);
@@ -133,12 +134,22 @@ it('imports maintenance deviations CSV without status_note column and classifies
 
     $day1 = MaintenanceDeviation::query()->where('day_number', 1)->first();
     $day2 = MaintenanceDeviation::query()->where('day_number', 2)->first();
+    $day3 = MaintenanceDeviation::query()->where('day_number', 3)->first();
+    $summary = app(MaintenanceDeviationService::class)->summaryAverages();
 
-    expect(MaintenanceDeviation::query()->count())->toBe(2)
+    expect(MaintenanceDeviation::query()->count())->toBe(3)
         ->and($day1)->not->toBeNull()
         ->and($day1->row_type)->toBe('on_leave')
         ->and($day1->status_note)->toBe('مسؤول الصيانة مجاز')
         ->and($day2)->not->toBeNull()
         ->and($day2->row_type)->toBe('active')
-        ->and((int) round((float) $day2->preventive_deviation_rate))->toBe(35);
+        ->and((int) round((float) $day2->daily_maintenance_rate))->toBe(99)
+        ->and((int) round((float) $day2->preventive_maintenance_rate))->toBe(65)
+        ->and((int) round((float) $day2->daily_deviation_rate))->toBe(1)
+        ->and((int) round((float) $day2->preventive_deviation_rate))->toBe(35)
+        ->and((int) round((float) $day3->daily_maintenance_rate))->toBe(100)
+        ->and((int) round((float) $day3->preventive_maintenance_rate))->toBe(75)
+        ->and($summary['daily_maintenance_rate'])->toBe(100)
+        ->and($summary['preventive_maintenance_rate'])->toBe(70)
+        ->and($summary['preventive_deviation_rate'])->toBe(30);
 });

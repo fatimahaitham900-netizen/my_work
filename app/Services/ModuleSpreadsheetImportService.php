@@ -182,6 +182,25 @@ class ModuleSpreadsheetImportService
                 ]);
             }
 
+            if ($module === 'financial-support') {
+                $monthQuery = FinancialSupportMonth::query();
+                if (! empty($context['support_month'])) {
+                    $monthQuery->where('month', (int) $context['support_month']);
+                    if (! empty($context['support_year'])) {
+                        $monthQuery->where('year', (int) $context['support_year']);
+                    }
+                }
+
+                $monthQuery->update([
+                    'repair_support_amount' => 0,
+                    'custody_amount' => 0,
+                    'not_transferred_amount' => null,
+                    'total_equipment_count' => 0,
+                    'repaired_count' => 0,
+                    'under_repair_count' => 0,
+                ]);
+            }
+
             DashboardService::clearCache();
 
             return $deleted;
@@ -803,11 +822,44 @@ class ModuleSpreadsheetImportService
                 $attributes['row_type'] = 'day_off';
             } else {
                 $attributes['row_type'] = 'active';
+
+                // Excel stores percentage cells as decimals between 0 and 1 (e.g. 99% -> 0.99, 1% -> 0.01, 100% -> 1)
+                $rateKeys = ['daily_maintenance_rate', 'preventive_maintenance_rate', 'daily_deviation_rate', 'preventive_deviation_rate'];
+                $nonNullRates = [];
+                $hasFractionalDecimal = false;
+                foreach ($rateKeys as $rk) {
+                    $rv = $attributes[$rk] ?? null;
+                    if ($rv !== null) {
+                        $f = (float) $rv;
+                        $nonNullRates[$rk] = $f;
+                        if ($f > 0 && $f < 1) {
+                            $hasFractionalDecimal = true;
+                        }
+                    }
+                }
+
+                $allZeroOrOne = ! empty($nonNullRates) && max($nonNullRates) <= 1.0 && min($nonNullRates) >= 0.0;
+                $rawHasPercentSign = str_contains((string) ($raw['daily_maintenance_rate'] ?? ''), '%')
+                    || str_contains((string) ($raw['preventive_maintenance_rate'] ?? ''), '%');
+
+                if (! $rawHasPercentSign && ($hasFractionalDecimal || $allZeroOrOne)) {
+                    foreach ($rateKeys as $rk) {
+                        if (isset($attributes[$rk]) && $attributes[$rk] !== null) {
+                            $attributes[$rk] = round((float) $attributes[$rk] * 100, 2);
+                        }
+                    }
+                }
+
+                $dailyRate = $attributes['daily_maintenance_rate'] ?? null;
+                $prevRate = $attributes['preventive_maintenance_rate'] ?? null;
+                $dailyDev = $attributes['daily_deviation_rate'] ?? null;
+                $prevDev = $attributes['preventive_deviation_rate'] ?? null;
+
                 if ($dailyRate !== null && $dailyDev === null) {
-                    $attributes['daily_deviation_rate'] = max(0, 100 - (float) $dailyRate);
+                    $attributes['daily_deviation_rate'] = round(max(0, 100 - (float) $dailyRate), 2);
                 }
                 if ($prevRate !== null && $prevDev === null) {
-                    $attributes['preventive_deviation_rate'] = max(0, 100 - (float) $prevRate);
+                    $attributes['preventive_deviation_rate'] = round(max(0, 100 - (float) $prevRate), 2);
                 }
             }
         } elseif ($module === 'car-regulatory-documents') {
