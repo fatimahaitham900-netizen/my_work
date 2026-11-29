@@ -20,6 +20,7 @@ class FilterFinancialSupportRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'view' => ['nullable', 'string', 'in:transfers,grouped_codes'],
             'month' => ['nullable', 'string', 'max:10'],
             'search' => ['nullable', 'string', 'max:150'],
             'branch' => ['nullable', 'string', 'max:100'],
@@ -34,6 +35,7 @@ class FilterFinancialSupportRequest extends FormRequest
     public function filters(): array
     {
         return $this->safe()->only([
+            'view',
             'month',
             'search',
             'branch',

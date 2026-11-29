@@ -252,6 +252,111 @@ class FinancialSupportService
     }
 
     /**
+     * Group matching equipment codes and sum their financial support amounts in order from Month 8 through Month 11.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *     months: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     totals: array{
+     *         months: array<int, float>,
+     *         grand_total: float,
+     *         unique_codes_count: int,
+     *         recurring_codes_count: int,
+     *         total_transfers_count: int
+     *     }
+     * }
+     */
+    public function groupedByCodeSummary(array $filters = []): array
+    {
+        $orderedMonths = [8, 9, 10, 11];
+        $queryFilters = array_merge($filters, ['month' => 'all']);
+
+        $transfers = $this->filteredQuery($queryFilters)
+            ->whereIn('support_month', $orderedMonths)
+            ->get(['support_month', 'equipment_code', 'equipment_type', 'branch', 'amount']);
+
+        $groups = [];
+        $monthTotals = [8 => 0.0, 9 => 0.0, 10 => 0.0, 11 => 0.0];
+        $grandTotal = 0.0;
+        $totalTransfers = 0;
+
+        foreach ($transfers as $item) {
+            $rawCode = trim((string) ($item->equipment_code ?? ''));
+            $normKey = $rawCode !== ''
+                ? strtoupper(preg_replace('/[\s\-_]+/u', '', $rawCode) ?? $rawCode)
+                : '__NO_CODE__';
+            $displayCode = $rawCode !== '' ? strtoupper($rawCode) : 'بدون كود';
+            $month = (int) $item->support_month;
+            $amount = (float) $item->amount;
+            $type = trim((string) ($item->equipment_type ?? ''));
+            $branch = trim((string) ($item->branch ?? ''));
+
+            if (! isset($groups[$normKey])) {
+                $groups[$normKey] = [
+                    'equipment_code' => $displayCode,
+                    'raw_code' => $rawCode,
+                    'equipment_type' => $type,
+                    'branches' => [],
+                    'transfers_count' => 0,
+                    'months' => [8 => 0.0, 9 => 0.0, 10 => 0.0, 11 => 0.0],
+                    'total_amount' => 0.0,
+                ];
+            }
+
+            if ($groups[$normKey]['equipment_type'] === '' && $type !== '') {
+                $groups[$normKey]['equipment_type'] = $type;
+            }
+            if ($branch !== '' && ! in_array($branch, $groups[$normKey]['branches'], true)) {
+                $groups[$normKey]['branches'][] = $branch;
+            }
+
+            $groups[$normKey]['transfers_count']++;
+            if (isset($groups[$normKey]['months'][$month])) {
+                $groups[$normKey]['months'][$month] = round($groups[$normKey]['months'][$month] + $amount, 2);
+                $monthTotals[$month] = round($monthTotals[$month] + $amount, 2);
+            }
+            $groups[$normKey]['total_amount'] = round($groups[$normKey]['total_amount'] + $amount, 2);
+            $grandTotal = round($grandTotal + $amount, 2);
+            $totalTransfers++;
+        }
+
+        $rows = [];
+        $recurringCount = 0;
+        foreach ($groups as $g) {
+            $isRecurring = $g['transfers_count'] > 1;
+            if ($isRecurring) {
+                $recurringCount++;
+            }
+
+            $rows[] = [
+                'equipment_code' => $g['equipment_code'],
+                'raw_code' => $g['raw_code'],
+                'equipment_type' => $g['equipment_type'] !== '' ? $g['equipment_type'] : '—',
+                'branch' => ! empty($g['branches']) ? implode(' / ', $g['branches']) : '—',
+                'transfers_count' => $g['transfers_count'],
+                'is_recurring' => $isRecurring,
+                'months' => $g['months'],
+                'total_amount' => $g['total_amount'],
+            ];
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $b['total_amount'] <=> $a['total_amount'] ?: $b['transfers_count'] <=> $a['transfers_count']);
+
+        return [
+            'months' => $orderedMonths,
+            'rows' => $rows,
+            'totals' => [
+                'months' => $monthTotals,
+                'grand_total' => $grandTotal,
+                'unique_codes_count' => count($rows),
+                'recurring_codes_count' => $recurringCount,
+                'total_transfers_count' => $totalTransfers,
+            ],
+        ];
+    }
+
+    /**
      * @return array{
      *     branches: list<string>,
      *     transfer_stages: list<string>,

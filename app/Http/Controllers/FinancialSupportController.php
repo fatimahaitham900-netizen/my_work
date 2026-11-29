@@ -58,24 +58,33 @@ class FinancialSupportController extends Controller
     public function index(FilterFinancialSupportRequest $request): View|JsonResponse
     {
         $filters = $request->filters();
-        $activeMonth = $this->service->resolveActiveMonth($filters);
+        $activeView = ($filters['view'] ?? 'transfers') === 'grouped_codes' ? 'grouped_codes' : 'transfers';
+        $activeMonth = $activeView === 'grouped_codes' ? 'all' : $this->service->resolveActiveMonth($filters);
         $filters['month'] = $activeMonth;
+        $filters['view'] = $activeView;
 
         $records = $this->service->paginate($filters);
         $filteredAmountTotal = $this->service->filteredAmountTotal($filters);
         $kpis = $this->service->kpis($filters);
         $monthTabs = $this->service->monthTabs();
+        $groupedCodes = $this->service->groupedByCodeSummary($filters);
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
-            return response()->json([
-                'kpis' => $kpis,
-                'table_html' => view('modules.financial-support._table', [
+            $tableHtml = $activeView === 'grouped_codes'
+                ? view('modules.financial-support._grouped_codes', [
+                    'groupedCodes' => $groupedCodes,
+                ])->render()
+                : view('modules.financial-support._table', [
                     'records' => $records,
                     'filteredAmountTotal' => $filteredAmountTotal,
                     'activeMonth' => $activeMonth,
-                ])->render(),
+                ])->render();
+
+            return response()->json([
+                'kpis' => $kpis,
+                'table_html' => $tableHtml,
                 'export_url' => route('financial-support.export', array_filter($filters, static fn (mixed $v): bool => $v !== null && $v !== '')),
-                'total' => $records->total(),
+                'total' => $activeView === 'grouped_codes' ? $groupedCodes['totals']['unique_codes_count'] : $records->total(),
             ]);
         }
 
@@ -85,7 +94,9 @@ class FinancialSupportController extends Controller
             'kpis' => $kpis,
             'filters' => $filters,
             'activeMonth' => $activeMonth,
+            'activeView' => $activeView,
             'monthTabs' => $monthTabs,
+            'groupedCodes' => $groupedCodes,
             'summaryTable' => $this->service->dashboardTableSummary(),
             'options' => $this->service->filterOptions(),
         ]);

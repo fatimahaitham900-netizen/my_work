@@ -6,7 +6,9 @@
 
 @section('content')
     @php
-        $currentMonthSummary = collect($monthTabs)->firstWhere('month', (int) $activeMonth);
+        $currentView = $activeView ?? 'transfers';
+        $isGroupedView = $currentView === 'grouped_codes';
+        $currentMonthSummary = $isGroupedView ? null : collect($monthTabs)->firstWhere('month', (int) $activeMonth);
         $defaultMonthValue = $activeMonth === 'all' ? '11' : (string) $activeMonth;
 
         $moduleConfig = [
@@ -15,6 +17,7 @@
             'exportBaseUrl' => route('financial-support.export'),
             'initialExportUrl' => route('financial-support.export', array_filter($filters)),
             'initialFilters' => [
+                'view' => $currentView,
                 'month' => $activeMonth,
                 'search' => $filters['search'] ?? '',
                 'branch' => $filters['branch'] ?? '',
@@ -22,6 +25,7 @@
                 'repair_status' => $filters['repair_status'] ?? '',
             ],
             'defaultFilters' => [
+                'view' => $currentView,
                 'month' => $activeMonth,
                 'search' => '',
                 'branch' => '',
@@ -54,7 +58,7 @@
         <section class="space-y-4">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($monthTabs as $tab)
-                    @php $isActive = (string) $tab['month'] === (string) $activeMonth; @endphp
+                    @php $isActive = ! $isGroupedView && (string) $tab['month'] === (string) $activeMonth; @endphp
                     <a
                         href="{{ route('financial-support.index', ['month' => $tab['month']]) }}"
                         class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $isActive ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"
@@ -72,15 +76,29 @@
 
                 <a
                     href="{{ route('financial-support.index', ['month' => 'all']) }}"
-                    class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $activeMonth === 'all' ? 'border-emerald-800 bg-emerald-700 text-white shadow-lg ring-4 ring-emerald-700/15' : 'border-emerald-300 bg-emerald-50/40 text-slate-900 shadow-xs hover:border-emerald-700 hover:bg-emerald-50 hover:shadow-md' }}"
+                    class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ ! $isGroupedView && $activeMonth === 'all' ? 'border-emerald-800 bg-emerald-700 text-white shadow-lg ring-4 ring-emerald-700/15' : 'border-emerald-300 bg-emerald-50/40 text-slate-900 shadow-xs hover:border-emerald-700 hover:bg-emerald-50 hover:shadow-md' }}"
                 >
                     <div class="min-w-0">
                         <p class="text-base sm:text-lg font-black leading-tight">جميع الشهور</p>
-                        <p class="mt-1 text-xs font-bold {{ $activeMonth === 'all' ? 'text-emerald-100' : 'text-emerald-900/75' }}">كشف شامل لجميع التحويلات</p>
+                        <p class="mt-1 text-xs font-bold {{ ! $isGroupedView && $activeMonth === 'all' ? 'text-emerald-100' : 'text-emerald-900/75' }}">كشف شامل لجميع التحويلات</p>
                     </div>
-                    <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $activeMonth === 'all' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-900' }}">
+                    <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ ! $isGroupedView && $activeMonth === 'all' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-900' }}">
                         <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format(array_sum(array_column($monthTabs, 'transfers_count'))) }}</p>
-                        <p class="mt-1 text-[11px] font-extrabold {{ $activeMonth === 'all' ? 'text-emerald-100' : 'text-emerald-800' }}">تحويل</p>
+                        <p class="mt-1 text-[11px] font-extrabold {{ ! $isGroupedView && $activeMonth === 'all' ? 'text-emerald-100' : 'text-emerald-800' }}">تحويل</p>
+                    </div>
+                </a>
+
+                <a
+                    href="{{ route('financial-support.index', ['view' => 'grouped_codes']) }}"
+                    class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $isGroupedView ? 'border-indigo-900 bg-indigo-700 text-white shadow-lg ring-4 ring-indigo-700/20' : 'border-indigo-300 bg-indigo-50/50 text-slate-900 shadow-xs hover:border-indigo-700 hover:bg-indigo-50 hover:shadow-md' }}"
+                >
+                    <div class="min-w-0">
+                        <p class="text-base sm:text-lg font-black leading-tight">تجميع الأكواد (شهر 8 – 11)</p>
+                        <p class="mt-1 text-xs font-bold {{ $isGroupedView ? 'text-indigo-100' : 'text-indigo-900/75' }}">جمع الأكواد المتشابهة والمبالغ بالترتيب</p>
+                    </div>
+                    <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $isGroupedView ? 'bg-white/15 text-white' : 'bg-indigo-100 text-indigo-900' }}">
+                        <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format((int) ($groupedCodes['totals']['unique_codes_count'] ?? 0)) }}</p>
+                        <p class="mt-1 text-[11px] font-extrabold {{ $isGroupedView ? 'text-indigo-100' : 'text-indigo-800' }}">كود</p>
                     </div>
                 </a>
             </div>
@@ -265,11 +283,17 @@
             </div>
 
             <div x-ref="tableContainer">
-                @include('modules.financial-support._table', [
-                    'records' => $records,
-                    'filteredAmountTotal' => $filteredAmountTotal,
-                    'activeMonth' => $activeMonth,
-                ])
+                @if ($isGroupedView)
+                    @include('modules.financial-support._grouped_codes', [
+                        'groupedCodes' => $groupedCodes,
+                    ])
+                @else
+                    @include('modules.financial-support._table', [
+                        'records' => $records,
+                        'filteredAmountTotal' => $filteredAmountTotal,
+                        'activeMonth' => $activeMonth,
+                    ])
+                @endif
             </div>
         </div>
 
