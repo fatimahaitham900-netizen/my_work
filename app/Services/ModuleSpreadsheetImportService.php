@@ -708,7 +708,28 @@ class ModuleSpreadsheetImportService
             if (empty($attributes['document_type'])) {
                 $attributes['document_type'] = ! empty($context['document_type']) ? (string) $context['document_type'] : 'استمارة';
             }
+            if (! empty($attributes['hijri_expiry_date']) && is_numeric($attributes['hijri_expiry_date'])) {
+                $serial = (int) round((float) $attributes['hijri_expiry_date']);
+                if ($serial > 20000 && $serial < 65000) {
+                    $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
+                    if ($dt instanceof Carbon) {
+                        $attributes['hijri_expiry_date'] = ExtraColumns::gregorianToHijri($dt);
+                        if (empty($attributes['expiry_date'])) {
+                            $attributes['expiry_date'] = $dt->format('Y-m-d');
+                        }
+                    }
+                }
+            }
+            if (empty($attributes['expiry_date']) && ! empty($attributes['hijri_expiry_date'])) {
+                $converted = ExtraColumns::hijriStringToGregorian((string) $attributes['hijri_expiry_date']);
+                if ($converted !== null) {
+                    $attributes['expiry_date'] = $converted->format('Y-m-d');
+                }
+            }
             $expiryCarbon = ! empty($attributes['expiry_date']) ? Carbon::parse((string) $attributes['expiry_date']) : null;
+            if ($expiryCarbon !== null && empty($attributes['hijri_expiry_date'])) {
+                $attributes['hijri_expiry_date'] = ExtraColumns::gregorianToHijri($expiryCarbon);
+            }
             $attributes['compliance_status'] = RegulatoryDocument::resolveComplianceStatus($expiryCarbon)->value;
             $attributes['renewal_cost'] = $attributes['renewal_cost'] ?? 0;
         } elseif ($module === 'financial-support') {

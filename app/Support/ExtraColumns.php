@@ -89,6 +89,15 @@ final class ExtraColumns
             }
         }
 
+        // Live-compute "باقي ايام للانتهاء / الأيام المتبقية" dynamically from the expiry date (Gregorian or Hijri)
+        if (self::isRemainingDaysHeader($header)) {
+            $computedRemaining = self::computeLiveRemainingDays($record, $exact);
+
+            return $computedRemaining !== null
+                ? (string) $computedRemaining
+                : 'منتهي (بدون تاريخ)';
+        }
+
         if (! array_key_exists($header, $exact)) {
             return '—';
         }
@@ -98,13 +107,26 @@ final class ExtraColumns
             return '—';
         }
 
-        // Convert 5-digit Excel serial dates in date/expiry columns (e.g. "46154" -> "2026-05-12")
+        // Convert 5-digit Excel serial dates in Hijri columns directly to Hijri (YYYY/MM/DD)
+        if (is_numeric($value) && self::isHijriHeader($header)) {
+            $serial = (int) round((float) $value);
+            if ($serial > 20000 && $serial < 65000) {
+                $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
+                if ($dt instanceof Carbon) {
+                    return self::gregorianToHijri($dt);
+                }
+            }
+        }
+
+        // Convert 5-digit Excel serial dates in general expiry/date columns (show Hijri + Gregorian cleanly)
         if (is_numeric($value) && self::isDateHeader($header)) {
             $serial = (int) round((float) $value);
             if ($serial > 20000 && $serial < 65000) {
                 $dt = Carbon::create(1899, 12, 30)?->addDays($serial);
                 if ($dt instanceof Carbon) {
-                    return $dt->format('Y-m-d');
+                    return mb_stripos($header, 'انتهاء') !== false
+                        ? self::gregorianToHijri($dt).' هـ ('.$dt->format('Y-m-d').')'
+                        : $dt->format('Y-m-d');
                 }
             }
         }
@@ -226,6 +248,146 @@ final class ExtraColumns
         }
 
         return false;
+    }
+
+    private static function isHijriHeader(string $header): bool
+    {
+        foreach (['هجري', 'الهجري', 'هـ', 'hijri'] as $needle) {
+            if (mb_stripos($header, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function isRemainingDaysHeader(string $header): bool
+    {
+        foreach (['باقي ايام', 'باقي أيام', 'الايام المتبقية', 'الأيام المتبقية', 'ايام متبقية', 'أيام متبقية', 'المتبقي للانتهاء', 'remaining_days'] as $needle) {
+            if (mb_stripos($header, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Convert a Gregorian Carbon date to Hijri (YYYY/MM/DD) using IntlDateFormatter if available or tabular fallback.
+     */
+    public static function gregorianToHijri(Carbon $date): string
+    {
+        if (class_exists(\IntlDateFormatter::class)) {
+            $formatter = new \IntlDateFormatter(
+                'en_US@calendar=islamic-umalqura',
+                \IntlDateFormatter::NONE,
+                \IntlDateFormatter::NONE,
+                'Asia/Riyadh',
+                \IntlDateFormatter::TRADITIONAL,
+                'yyyy/MM/dd',
+            );
+            $formatted = $formatter->format($date);
+            if (is_string($formatted) && $formatted !== '') {
+                return $formatted;
+            }
+        }
+
+        $jd = gregoriantojd($date->month, $date->day, $date->year);
+        $l = $jd - 1948440 + 10632;
+        $n = (int) floor(($l - 1) / 10631);
+        $l = $l - 10631 * $n + 354;
+        $j = ((int) floor((10985 - $l) / 5316)) * ((int) floor((50 * $l) / 17719))
+            + ((int) floor($l / 5670)) * ((int) floor((43 * $l) / 15238));
+        $l = $l - ((int) floor((30 - $j) / 15)) * ((int) floor((17719 * $j) / 50))
+            - ((int) floor($j / 16)) * ((int) floor((15238 * $j) / 43)) + 29;
+        $month = (int) floor((24 * $l) / 709);
+        $day = $l - (int) floor((709 * $month) / 24);
+        $year = 30 * $n + $j - 30;
+
+        return sprintf('%04d/%02d/%02d', $year, $month, $day);
+    }
+
+    /**
+     * Parse a Hijri date string (e.g. 1447/11/25 or 25/11/1447) into a Gregorian Carbon date.
+     */
+    public static function hijriStringToGregorian(string $raw): ?Carbon
+    {
+        $clean = trim($raw);
+        if (! preg_match('/^(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})$/', $clean, $m)) {
+            return null;
+        }
+
+        $a = (int) $m[1];
+        $b = (int) $m[2];
+        $c = (int) $m[3];
+
+        if ($a >= 1300 && $a <= 1550) {
+            [$hy, $hm, $hd] = [$a, $b, $c];
+        } elseif ($c >= 1300 && $c <= 1550) {
+            [$hy, $hm, $hd] = [$c, $b, $a];
+        } else {
+            return null;
+        }
+
+        if ($hm < 1 || $hm > 12 || $hd < 1 || $hd > 30) {
+            return null;
+        }
+
+        $jd = (int) floor((11 * $hy + 3) / 30)
+            + 354 * $hy
+            + 30 * $hm
+            - (int) floor(($hm - 1) / 2)
+            + $hd + 1948440 - 385;
+
+        [$gm, $gd, $gy] = array_map('intval', explode('/', jdtogregorian($jd)));
+
+        return Carbon::create($gy, $gm, $gd);
+    }
+
+    /**
+     * Live-compute remaining days until expiry (negative when expired, null when no date exists).
+     *
+     * @param  array<string, mixed>  $exact
+     */
+    private static function computeLiveRemainingDays(object $record, array $exact): ?int
+    {
+        $expiryVal = $record->expiry_date ?? null;
+        if ($expiryVal instanceof DateTimeInterface) {
+            return (int) today()->diffInDays(Carbon::instance($expiryVal)->startOfDay(), false);
+        }
+
+        foreach ($exact as $colHeader => $rawDate) {
+            $h = trim((string) $colHeader);
+            if (! self::isDateHeader($h) && ! self::isHijriHeader($h)) {
+                continue;
+            }
+            if (mb_stripos($h, 'إصدار') !== false || mb_stripos($h, 'اصدار') !== false) {
+                continue;
+            }
+
+            $dateStr = trim((string) ($rawDate ?? ''));
+            if ($dateStr === '' || $dateStr === '—' || $dateStr === '-') {
+                continue;
+            }
+
+            try {
+                if (is_numeric($dateStr) && (int) round((float) $dateStr) > 20000 && (int) round((float) $dateStr) < 65000) {
+                    $dt = Carbon::create(1899, 12, 30)?->addDays((int) round((float) $dateStr));
+                } elseif (($hijriDt = self::hijriStringToGregorian($dateStr)) !== null) {
+                    $dt = $hijriDt;
+                } else {
+                    $dt = Carbon::parse($dateStr);
+                }
+
+                if ($dt instanceof Carbon) {
+                    return (int) today()->diffInDays($dt->startOfDay(), false);
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return null;
     }
 
     private static function isStoppageDaysHeader(string $header): bool
