@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\BreakdownDriverStoppage;
 use App\Models\EquipmentBreakdown;
 use App\Models\User;
+use App\Services\EquipmentBreakdownService;
 
 it('lists, filters by category/severity/spare_parts_delay, and highlights spare parts warning badge', function (): void {
     $user = User::factory()->operationsManager()->create();
@@ -147,4 +148,19 @@ it('validates, creates, soft-deletes, and exports filtered equipment breakdowns 
         ->assertJsonPath('message', 'تم الحذف بنجاح');
 
     expect($breakdown->fresh()->trashed())->toBeTrue();
+});
+
+it('groups workshops consecutively (Najran then Madinah then others) sorted by highest downtime days within each workshop', function (): void {
+    EquipmentBreakdown::factory()->create(['equipment_code' => 'MD-2', 'workshop_name' => 'ورشه المدينة', 'breakdown_date' => '2026-04-01']);
+    EquipmentBreakdown::factory()->create(['equipment_code' => 'NJ-2', 'workshop_name' => 'ورشة نجران', 'breakdown_date' => '2025-10-09']);
+    EquipmentBreakdown::factory()->create(['equipment_code' => 'JN-1', 'workshop_name' => 'ورشه الجنادريه', 'breakdown_date' => '2025-05-01']);
+    EquipmentBreakdown::factory()->create(['equipment_code' => 'NJ-1', 'workshop_name' => 'ورشه نجران', 'breakdown_date' => '2025-07-07']);
+    EquipmentBreakdown::factory()->create(['equipment_code' => 'MD-1', 'workshop_name' => 'ورشة المدينة', 'breakdown_date' => '2025-12-03']);
+
+    $orderedCodes = app(EquipmentBreakdownService::class)
+        ->filteredQuery([])
+        ->pluck('equipment_code')
+        ->all();
+
+    expect($orderedCodes)->toBe(['NJ-1', 'NJ-2', 'MD-1', 'MD-2', 'JN-1']);
 });

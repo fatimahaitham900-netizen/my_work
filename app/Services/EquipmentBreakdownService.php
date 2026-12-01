@@ -107,9 +107,53 @@ class EquipmentBreakdownService
         }
 
         return $query
+            ->orderByRaw("
+                CASE
+                    WHEN workshop_name IS NULL OR TRIM(workshop_name) = '' THEN 99
+                    WHEN workshop_name LIKE '%نجران%' THEN 1
+                    WHEN workshop_name LIKE '%المدين%' OR workshop_name LIKE '%مدين%' THEN 2
+                    WHEN workshop_name LIKE '%الجنادري%' OR workshop_name LIKE '%جنادري%' OR workshop_name LIKE '%الرياض%' OR workshop_name LIKE '%الحائر%' THEN 3
+                    WHEN workshop_name LIKE '%مكة%' OR workshop_name LIKE '%مكه%' THEN 4
+                    WHEN workshop_name LIKE '%رفيد%' OR workshop_name LIKE '%أبها%' OR workshop_name LIKE '%ابها%' THEN 5
+                    WHEN workshop_name LIKE '%ولي العهد%' OR workshop_name LIKE '%ولى العهد%' THEN 6
+                    WHEN workshop_name LIKE '%جازان%' OR workshop_name LIKE '%جيزان%' THEN 7
+                    WHEN workshop_name LIKE '%حائل%' OR workshop_name LIKE '%حايل%' THEN 8
+                    WHEN workshop_name LIKE '%الجوف%' THEN 9
+                    ELSE 50
+                END ASC
+            ")
+            ->orderByRaw("REPLACE(REPLACE(REPLACE(TRIM(COALESCE(workshop_name, '')), 'ة', 'ه'), 'أ', 'ا'), 'إ', 'ا') ASC")
             ->orderByRaw('CASE WHEN breakdown_date IS NULL THEN 1 ELSE 0 END ASC')
             ->orderBy('breakdown_date', 'asc')
             ->orderBy('id', 'asc');
+    }
+
+    public static function workshopSortPriority(?string $workshopName): int
+    {
+        $w = trim((string) $workshopName);
+        if ($w === '') {
+            return 99;
+        }
+
+        return match (true) {
+            str_contains($w, 'نجران') => 1,
+            str_contains($w, 'المدين') || str_contains($w, 'مدين') => 2,
+            str_contains($w, 'الجنادري') || str_contains($w, 'جنادري') || str_contains($w, 'الرياض') || str_contains($w, 'الحائر') => 3,
+            str_contains($w, 'مكة') || str_contains($w, 'مكه') => 4,
+            str_contains($w, 'رفيد') || str_contains($w, 'أبها') || str_contains($w, 'ابها') => 5,
+            str_contains($w, 'ولي العهد') || str_contains($w, 'ولى العهد') => 6,
+            str_contains($w, 'جازان') || str_contains($w, 'جيزان') => 7,
+            str_contains($w, 'حائل') || str_contains($w, 'حايل') => 8,
+            str_contains($w, 'الجوف') => 9,
+            default => 50,
+        };
+    }
+
+    public static function normalizeWorkshopGroupKey(?string $workshopName): string
+    {
+        $w = trim((string) $workshopName);
+
+        return str_replace(['ة', 'أ', 'إ', 'آ'], ['ه', 'ا', 'ا', 'ا'], $w);
     }
 
     /**

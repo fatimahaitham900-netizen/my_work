@@ -127,8 +127,20 @@ class EquipmentBreakdownDailyImportService
             $equipmentCodes[] = $row['equipment_code'];
         }
 
-        // Sort imported breakdowns by oldest stoppage date first (highest stoppage days at top)
+        // Sort imported breakdowns by canonical workshop group (Najran, Madinah, etc.) then oldest stoppage date (highest stoppage days)
         usort($normalizedRows, static function (array $a, array $b): int {
+            $prioA = EquipmentBreakdownService::workshopSortPriority($a['workshop_name'] ?? null);
+            $prioB = EquipmentBreakdownService::workshopSortPriority($b['workshop_name'] ?? null);
+            if ($prioA !== $prioB) {
+                return $prioA <=> $prioB;
+            }
+
+            $groupA = EquipmentBreakdownService::normalizeWorkshopGroupKey($a['workshop_name'] ?? null);
+            $groupB = EquipmentBreakdownService::normalizeWorkshopGroupKey($b['workshop_name'] ?? null);
+            if ($groupA !== $groupB) {
+                return strcmp($groupA, $groupB);
+            }
+
             $dateA = trim((string) ($a['breakdown_date'] ?? ''));
             $dateB = trim((string) ($b['breakdown_date'] ?? ''));
 
