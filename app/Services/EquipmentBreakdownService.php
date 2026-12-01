@@ -412,6 +412,61 @@ class EquipmentBreakdownService
     }
 
     /**
+     * Export the status/equipment pivot matrix across workshops as a styled RTL Excel (.xlsx) report.
+     *
+     * @param  'workshop_status'|'equipment_name'  $dimension
+     */
+    public function exportMatrix(string $dimension = 'workshop_status'): StreamedResponse
+    {
+        $rowColumn = $dimension === 'equipment_name' ? 'equipment_name' : 'workshop_status';
+        $matrix = $this->buildWorkshopMatrix($rowColumn);
+        $isStatus = $rowColumn === 'workshop_status';
+
+        $headers = [
+            'م',
+            $isStatus ? 'الموقف' : 'نوع المعدة',
+            ...$matrix['workshops'],
+            $isStatus ? 'عدد المعدات' : 'الإجمالي',
+            'النسبة من الإجمالي',
+        ];
+
+        $rows = [];
+        foreach ($matrix['rows'] as $index => $row) {
+            $line = [
+                $index + 1,
+                $row['label'],
+            ];
+            foreach ($matrix['workshops'] as $workshop) {
+                $count = (int) ($row['counts'][$workshop] ?? 0);
+                $line[] = $count > 0 ? $count : '—';
+            }
+            $line[] = (int) $row['total'];
+            $line[] = number_format((float) $row['percentage'], 1).'%';
+            $rows[] = $line;
+        }
+
+        $totalLine = ['—', 'الإجمالي'];
+        foreach ($matrix['workshops'] as $workshop) {
+            $totalLine[] = (int) ($matrix['column_totals'][$workshop] ?? 0);
+        }
+        $totalLine[] = (int) $matrix['grand_total'];
+        $totalLine[] = '100%';
+        $rows[] = $totalLine;
+
+        $filename = ($isStatus ? 'equipment-breakdowns-by-status-' : 'equipment-breakdowns-by-type-').now()->format('Y-m-d').'.xlsx';
+        $title = $isStatus ? 'توزيع المعدات المتعطلة حسب الموقف والورش' : 'توزيع المعدات المتعطلة حسب نوع المعدة والورش';
+
+        return $this->csvExportService->stream(
+            filename: $filename,
+            auditableClass: EquipmentBreakdown::class,
+            headers: $headers,
+            rows: $rows,
+            filters: ['matrix' => $rowColumn],
+            sheetTitle: $title,
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function detailPayload(EquipmentBreakdown $breakdown, bool $canViewAuditLogs): array

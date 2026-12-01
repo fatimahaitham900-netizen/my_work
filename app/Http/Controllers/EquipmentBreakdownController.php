@@ -253,4 +253,32 @@ class EquipmentBreakdownController extends Controller
             ->route('equipment-breakdowns.index')
             ->with('status', $message);
     }
+
+    public function exportMatrix(Request $request): StreamedResponse
+    {
+        Gate::authorize('viewAny', EquipmentBreakdown::class);
+
+        $dimension = $request->query('dimension') === 'equipment_name'
+            ? 'equipment_name'
+            : 'workshop_status';
+
+        return $this->service->exportMatrix($dimension);
+    }
+
+    public function printMatrix(Request $request): View
+    {
+        Gate::authorize('viewAny', EquipmentBreakdown::class);
+
+        $dimension = $request->query('dimension') === 'equipment_name'
+            ? 'equipment_name'
+            : 'workshop_status';
+
+        return view('modules.equipment-breakdowns.print-matrix', [
+            'dimension' => $dimension,
+            'title' => $dimension === 'equipment_name'
+                ? 'توزيع المعدات المتعطلة حسب نوع المعدة والورش'
+                : 'توزيع المعدات المتعطلة حسب الموقف والورش والنسبة من الإجمالي',
+            'matrix' => $this->service->buildWorkshopMatrix($dimension),
+        ]);
+    }
 }

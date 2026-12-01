@@ -82,6 +82,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::prefix('equipment-breakdowns')->name('equipment-breakdowns.')->group(function (): void {
         Route::get('/', [EquipmentBreakdownController::class, 'index'])->name('index');
         Route::get('/export', [EquipmentBreakdownController::class, 'export'])->name('export');
+        Route::get('/matrix/export', [EquipmentBreakdownController::class, 'exportMatrix'])->name('matrix.export');
+        Route::get('/matrix/print', [EquipmentBreakdownController::class, 'printMatrix'])->name('matrix.print');
         Route::get('/import/template', [EquipmentBreakdownController::class, 'downloadTemplate'])->name('import.template');
         Route::post('/import', [EquipmentBreakdownController::class, 'directImport'])->name('import.direct');
         Route::post('/import/preview', [EquipmentBreakdownController::class, 'previewImport'])->name('import.preview');

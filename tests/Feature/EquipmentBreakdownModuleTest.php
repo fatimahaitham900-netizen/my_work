@@ -164,3 +164,28 @@ it('groups workshops consecutively (Najran then Madinah then others) sorted by h
 
     expect($orderedCodes)->toBe(['NJ-1', 'NJ-2', 'MD-1', 'MD-2', 'JN-1']);
 });
+
+it('exports status pivot matrix as styled xlsx and renders ready A4 landscape print view', function (): void {
+    $admin = User::factory()->admin()->create();
+    EquipmentBreakdown::factory()->create([
+        'equipment_code' => 'NJ-PRINT-1',
+        'workshop_name' => 'ورشه نجران',
+        'workshop_status' => 'دعم مالي',
+    ]);
+
+    $xlsxBinary = $this->actingAs($admin)
+        ->get(route('equipment-breakdowns.matrix.export', ['dimension' => 'workshop_status']))
+        ->assertOk()
+        ->streamedContent();
+
+    expect(str_starts_with($xlsxBinary, 'PK'))->toBeTrue()
+        ->and(extractExportText($xlsxBinary))->toContain('دعم مالي')
+        ->and(extractExportText($xlsxBinary))->toContain('ورشه نجران');
+
+    $this->actingAs($admin)
+        ->get(route('equipment-breakdowns.matrix.print', ['dimension' => 'workshop_status']))
+        ->assertOk()
+        ->assertSee('A4 landscape')
+        ->assertSee('دعم مالي')
+        ->assertSee('ورشه نجران');
+});
