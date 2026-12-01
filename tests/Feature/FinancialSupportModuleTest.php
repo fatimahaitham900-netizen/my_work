@@ -244,3 +244,39 @@ it('enforces rbac permissions on financial support endpoints', function (): void
         ->deleteJson(route('financial-support.destroy', $transfer))
         ->assertForbidden();
 });
+
+it('orders grouped equipment codes with matching code families stacked together', function (): void {
+    $admin = User::factory()->executiveViewer()->create();
+
+    FinancialSupportTransfer::factory()->create([
+        'support_month' => 8,
+        'equipment_code' => 'TR-112',
+        'amount' => 18000,
+    ]);
+    FinancialSupportTransfer::factory()->create([
+        'support_month' => 9,
+        'equipment_code' => 'EX-031',
+        'amount' => 5000,
+    ]);
+    FinancialSupportTransfer::factory()->create([
+        'support_month' => 10,
+        'equipment_code' => 'EX-026',
+        'amount' => 1500,
+    ]);
+    FinancialSupportTransfer::factory()->create([
+        'support_month' => 11,
+        'equipment_code' => 'EX_000026',
+        'amount' => 2250,
+    ]);
+    FinancialSupportTransfer::factory()->create([
+        'support_month' => 8,
+        'equipment_code' => 'DT-029',
+        'amount' => 1000,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('financial-support.index', ['view' => 'grouped_codes']))
+        ->assertOk()
+        ->assertSeeInOrder(['DT-029', 'EX-026', 'EX_000026', 'EX-031', 'TR-112'])
+        ->assertSee('مرتبة بالأكواد المتشابهة تحت بعض');
+});

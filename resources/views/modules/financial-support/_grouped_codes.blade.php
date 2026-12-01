@@ -35,7 +35,7 @@
     <div class="overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-sm">
         <div class="bg-indigo-950 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-white">
             <h3 class="text-base sm:text-lg font-black">تجميع الأكواد المتشابهة ومبالغ الدعم المالي بالترتيب (شهر 8 إلى شهر 12)</h3>
-            <span class="rounded-lg bg-white/15 px-3 py-1 text-xs font-black text-indigo-100">مرتبة من الأعلى إجمالياً إلى الأقل</span>
+            <span class="rounded-lg bg-white/15 px-3 py-1 text-xs font-black text-indigo-100">مرتبة بالأكواد المتشابهة تحت بعض</span>
         </div>
 
         <div class="max-h-[72vh] overflow-auto bg-white">

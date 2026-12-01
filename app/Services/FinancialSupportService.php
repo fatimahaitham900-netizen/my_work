@@ -356,7 +356,12 @@ class FinancialSupportService
             ];
         }
 
-        usort($rows, static fn (array $a, array $b): int => $b['total_amount'] <=> $a['total_amount'] ?: $b['transfers_count'] <=> $a['transfers_count']);
+        usort($rows, function (array $a, array $b): int {
+            $keyA = $this->codeSortTuple((string) ($a['raw_code'] ?? ''), (float) $a['total_amount'], (int) $a['transfers_count']);
+            $keyB = $this->codeSortTuple((string) ($b['raw_code'] ?? ''), (float) $b['total_amount'], (int) $b['transfers_count']);
+
+            return $keyA <=> $keyB;
+        });
 
         return [
             'months' => $orderedMonths,
@@ -369,6 +374,31 @@ class FinancialSupportService
                 'total_transfers_count' => $totalTransfers,
             ],
         ];
+    }
+
+    /**
+     * Build a deterministic sort key that stacks matching code prefixes directly under one another.
+     *
+     * @return array{int, string, int, string, float, int}
+     */
+    private function codeSortTuple(string $rawCode, float $totalAmount, int $transfersCount): array
+    {
+        $trimmed = trim($rawCode);
+
+        if ($trimmed === '') {
+            return [2, '', PHP_INT_MAX, '', -$totalAmount, -$transfersCount];
+        }
+
+        $upper = strtoupper($trimmed);
+
+        if (preg_match('/^([A-Z]+)(?:[\s\-_]*([0-9]+))?/u', $upper, $matches) === 1) {
+            $prefix = $matches[1];
+            $number = isset($matches[2]) && $matches[2] !== '' ? (int) $matches[2] : PHP_INT_MAX;
+
+            return [0, $prefix, $number, $upper, -$totalAmount, -$transfersCount];
+        }
+
+        return [1, $upper, PHP_INT_MAX, $upper, -$totalAmount, -$transfersCount];
     }
 
     /**
