@@ -381,6 +381,54 @@ class RegulatoryDocumentService
     }
 
     /**
+     * Export the expired regulatory documents summary by equipment type as a styled RTL Excel (.xlsx) report.
+     */
+    public function exportSummaryExcel(): StreamedResponse
+    {
+        $summary = $this->equipmentTypeSummary();
+
+        $headers = [
+            'م',
+            'نوع المعدة',
+            'فحص منتهي',
+            'استمارات منتهية',
+            'كروت منتهية',
+            'الإجمالي',
+        ];
+
+        $rows = [];
+        foreach ($summary['rows'] as $index => $row) {
+            $rows[] = [
+                $index + 1,
+                $row['equipment_type'],
+                $row['expired_inspection'] > 0 ? (int) $row['expired_inspection'] : '',
+                $row['expired_registration'] > 0 ? (int) $row['expired_registration'] : '',
+                $row['expired_operating_card'] > 0 ? (int) $row['expired_operating_card'] : '',
+                (int) $row['total'],
+            ];
+        }
+
+        $totals = $summary['totals'];
+        $rows[] = [
+            '',
+            'الإجمالي',
+            ($totals['expired_inspection'] ?? 0) > 0 ? (int) $totals['expired_inspection'] : '',
+            ($totals['expired_registration'] ?? 0) > 0 ? (int) $totals['expired_registration'] : '',
+            ($totals['expired_operating_card'] ?? 0) > 0 ? (int) $totals['expired_operating_card'] : '',
+            (int) ($totals['total'] ?? 0),
+        ];
+
+        return $this->csvExportService->stream(
+            filename: 'regulatory-documents-summary-'.now()->format('Y-m-d').'.xlsx',
+            auditableClass: RegulatoryDocument::class,
+            headers: $headers,
+            rows: $rows,
+            filters: ['view' => 'summary'],
+            sheetTitle: 'ملخص الأوراق النظامية المنتهية حسب نوع المعدة',
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function detailPayload(RegulatoryDocument $document, bool $canViewAuditLogs): array

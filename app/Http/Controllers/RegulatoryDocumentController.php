@@ -151,4 +151,21 @@ class RegulatoryDocumentController extends Controller
     {
         return $this->service->exportCsv($request->filters());
     }
+
+    public function exportSummary(): StreamedResponse
+    {
+        Gate::authorize('viewAny', RegulatoryDocument::class);
+
+        return $this->service->exportSummaryExcel();
+    }
+
+    public function printSummary(): View
+    {
+        Gate::authorize('viewAny', RegulatoryDocument::class);
+
+        return view('modules.regulatory-documents.print-summary', [
+            'title' => 'ملخص الأوراق النظامية المنتهية حسب نوع المعدة',
+            'summary' => $this->service->equipmentTypeSummary(),
+        ]);
+    }
 }

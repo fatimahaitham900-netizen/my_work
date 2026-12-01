@@ -78,6 +78,35 @@
                     return { label: 'قارب على الانتهاء — متبقي ' + diffDays + ' يوم (كهرماني)', classes: 'border-amber-200 bg-amber-50 text-amber-900' };
                 }
                 return { label: 'ساري — متبقي ' + diffDays + ' يوم (أخضر)', classes: 'border-emerald-200 bg-emerald-50 text-emerald-800' };
+            },
+            printA4Summary(url) {
+                const existing = document.getElementById('regulatory-a4-print-frame');
+                if (existing) {
+                    existing.remove();
+                }
+                const iframe = document.createElement('iframe');
+                iframe.id = 'regulatory-a4-print-frame';
+                iframe.style.position = 'fixed';
+                iframe.style.left = '-9999px';
+                iframe.style.top = '0';
+                iframe.style.width = '1122px';
+                iframe.style.height = '794px';
+                iframe.style.opacity = '0';
+                iframe.style.pointerEvents = 'none';
+                iframe.style.border = '0';
+                iframe.src = url;
+                iframe.onload = () => {
+                    try {
+                        if (typeof iframe.contentWindow.fitToSingleA4Page === 'function') {
+                            iframe.contentWindow.fitToSingleA4Page();
+                        }
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                    } catch (e) {
+                        window.open(url, '_blank');
+                    }
+                };
+                document.body.appendChild(iframe);
             }
         }"
         class="space-y-5"
@@ -122,12 +151,35 @@
         @if ($isSummaryView ?? false)
             {{-- Summary Table by Equipment Type (فحص منتهي × استمارات منتهية × كروت منتهية) --}}
             <section class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-white shadow-md">
-                <div class="bg-slate-950 px-6 py-4 text-center text-lg sm:text-xl font-black text-white">
-                    ملخص الأوراق النظامية المنتهية حسب نوع المعدة (اضغط على أي رقم لعرض التفاصيل)
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-5 py-3.5 text-white">
+                    <h3 class="text-base sm:text-xl font-black">
+                        ملخص الأوراق النظامية المنتهية حسب نوع المعدة (اضغط على أي رقم لعرض التفاصيل)
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a
+                            href="{{ route('regulatory-documents.summary.export') }}"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-black text-white shadow-xs hover:bg-emerald-500 transition"
+                        >
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            <span>تصدير Excel</span>
+                        </a>
+                        <button
+                            type="button"
+                            @click="printA4Summary(@js(route('regulatory-documents.summary.print')))"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-xs hover:bg-sky-100 transition cursor-pointer"
+                        >
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+                            </svg>
+                            <span>طباعة A4 مباشرة</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full border-collapse text-center text-sm">
+                    <table class="executive-excel-table min-w-full text-center text-sm">
                         <thead>
                             <tr class="border-b-2 border-black bg-sky-100/90 text-sm sm:text-base font-black text-black">
                                 <th scope="col" class="w-16 whitespace-nowrap border-e-2 border-black px-3 py-4 text-center">م</th>
@@ -155,8 +207,6 @@
                                             >
                                                 {{ number_format($row['expired_inspection']) }}
                                             </a>
-                                        @else
-                                            <span class="text-base font-bold text-slate-300">—</span>
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap border-e-2 border-slate-400 px-4 py-3 text-center tabular-nums">
@@ -167,8 +217,6 @@
                                             >
                                                 {{ number_format($row['expired_registration']) }}
                                             </a>
-                                        @else
-                                            <span class="text-base font-bold text-slate-300">—</span>
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap border-e-2 border-slate-400 px-4 py-3 text-center tabular-nums">
@@ -179,8 +227,6 @@
                                             >
                                                 {{ number_format($row['expired_operating_card']) }}
                                             </a>
-                                        @else
-                                            <span class="text-base font-bold text-slate-300">—</span>
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap bg-slate-100/80 px-5 py-3 text-center tabular-nums">

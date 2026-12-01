@@ -105,12 +105,34 @@ it('seeds all 293 expired regulatory documents across periodic inspection, opera
         ->get(route('regulatory-documents.index', ['view' => 'summary']))
         ->assertOk()
         ->assertSee('ملخص الأوراق النظامية المنتهية حسب نوع المعدة')
+        ->assertSee('تصدير Excel')
+        ->assertSee('طباعة A4 مباشرة')
         ->assertSee('فحص منتهي')
         ->assertSee('استمارات منتهية')
         ->assertSee('كروت منتهية')
         ->assertSee('131')
         ->assertSee('82')
         ->assertSee('80')
+        ->assertSee('293');
+
+    $xlsx = $this->actingAs($admin)
+        ->get(route('regulatory-documents.summary.export'))
+        ->assertOk()
+        ->streamedContent();
+
+    expect(substr($xlsx, 0, 2))->toBe('PK')
+        ->and(extractExportText($xlsx))
+        ->toContain('ملخص الأوراق النظامية المنتهية حسب نوع المعدة')
+        ->toContain('فحص منتهي')
+        ->toContain('الإجمالي')
+        ->toContain('293');
+
+    $this->actingAs($admin)
+        ->get(route('regulatory-documents.summary.print'))
+        ->assertOk()
+        ->assertSee('size: A4 landscape;')
+        ->assertSee('ملخص الأوراق النظامية المنتهية حسب نوع المعدة')
+        ->assertSee('fitToSingleA4Page')
         ->assertSee('293');
 
     // Filter sub-pages & renewal_status via XHR

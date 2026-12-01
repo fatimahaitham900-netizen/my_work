@@ -100,6 +100,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::prefix('regulatory-documents')->name('regulatory-documents.')->group(function (): void {
         Route::get('/', [RegulatoryDocumentController::class, 'index'])->name('index');
         Route::get('/export', [RegulatoryDocumentController::class, 'export'])->name('export');
+        Route::get('/summary/export', [RegulatoryDocumentController::class, 'exportSummary'])->name('summary.export');
+        Route::get('/summary/print', [RegulatoryDocumentController::class, 'printSummary'])->name('summary.print');
         Route::get('/import/template', [RegulatoryDocumentController::class, 'downloadTemplate'])->name('import.template');
         Route::post('/import', [RegulatoryDocumentController::class, 'directImport'])->name('import.direct');
         Route::match(['post', 'delete'], '/purge-all', [RegulatoryDocumentController::class, 'purgeAll'])->name('purge-all');
