@@ -107,25 +107,32 @@ final class StyledXlsxWriter
         }
         $rowsXml .= '</row>';
 
-        // Rows 3+: Data rows with zebra striping (styles 3/4 text, 5/6 integer, 7/8 decimal)
+        // Rows 3+: Data rows with zebra striping (styles 3/4 text, 5/6 integer, 7/8 decimal; footer totals row uses 9/10/11)
         $rowNum = 3;
+        $totalRowCount = count($rows);
         foreach ($rows as $rowIndex => $row) {
             $isEven = ($rowIndex % 2) === 1;
-            $rowsXml .= "<row r=\"{$rowNum}\" ht=\"22\" customHeight=\"1\">";
+            $firstTwo = trim((string) ($row[0] ?? '')).' '.trim((string) ($row[1] ?? ''));
+            $isFooterTotal = ($rowIndex === $totalRowCount - 1) && str_contains($firstTwo, 'الإجمالي');
+
+            $rowsXml .= "<row r=\"{$rowNum}\" ht=\"".($isFooterTotal ? '26' : '22').'" customHeight="1">';
 
             for ($colIdx = 0; $colIdx < $colCount; $colIdx++) {
                 $col = self::columnLetter($colIdx + 1);
                 $cellVal = $row[$colIdx] ?? '';
 
-                if (self::shouldWriteAsNumeric($cellVal)) {
+                if ($cellVal === '') {
+                    $emptyStyle = $isFooterTotal ? 9 : ($isEven ? 4 : 3);
+                    $rowsXml .= "<c r=\"{$col}{$rowNum}\" s=\"{$emptyStyle}\"/>";
+                } elseif (self::shouldWriteAsNumeric($cellVal)) {
                     $num = (float) $cellVal;
                     $isInt = floor($num) == $num;
-                    $styleId = $isInt
-                        ? ($isEven ? 6 : 5)
-                        : ($isEven ? 8 : 7);
+                    $styleId = $isFooterTotal
+                        ? ($isInt ? 10 : 11)
+                        : ($isInt ? ($isEven ? 6 : 5) : ($isEven ? 8 : 7));
                     $rowsXml .= "<c r=\"{$col}{$rowNum}\" s=\"{$styleId}\"><v>{$num}</v></c>";
                 } else {
-                    $styleId = $isEven ? 4 : 3;
+                    $styleId = $isFooterTotal ? 9 : ($isEven ? 4 : 3);
                     $escaped = self::xmlEscape($cellVal);
                     $rowsXml .= "<c r=\"{$col}{$rowNum}\" t=\"inlineStr\" s=\"{$styleId}\"><is><t>{$escaped}</t></is></c>";
                 }
@@ -151,8 +158,8 @@ final class StyledXlsxWriter
             .'<sheetData>'.$rowsXml.'</sheetData>'
             ."<autoFilter ref=\"A2:{$lastCol}{$lastDataRow}\"/>"
             .$mergeXml
-            .'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
-            .'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+            .'<pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.2" footer="0.2"/>'
+            .'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>'
             .'</worksheet>';
     }
 
@@ -160,20 +167,29 @@ final class StyledXlsxWriter
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            .'<fonts count="3">'
+            .'<fonts count="4">'
             .'<font><sz val="11"/><color rgb="FF0F172A"/><name val="Arial"/></font>'
             .'<font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>'
             .'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>'
+            .'<font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Arial"/></font>'
             .'</fonts>'
-            .'<fills count="5">'
+            .'<fills count="6">'
             .'<fill><patternFill patternType="none"/></fill>'
             .'<fill><patternFill patternType="gray125"/></fill>'
             .'<fill><patternFill patternType="solid"><fgColor rgb="FF020617"/></patternFill></fill>'
             .'<fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/></patternFill></fill>'
             .'<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFE0F2FE"/></patternFill></fill>'
             .'</fills>'
-            .'<borders count="3">'
+            .'<borders count="4">'
             .'<border><left/><right/><top/><bottom/><diagonal/></border>'
+            .'<border>'
+            .'<left style="medium"><color rgb="FF0F172A"/></left>'
+            .'<right style="medium"><color rgb="FF0F172A"/></right>'
+            .'<top style="medium"><color rgb="FF0F172A"/></top>'
+            .'<bottom style="medium"><color rgb="FF0F172A"/></bottom>'
+            .'<diagonal/>'
+            .'</border>'
             .'<border>'
             .'<left style="thin"><color rgb="FF334155"/></left>'
             .'<right style="thin"><color rgb="FF334155"/></right>'
@@ -182,19 +198,19 @@ final class StyledXlsxWriter
             .'<diagonal/>'
             .'</border>'
             .'<border>'
-            .'<left style="thin"><color rgb="FFCBD5E1"/></left>'
-            .'<right style="thin"><color rgb="FFCBD5E1"/></right>'
-            .'<top style="thin"><color rgb="FFCBD5E1"/></top>'
-            .'<bottom style="thin"><color rgb="FFCBD5E1"/></bottom>'
+            .'<left style="thin"><color rgb="FF0F172A"/></left>'
+            .'<right style="thin"><color rgb="FF0F172A"/></right>'
+            .'<top style="medium"><color rgb="FF0F172A"/></top>'
+            .'<bottom style="medium"><color rgb="FF0F172A"/></bottom>'
             .'<diagonal/>'
             .'</border>'
             .'</borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="9">'
+            .'<cellXfs count="12">'
             // 0: default
             .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             // 1: title banner
-            .'<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             // 2: header row
             .'<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
             // 3: odd data row text
@@ -209,6 +225,12 @@ final class StyledXlsxWriter
             .'<xf numFmtId="4" fontId="0" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             // 8: even data row decimal
             .'<xf numFmtId="4" fontId="0" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            // 9: totals footer text
+            .'<xf numFmtId="0" fontId="3" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            // 10: totals footer integer
+            .'<xf numFmtId="3" fontId="3" fillId="5" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            // 11: totals footer decimal
+            .'<xf numFmtId="4" fontId="3" fillId="5" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             .'</cellXfs>'
             .'</styleSheet>';
     }
@@ -296,4 +318,3 @@ final class StyledXlsxWriter
         return htmlspecialchars($clean, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 }
-

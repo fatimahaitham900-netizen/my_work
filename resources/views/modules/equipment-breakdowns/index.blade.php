@@ -330,16 +330,16 @@
                 </div>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full border-collapse text-center text-sm">
+                <table class="executive-excel-table min-w-full text-center text-sm">
                     <thead>
-                        <tr class="border-b-2 border-black bg-sky-100/90">
-                            <th scope="col" class="border-e-2 border-black px-3 py-3.5 text-center font-black text-black">م</th>
-                            <th scope="col" class="border-e-2 border-black px-4 py-3.5 text-start font-black text-black">الموقف</th>
+                        <tr class="bg-sky-100/90">
+                            <th scope="col" class="px-3 py-3.5 text-center font-black text-black">م</th>
+                            <th scope="col" class="px-4 py-3.5 text-start font-black text-black">الموقف</th>
                             @foreach ($statusMatrix['workshops'] as $workshop)
-                                <th scope="col" class="border-e-2 border-black px-3 py-3.5 text-center font-black text-black">{{ $workshop }}</th>
+                                <th scope="col" class="px-3 py-3.5 text-center font-black text-black">{{ $workshop }}</th>
                             @endforeach
-                            <th scope="col" class="border-e-2 border-black bg-rose-100/80 px-4 py-3.5 text-center font-black text-rose-800">عدد المعدات</th>
-                            <th scope="col" class="bg-emerald-100/80 px-4 py-3.5 text-center font-black text-emerald-900">النسبة من الإجمالي</th>
+                            <th scope="col" class="bg-rose-100/90 px-4 py-3.5 text-center font-black text-rose-800">عدد المعدات</th>
+                            <th scope="col" class="bg-emerald-100/90 px-4 py-3.5 text-center font-black text-emerald-900">النسبة من الإجمالي</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white">
@@ -357,11 +357,11 @@
                                     default => 'bg-slate-100 text-slate-900',
                                 };
                             @endphp
-                            <tr class="border-b-2 border-slate-800 even:bg-slate-50/80 hover:bg-sky-50/60 transition-colors">
-                                <td class="whitespace-nowrap border-e-2 border-black px-3 py-3 font-black text-slate-900 tabular-nums">
+                            <tr class="odd:bg-white even:bg-slate-50/80 hover:bg-sky-50/60 transition-colors">
+                                <td class="whitespace-nowrap bg-slate-100/80 px-3 py-3 font-black text-slate-900 tabular-nums">
                                     {{ $index + 1 }}
                                 </td>
-                                <td class="whitespace-nowrap border-e-2 border-black px-4 py-3 text-start">
+                                <td class="whitespace-nowrap px-4 py-3 text-start">
                                     <button
                                         type="button"
                                         @click="drillDownByStatus(@js($row['raw_value']))"
@@ -372,7 +372,7 @@
                                 </td>
                                 @foreach ($statusMatrix['workshops'] as $workshop)
                                     @php $cellCount = $row['counts'][$workshop] ?? 0; @endphp
-                                    <td class="whitespace-nowrap border-e-2 border-black px-3 py-2.5 tabular-nums">
+                                    <td class="whitespace-nowrap px-3 py-2.5 tabular-nums">
                                         @if ($cellCount > 0)
                                             <button
                                                 type="button"
@@ -382,12 +382,10 @@
                                             >
                                                 {{ $cellCount }}
                                             </button>
-                                        @else
-                                            <span class="font-bold text-slate-300">—</span>
                                         @endif
                                     </td>
                                 @endforeach
-                                <td class="whitespace-nowrap border-e-2 border-black bg-rose-50/50 px-4 py-2.5 tabular-nums">
+                                <td class="whitespace-nowrap bg-rose-50/50 px-4 py-2.5 tabular-nums">
                                     <button
                                         type="button"
                                         @click="drillDownByStatus(@js($row['raw_value']))"
@@ -408,22 +406,25 @@
                         @endforeach
                     </tbody>
                     <tfoot>
-                        <tr class="border-t-2 border-black bg-sky-100/90">
-                            <td colspan="2" class="border-e-2 border-black px-4 py-3.5 text-center text-base font-black text-black">
+                        <tr class="bg-sky-100/90">
+                            <td colspan="2" class="bg-sky-100/90 px-4 py-3.5 text-center text-base font-black text-black">
                                 الإجمالي
                             </td>
                             @foreach ($statusMatrix['workshops'] as $workshop)
-                                <td class="border-e-2 border-black px-3 py-3.5 tabular-nums">
-                                    <button
-                                        type="button"
-                                        @click="drillDownByStatus('', @js($workshop))"
-                                        class="text-base sm:text-lg font-black text-slate-950 hover:text-blue-700 hover:underline cursor-pointer"
-                                    >
-                                        {{ $statusMatrix['column_totals'][$workshop] ?? 0 }}
-                                    </button>
+                                @php $colTotal = $statusMatrix['column_totals'][$workshop] ?? 0; @endphp
+                                <td class="bg-sky-100/90 px-3 py-3.5 tabular-nums">
+                                    @if ($colTotal > 0)
+                                        <button
+                                            type="button"
+                                            @click="drillDownByStatus('', @js($workshop))"
+                                            class="text-base sm:text-lg font-black text-slate-950 hover:text-blue-700 hover:underline cursor-pointer"
+                                        >
+                                            {{ $colTotal }}
+                                        </button>
+                                    @endif
                                 </td>
                             @endforeach
-                            <td class="border-e-2 border-black bg-rose-600 px-4 py-3.5 text-base sm:text-lg font-black text-white tabular-nums">
+                            <td class="bg-rose-600 px-4 py-3.5 text-base sm:text-lg font-black text-white tabular-nums">
                                 {{ $statusMatrix['grand_total'] }}
                             </td>
                             <td class="bg-emerald-700 px-4 py-3.5 text-base sm:text-lg font-black text-white tabular-nums">
@@ -468,24 +469,24 @@
                 </div>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full border-collapse text-center text-sm">
+                <table class="executive-excel-table min-w-full text-center text-sm">
                     <thead>
-                        <tr class="border-b-2 border-black bg-sky-100/80">
-                            <th scope="col" class="border-e-2 border-black px-3 py-3 text-center text-base font-black text-black">م</th>
-                            <th scope="col" class="border-e-2 border-black px-4 py-3 text-center text-base font-black text-black">نوع المعدة</th>
+                        <tr class="bg-sky-100/90">
+                            <th scope="col" class="px-3 py-3 text-center text-base font-black text-black">م</th>
+                            <th scope="col" class="px-4 py-3 text-center text-base font-black text-black">نوع المعدة</th>
                             @foreach ($equipmentMatrix['workshops'] as $workshop)
-                                <th scope="col" class="border-e-2 border-black px-3 py-3 text-center text-base font-black text-black">{{ $workshop }}</th>
+                                <th scope="col" class="px-3 py-3 text-center text-base font-black text-black">{{ $workshop }}</th>
                             @endforeach
-                            <th scope="col" class="bg-slate-200/80 px-3.5 py-3 text-center text-base font-black text-rose-700">الإجمالي</th>
+                            <th scope="col" class="bg-rose-100/90 px-3.5 py-3 text-center text-base font-black text-rose-800">الإجمالي</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white">
                         @foreach ($equipmentMatrix['rows'] as $index => $row)
-                            <tr class="border-b-2 border-slate-800 even:bg-slate-50/70 hover:bg-sky-50/50 transition-colors">
-                                <td class="whitespace-nowrap border-e-2 border-black px-3 py-3 text-base font-black text-slate-900 tabular-nums">
+                            <tr class="odd:bg-white even:bg-slate-50/70 hover:bg-sky-50/50 transition-colors">
+                                <td class="whitespace-nowrap bg-slate-100/80 px-3 py-3 text-base font-black text-slate-900 tabular-nums">
                                     {{ $index + 1 }}
                                 </td>
-                                <td class="whitespace-nowrap border-e-2 border-black px-4 py-3 text-center text-base sm:text-lg font-black text-slate-950">
+                                <td class="whitespace-nowrap px-4 py-3 text-center text-base sm:text-lg font-black text-slate-950">
                                     <button
                                         type="button"
                                         @click="drillDownByEquipmentName(@js($row['raw_value']))"
@@ -496,7 +497,7 @@
                                 </td>
                                 @foreach ($equipmentMatrix['workshops'] as $workshop)
                                     @php $cellCount = $row['counts'][$workshop] ?? 0; @endphp
-                                    <td class="whitespace-nowrap border-e-2 border-black px-3 py-2.5 tabular-nums">
+                                    <td class="whitespace-nowrap px-3 py-2.5 tabular-nums">
                                         @if ($cellCount > 0)
                                             <button
                                                 type="button"
@@ -506,8 +507,6 @@
                                             >
                                                 {{ $cellCount }}
                                             </button>
-                                        @else
-                                            <span class="text-slate-300">—</span>
                                         @endif
                                     </td>
                                 @endforeach
@@ -524,19 +523,22 @@
                         @endforeach
                     </tbody>
                     <tfoot>
-                        <tr class="border-t-2 border-black bg-sky-100/90">
-                            <td colspan="2" class="border-e-2 border-black px-4 py-3 text-center text-base font-black text-black">
+                        <tr class="bg-sky-100/90">
+                            <td colspan="2" class="bg-sky-100/90 px-4 py-3 text-center text-base font-black text-black">
                                 الإجمالي
                             </td>
                             @foreach ($equipmentMatrix['workshops'] as $workshop)
-                                <td class="border-e-2 border-black px-3 py-3 tabular-nums">
-                                    <button
-                                        type="button"
-                                        @click="drillDownByEquipmentName('', @js($workshop))"
-                                        class="text-base sm:text-lg font-black text-slate-950 hover:text-emerald-700 hover:underline cursor-pointer"
-                                    >
-                                        {{ $equipmentMatrix['column_totals'][$workshop] ?? 0 }}
-                                    </button>
+                                @php $colTotal = $equipmentMatrix['column_totals'][$workshop] ?? 0; @endphp
+                                <td class="bg-sky-100/90 px-3 py-3 tabular-nums">
+                                    @if ($colTotal > 0)
+                                        <button
+                                            type="button"
+                                            @click="drillDownByEquipmentName('', @js($workshop))"
+                                            class="text-base sm:text-lg font-black text-slate-950 hover:text-emerald-700 hover:underline cursor-pointer"
+                                        >
+                                            {{ $colTotal }}
+                                        </button>
+                                    @endif
                                 </td>
                             @endforeach
                             <td class="bg-rose-600 px-3.5 py-3 text-base sm:text-lg font-black text-white tabular-nums">

@@ -438,16 +438,17 @@ class EquipmentBreakdownService
             ];
             foreach ($matrix['workshops'] as $workshop) {
                 $count = (int) ($row['counts'][$workshop] ?? 0);
-                $line[] = $count > 0 ? $count : '—';
+                $line[] = $count > 0 ? $count : '';
             }
             $line[] = (int) $row['total'];
             $line[] = number_format((float) $row['percentage'], 1).'%';
             $rows[] = $line;
         }
 
-        $totalLine = ['—', 'الإجمالي'];
+        $totalLine = ['', 'الإجمالي'];
         foreach ($matrix['workshops'] as $workshop) {
-            $totalLine[] = (int) ($matrix['column_totals'][$workshop] ?? 0);
+            $colTotal = (int) ($matrix['column_totals'][$workshop] ?? 0);
+            $totalLine[] = $colTotal > 0 ? $colTotal : '';
         }
         $totalLine[] = (int) $matrix['grand_total'];
         $totalLine[] = '100%';
