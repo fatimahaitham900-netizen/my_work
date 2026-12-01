@@ -420,9 +420,9 @@
         class="flex min-h-screen min-w-0 flex-col transition-all duration-200 ease-out"
     >
         {{-- Sticky Top Header (Matching Sidebar Dark Slate-950) --}}
-        <header class="sticky top-0 z-30 grid h-16 sm:h-20 grid-cols-3 items-center gap-2 sm:gap-3 border-b border-slate-800/80 bg-slate-950 px-3 sm:px-6 lg:px-8 text-white shadow-sm">
+        <header class="sticky top-0 z-30 flex min-h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 border-b border-slate-800/80 bg-slate-950 px-3 py-2 sm:py-0 sm:px-5 lg:px-7 text-white shadow-sm">
             {{-- Start (Right in RTL): Sidebar collapse/expand toggle + Page Title on sub-pages --}}
-            <div class="flex items-center gap-2 sm:gap-3 min-w-0 justify-self-start">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
                 <button
                     type="button"
                     @click="sidebarOpen = true"
@@ -455,13 +455,50 @@
                 @endif
             </div>
 
-            {{-- Center: المكتب التنفيذي --}}
-            <div class="justify-self-center text-center min-w-0">
-                <h1 class="truncate text-lg sm:text-3xl font-black tracking-tight text-white">المكتب التنفيذي</h1>
-            </div>
+            {{-- Center: المكتب التنفيذي + مؤشرات إدارة المعدات + تاريخ اليوم --}}
+            @if (request()->routeIs('dashboard'))
+                <div class="flex flex-1 flex-wrap items-center justify-center gap-1.5 sm:gap-3 min-w-0">
+                    <h1 class="text-base sm:text-2xl lg:text-[26px] font-black tracking-tight text-white whitespace-nowrap">المكتب التنفيذي</h1>
+
+                    <span class="hidden sm:inline-block h-6 w-0.5 rounded-full bg-gradient-to-b from-emerald-400 via-sky-400 to-slate-700"></span>
+
+                    <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-gradient-to-l from-emerald-500/20 via-teal-500/15 to-sky-500/20 px-2.5 py-0.5 sm:px-4 sm:py-1 text-sm sm:text-xl lg:text-2xl font-black text-emerald-300 shadow-xs whitespace-nowrap">
+                        <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+                        <span>مؤشرات إدارة المعدات</span>
+                    </span>
+
+                    <div
+                        x-data="{
+                            todayFormatted: @js(now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y')),
+                            updateToday() {
+                                const now = new Date();
+                                const weekday = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(now);
+                                const dd = String(now.getDate()).padStart(2, '0');
+                                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                                const yyyy = now.getFullYear();
+                                this.todayFormatted = `${weekday} — ${dd}/${mm}/${yyyy}`;
+                            },
+                            init() {
+                                this.updateToday();
+                                setInterval(() => this.updateToday(), 60000);
+                            }
+                        }"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-white/10 px-2.5 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-sm font-black text-sky-200 tabular-nums whitespace-nowrap shadow-xs"
+                    >
+                        <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                        </svg>
+                        <span x-text="todayFormatted">{{ now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y') }}</span>
+                    </div>
+                </div>
+            @else
+                <div class="flex-1 text-center min-w-0">
+                    <h1 class="truncate text-lg sm:text-3xl font-black tracking-tight text-white">المكتب التنفيذي</h1>
+                </div>
+            @endif
 
             {{-- End (Far Left in RTL): هيثم نبيل --}}
-            <div class="justify-self-end shrink-0">
+            <div class="shrink-0">
                 <span class="inline-flex items-center rounded-lg sm:rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 sm:px-4 sm:py-1.5 text-xs sm:text-2xl font-black text-white shadow-xs">
                     هيثم نبيل
                 </span>
@@ -500,7 +537,7 @@
         </div>
 
         {{-- Page Body --}}
-        <main class="flex-1 min-w-0 p-3 sm:p-5 lg:p-6">
+        <main class="flex-1 min-w-0 {{ request()->routeIs('dashboard') ? 'px-3 pt-2.5 pb-4 sm:px-5 sm:pt-3 sm:pb-5 lg:px-6 lg:pt-3 lg:pb-6' : 'p-3 sm:p-5 lg:p-6' }}">
             @if (! request()->routeIs('dashboard'))
                 <div class="mb-3 sm:hidden rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
                     <h1 class="text-base font-black text-slate-950">@yield('page_title')</h1>

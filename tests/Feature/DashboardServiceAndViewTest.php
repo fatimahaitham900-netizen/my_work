@@ -108,6 +108,11 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
     $response->assertOk()
         ->assertSee('lang="ar" dir="rtl"', false)
         ->assertSee('لوحة المؤشرات الرئيسية')
+        ->assertSeeInOrder([
+            'المكتب التنفيذي',
+            'مؤشرات إدارة المعدات',
+            now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y'),
+        ])
         ->assertSee('متابعة مؤشرات إدارة المعدات')
         ->assertSee('كل البيانات محدثة إلى تاريخ')
         ->assertSee(now()->subDay()->format('d/m/Y'))

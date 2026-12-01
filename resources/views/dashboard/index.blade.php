@@ -30,42 +30,6 @@
     @endphp
 
     <div class="space-y-4 sm:space-y-5">
-        {{-- Executive Centered Title & Automatic Date Banner (Full-Width & Height Matched to Top Header) --}}
-        <section
-            class="relative overflow-hidden -mx-3 sm:-mx-5 lg:-mx-6 -mt-3 sm:-mt-5 lg:-mt-6 flex h-16 sm:h-20 items-center justify-center border-b border-slate-800/80 bg-slate-950 px-3 sm:px-6 lg:px-8 text-white shadow-sm"
-            x-data="{
-                formattedDate: @js(now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y')),
-                updateDate() {
-                    const now = new Date();
-                    const weekday = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(now);
-                    const dd = String(now.getDate()).padStart(2, '0');
-                    const mm = String(now.getMonth() + 1).padStart(2, '0');
-                    const yyyy = now.getFullYear();
-                    this.formattedDate = `${weekday} — ${dd}/${mm}/${yyyy}`;
-                },
-                init() {
-                    this.updateDate();
-                    setInterval(() => this.updateDate(), 60000);
-                }
-            }"
-        >
-            <div class="pointer-events-none absolute -top-24 end-10 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-24 start-16 h-48 w-48 rounded-full bg-rose-500/10 blur-3xl"></div>
-
-            <div class="relative flex flex-col items-center justify-center text-center gap-0.5 sm:gap-1">
-                <h2 class="text-lg sm:text-3xl font-black tracking-tight leading-tight text-white">
-                    مؤشرات إدارة المعدات
-                </h2>
-
-                <div class="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-white/10 px-3 py-0.5 sm:px-4 sm:py-0.5 text-xs sm:text-sm font-black leading-tight text-emerald-300 ring-1 ring-inset ring-white/20 tabular-nums">
-                    <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-                    </svg>
-                    <span x-text="formattedDate">{{ now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y') }}</span>
-                </div>
-            </div>
-        </section>
-
         {{-- Executive Ruled Summary Boxes (Compact Top 3 Grouped Cards + Responsive 2-Col Mobile / 5-Col Desktop Grid) --}}
         <style>
             .executive-top-groups { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; width: 100%; }
