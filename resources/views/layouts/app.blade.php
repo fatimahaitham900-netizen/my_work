@@ -419,54 +419,64 @@
         :class="sidebarCollapsed ? 'lg:ps-0' : 'lg:ps-64'"
         class="flex min-h-screen min-w-0 flex-col transition-all duration-200 ease-out"
     >
-        {{-- Sticky Top Header (Matching Sidebar Dark Slate-950) --}}
-        <header class="sticky top-0 z-30 grid h-16 sm:h-20 grid-cols-3 items-center gap-2 sm:gap-3 border-b border-slate-800/80 bg-slate-950 px-3 sm:px-6 lg:px-8 text-white shadow-sm">
-            {{-- Start (Right in RTL): Sidebar collapse/expand toggle + Page Title on sub-pages --}}
-            <div class="flex items-center gap-2 sm:gap-3 min-w-0 justify-self-start">
-                <button
-                    type="button"
-                    @click="sidebarOpen = true"
-                    class="lg:hidden inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 hover:bg-slate-800 cursor-pointer"
-                    aria-label="فتح القائمة"
-                >
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                    </svg>
-                </button>
-
-                <button
-                    type="button"
-                    @click="toggleSidebarDesktop()"
-                    class="hidden lg:inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/90 px-3 text-xs font-extrabold text-slate-100 hover:border-emerald-500/60 hover:bg-slate-800 transition cursor-pointer"
-                    :title="sidebarCollapsed ? 'إظهار القائمة الجانبية' : 'طي القائمة الجانبية'"
-                    aria-label="طي أو إظهار القائمة الجانبية"
-                >
-                    <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                    </svg>
-                    <span x-text="sidebarCollapsed ? 'القائمة' : 'طي القائمة'">طي القائمة</span>
-                </button>
-
-                @if (! request()->routeIs('dashboard'))
-                    <div class="hidden sm:block min-w-0">
-                        <h1 class="truncate text-base sm:text-lg font-extrabold text-white">@yield('page_title')</h1>
-                        <p class="hidden md:block truncate text-xs text-slate-400">@yield('page_subtitle')</p>
-                    </div>
-                @endif
+        {{-- Sticky Top Ticker + Header (Matching Sidebar Dark Slate-950) --}}
+        <div class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950 text-white shadow-sm">
+            {{-- Animated Executive Ticker Strip Above "المكتب التنفيذي" --}}
+            <div class="executive-ticker-viewport flex h-8 items-center border-b border-emerald-500/25 bg-gradient-to-l from-slate-950 via-emerald-950/75 to-slate-950 px-3">
+                <div class="executive-ticker-track">
+                    <span class="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"></span>
+                    <span class="text-xs sm:text-sm font-black tracking-wide text-emerald-300">متابعة مؤشرات إدارة المعدات</span>
+                </div>
             </div>
 
-            {{-- Center: المكتب التنفيذي --}}
-            <div class="justify-self-center text-center min-w-0">
-                <h1 class="truncate text-lg sm:text-3xl font-black tracking-tight text-white">المكتب التنفيذي</h1>
-            </div>
+            <header class="grid h-16 sm:h-20 grid-cols-3 items-center gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8">
+                {{-- Start (Right in RTL): Sidebar collapse/expand toggle + Page Title on sub-pages --}}
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 justify-self-start">
+                    <button
+                        type="button"
+                        @click="sidebarOpen = true"
+                        class="lg:hidden inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 hover:bg-slate-800 cursor-pointer"
+                        aria-label="فتح القائمة"
+                    >
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                    </button>
 
-            {{-- End (Far Left in RTL): هيثم نبيل --}}
-            <div class="justify-self-end shrink-0">
-                <span class="inline-flex items-center rounded-lg sm:rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 sm:px-4 sm:py-1.5 text-xs sm:text-2xl font-black text-white shadow-xs">
-                    هيثم نبيل
-                </span>
-            </div>
-        </header>
+                    <button
+                        type="button"
+                        @click="toggleSidebarDesktop()"
+                        class="hidden lg:inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/90 px-3 text-xs font-extrabold text-slate-100 hover:border-emerald-500/60 hover:bg-slate-800 transition cursor-pointer"
+                        :title="sidebarCollapsed ? 'إظهار القائمة الجانبية' : 'طي القائمة الجانبية'"
+                        aria-label="طي أو إظهار القائمة الجانبية"
+                    >
+                        <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                        <span x-text="sidebarCollapsed ? 'القائمة' : 'طي القائمة'">طي القائمة</span>
+                    </button>
+
+                    @if (! request()->routeIs('dashboard'))
+                        <div class="hidden sm:block min-w-0">
+                            <h1 class="truncate text-base sm:text-lg font-extrabold text-white">@yield('page_title')</h1>
+                            <p class="hidden md:block truncate text-xs text-slate-400">@yield('page_subtitle')</p>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Center: المكتب التنفيذي --}}
+                <div class="justify-self-center text-center min-w-0">
+                    <h1 class="truncate text-lg sm:text-3xl font-black tracking-tight text-white">المكتب التنفيذي</h1>
+                </div>
+
+                {{-- End (Far Left in RTL): هيثم نبيل --}}
+                <div class="justify-self-end shrink-0">
+                    <span class="inline-flex items-center rounded-lg sm:rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 sm:px-4 sm:py-1.5 text-xs sm:text-2xl font-black text-white shadow-xs">
+                        هيثم نبيل
+                    </span>
+                </div>
+            </header>
+        </div>
 
         {{-- Page Body --}}
         <main class="flex-1 min-w-0 p-3 sm:p-6 lg:p-8">

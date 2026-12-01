@@ -139,3 +139,41 @@
     border-bottom: 2px solid #0f172a;
     border-left: 2px solid #0f172a;
 }
+
+/* Smooth RTL executive marquee ticker above header */
+@keyframes executive-ticker-scroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+.executive-ticker-viewport {
+    position: relative;
+    direction: ltr;
+    overflow: hidden;
+    width: 100%;
+}
+
+.executive-ticker-track {
+    direction: rtl;
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    padding-left: 100%;
+    white-space: nowrap;
+    will-change: transform;
+    animation: executive-ticker-scroll 22s linear infinite;
+}
+
+.executive-ticker-viewport:hover .executive-ticker-track {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .executive-ticker-track {
+        animation: none;
+    }
+}
