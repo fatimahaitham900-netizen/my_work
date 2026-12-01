@@ -103,12 +103,19 @@
                 const iframe = document.createElement('iframe');
                 iframe.id = 'matrix-a4-print-frame';
                 iframe.style.position = 'fixed';
-                iframe.style.width = '0';
-                iframe.style.height = '0';
+                iframe.style.left = '-9999px';
+                iframe.style.top = '0';
+                iframe.style.width = '1122px';
+                iframe.style.height = '794px';
+                iframe.style.opacity = '0';
+                iframe.style.pointerEvents = 'none';
                 iframe.style.border = '0';
                 iframe.src = url;
                 iframe.onload = () => {
                     try {
+                        if (typeof iframe.contentWindow.fitToSingleA4Page === 'function') {
+                            iframe.contentWindow.fitToSingleA4Page();
+                        }
                         iframe.contentWindow.focus();
                         iframe.contentWindow.print();
                     } catch (e) {

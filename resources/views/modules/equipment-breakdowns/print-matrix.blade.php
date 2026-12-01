@@ -11,7 +11,7 @@
     <style>
         @page {
             size: A4 landscape;
-            margin: 5mm;
+            margin: 4mm;
         }
 
         * {
@@ -23,6 +23,7 @@
         html, body {
             margin: 0;
             padding: 0;
+            width: 100%;
             font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
             background: #ffffff;
             color: #0f172a;
@@ -39,7 +40,7 @@
             align-items: center;
             justify-content: space-between;
             margin-bottom: 10px;
-            padding: 8px 12px;
+            padding: 8px 14px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             background: #f8fafc;
@@ -50,8 +51,8 @@
             border-radius: 8px;
             background: #0f172a;
             color: #ffffff;
-            padding: 7px 16px;
-            font-size: 13px;
+            padding: 8px 18px;
+            font-size: 14px;
             font-weight: 800;
             cursor: pointer;
         }
@@ -60,7 +61,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: {{ $isDense ? '7px 12px' : '11px 16px' }};
+            padding: {{ $isDense ? '10px 18px' : '14px 20px' }};
             background: #0f172a;
             color: #ffffff;
             border: 2px solid #0f172a;
@@ -70,22 +71,23 @@
 
         .report-header h1 {
             margin: 0;
-            font-size: {{ $isDense ? '14px' : '17px' }};
+            font-size: {{ $isDense ? '18px' : '22px' }};
             font-weight: 900;
+            line-height: 1.25;
         }
 
         .report-header p {
-            margin: 2px 0 0;
-            font-size: {{ $isDense ? '10.5px' : '12px' }};
+            margin: 3px 0 0;
+            font-size: {{ $isDense ? '12px' : '14px' }};
             color: #cbd5e1;
             font-weight: 700;
         }
 
         .report-meta {
             text-align: left;
-            font-size: {{ $isDense ? '11px' : '12px' }};
+            font-size: {{ $isDense ? '13px' : '15px' }};
             font-weight: 800;
-            line-height: 1.45;
+            line-height: 1.5;
         }
 
         table {
@@ -93,24 +95,34 @@
             border-collapse: collapse;
             border: 2px solid #0f172a;
             text-align: center;
-            font-size: {{ $isDense ? '10.5px' : '12px' }};
+            font-size: {{ $isDense ? '13.5px' : '16px' }};
+        }
+
+        thead tr {
+            height: {{ $isDense ? '40px' : '48px' }};
         }
 
         thead th {
             background: #e0f2fe;
             color: #0f172a;
-            font-size: {{ $isDense ? '10.5px' : '12px' }};
+            font-size: {{ $isDense ? '13px' : '15px' }};
             font-weight: 900;
-            padding: {{ $isDense ? '4px 4px' : '7px 6px' }};
+            padding: {{ $isDense ? '6px 6px' : '10px 8px' }};
             border: 1.5px solid #0f172a;
             border-bottom: 2px solid #0f172a;
         }
 
         tbody td {
             border: 1.5px solid #334155;
-            padding: {{ $isDense ? '3px 4px' : '7px 6px' }};
+            padding: {{ $isDense ? '4px 6px' : '10px 8px' }};
             font-weight: 800;
-            line-height: 1.25;
+            line-height: 1.2;
+        }
+
+        tbody td.num-cell {
+            font-size: {{ $isDense ? '14.5px' : '18px' }};
+            font-weight: 900;
+            color: #1d4ed8;
         }
 
         tbody tr:nth-child(even) {
@@ -119,9 +131,10 @@
 
         .col-label {
             text-align: right;
-            padding-right: 8px;
+            padding-right: 12px;
             white-space: nowrap;
             font-weight: 900;
+            font-size: {{ $isDense ? '13.5px' : '16px' }};
         }
 
         .col-total-th {
@@ -138,24 +151,30 @@
             background: #fff1f2;
             color: #9f1239;
             font-weight: 900;
+            font-size: {{ $isDense ? '14.5px' : '18px' }};
         }
 
         .col-pct-td {
             background: #f0fdf4;
             color: #14532d;
             font-weight: 900;
+            font-size: {{ $isDense ? '13.5px' : '16px' }};
         }
 
         tfoot {
             display: table-row-group;
         }
 
+        tfoot tr {
+            height: {{ $isDense ? '42px' : '50px' }};
+        }
+
         tfoot td {
             background: #e0f2fe;
             color: #0f172a;
-            font-size: {{ $isDense ? '11px' : '13px' }};
+            font-size: {{ $isDense ? '14.5px' : '17.5px' }};
             font-weight: 900;
-            padding: {{ $isDense ? '5px 4px' : '8px 6px' }};
+            padding: {{ $isDense ? '7px 6px' : '10px 8px' }};
             border: 1.5px solid #0f172a;
             border-top: 2px solid #0f172a;
         }
@@ -182,7 +201,10 @@
             }
 
             .page-sheet {
+                width: 100%;
+                height: 197mm;
                 padding: 0;
+                margin: 0;
                 page-break-inside: avoid;
                 break-inside: avoid;
             }
@@ -197,11 +219,11 @@
 <body>
     <div id="a4-sheet" class="page-sheet">
         <div class="print-toolbar">
-            <span style="font-size: 13px; font-weight: 800; color: #334155;">معاينة طباعة A4 بصفحة واحدة فقط</span>
+            <span style="font-size: 13px; font-weight: 800; color: #334155;">معاينة طباعة A4 بصفحة واحدة كاملة</span>
             <button type="button" class="print-btn" onclick="fitToSingleA4Page(); window.print();">طباعة A4 الآن</button>
         </div>
 
-        <div class="report-header">
+        <div id="a4-header" class="report-header">
             <div>
                 <h1>المكتب التنفيذي — {{ $title }}</h1>
                 <p>متابعة مؤشرات إدارة المعدات • تقرير معتمد وجاهز للطباعة</p>
@@ -212,10 +234,10 @@
             </div>
         </div>
 
-        <table>
+        <table id="a4-table">
             <thead>
                 <tr>
-                    <th style="width: 32px;">م</th>
+                    <th style="width: 38px;">م</th>
                     <th class="col-label">{{ $dimension === 'equipment_name' ? 'نوع المعدة' : 'الموقف' }}</th>
                     @foreach ($matrix['workshops'] as $workshop)
                         <th>{{ $workshop }}</th>
@@ -227,11 +249,11 @@
             <tbody>
                 @foreach ($matrix['rows'] as $index => $row)
                     <tr>
-                        <td>{{ $index + 1 }}</td>
+                        <td style="font-weight: 900;">{{ $index + 1 }}</td>
                         <td class="col-label">{{ $row['label'] }}</td>
                         @foreach ($matrix['workshops'] as $workshop)
                             @php $cellCount = (int) ($row['counts'][$workshop] ?? 0); @endphp
-                            <td style="color: #1d4ed8;">{{ $cellCount > 0 ? $cellCount : '' }}</td>
+                            <td class="num-cell">{{ $cellCount > 0 ? $cellCount : '' }}</td>
                         @endforeach
                         <td class="col-total-td">{{ $row['total'] }}</td>
                         <td class="col-pct-td">{{ number_format((float) $row['percentage'], 1) }}%</td>
@@ -255,15 +277,24 @@
     <script>
         function fitToSingleA4Page() {
             const sheet = document.getElementById('a4-sheet');
-            if (!sheet) return;
+            const header = document.getElementById('a4-header');
+            const table = document.getElementById('a4-table');
+            if (!sheet || !header || !table || window.innerWidth < 400) return;
+
             sheet.style.zoom = '1';
-            // A4 landscape printable height at 96dpi (~200mm = ~756px minus margins)
-            const maxPrintHeight = 700;
-            const toolbar = sheet.querySelector('.print-toolbar');
-            const toolbarH = toolbar ? toolbar.offsetHeight + 12 : 0;
-            const contentH = sheet.scrollHeight - toolbarH;
-            if (contentH > maxPrintHeight) {
-                const ratio = Math.max(0.62, Math.floor((maxPrintHeight / contentH) * 100) / 100);
+            table.style.height = 'auto';
+
+            // A4 landscape (210mm x 297mm) with 4mm margins = 202mm (~763px) height.
+            // Target 742px (~196.3mm) to fill the entire A4 sheet safely on 1 page.
+            const targetSheetHeight = 742;
+            const headerH = header.offsetHeight;
+            const targetTableHeight = Math.max(360, targetSheetHeight - headerH);
+            const naturalTableHeight = table.offsetHeight;
+
+            if (naturalTableHeight < targetTableHeight) {
+                table.style.height = targetTableHeight + 'px';
+            } else if (naturalTableHeight > targetTableHeight) {
+                const ratio = Math.max(0.68, Math.floor((targetTableHeight / naturalTableHeight) * 100) / 100);
                 sheet.style.zoom = String(ratio);
             }
         }
