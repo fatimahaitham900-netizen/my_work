@@ -21,6 +21,7 @@ use App\Http\Controllers\RentalEquipmentController;
 use App\Http\Controllers\SparePartTransferController;
 use App\Http\Controllers\TransportViolationController;
 use App\Http\Controllers\UnassignedDriverController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -31,12 +32,23 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::post('/dashboard/refresh', [DashboardController::class, 'refresh'])->name('dashboard.refresh');
-    Route::patch('/dashboard/metrics/{key}', [DashboardController::class, 'updateMetric'])->name('dashboard.metrics.update');
+    Route::middleware('page.access:dashboard')->group(function (): void {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::post('/dashboard/refresh', [DashboardController::class, 'refresh'])->name('dashboard.refresh');
+        Route::patch('/dashboard/metrics/{key}', [DashboardController::class, 'updateMetric'])->name('dashboard.metrics.update');
+    });
+
+    // User Management (إدارة المستخدمين - لمدير النظام فقط)
+    Route::middleware('admin')->prefix('users')->name('users.')->group(function (): void {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::put('/{user}', [UserController::class, 'update'])->name('update');
+        Route::patch('/{user}/permissions', [UserController::class, 'updatePermissions'])->name('permissions.update');
+        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+    });
 
     // Module 1: نقل ملكيات المعدات
-    Route::prefix('ownership-transfers')->name('ownership-transfers.')->group(function (): void {
+    Route::middleware('page.access:ownership_transfers')->prefix('ownership-transfers')->name('ownership-transfers.')->group(function (): void {
         Route::get('/', [OwnershipTransferController::class, 'index'])->name('index');
         Route::get('/export', [OwnershipTransferController::class, 'export'])->name('export');
         Route::get('/import/template', [OwnershipTransferController::class, 'downloadTemplate'])->name('import.template');
@@ -49,7 +61,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 2: سائقين متوقفين على أعطال المعدات
-    Route::prefix('breakdown-stoppages')->name('breakdown-stoppages.')->group(function (): void {
+    Route::middleware('page.access:breakdown_driver_stoppages')->prefix('breakdown-stoppages')->name('breakdown-stoppages.')->group(function (): void {
         Route::get('/', [BreakdownDriverStoppageController::class, 'index'])->name('index');
         Route::get('/export', [BreakdownDriverStoppageController::class, 'export'])->name('export');
         Route::get('/import/template', [BreakdownDriverStoppageController::class, 'downloadTemplate'])->name('import.template');
@@ -65,7 +77,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::redirect('/breakdown-driver-stoppages', '/breakdown-stoppages', 301);
 
     // Module 3: سائقين بدون معدات
-    Route::prefix('unassigned-drivers')->name('unassigned-drivers.')->group(function (): void {
+    Route::middleware('page.access:unassigned_drivers')->prefix('unassigned-drivers')->name('unassigned-drivers.')->group(function (): void {
         Route::get('/', [UnassignedDriverController::class, 'index'])->name('index');
         Route::get('/export', [UnassignedDriverController::class, 'export'])->name('export');
         Route::get('/import/template', [UnassignedDriverController::class, 'downloadTemplate'])->name('import.template');
@@ -79,7 +91,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 4: أعطال المعدات
-    Route::prefix('equipment-breakdowns')->name('equipment-breakdowns.')->group(function (): void {
+    Route::middleware('page.access:equipment_breakdowns')->prefix('equipment-breakdowns')->name('equipment-breakdowns.')->group(function (): void {
         Route::get('/', [EquipmentBreakdownController::class, 'index'])->name('index');
         Route::get('/export', [EquipmentBreakdownController::class, 'export'])->name('export');
         Route::get('/matrix/export', [EquipmentBreakdownController::class, 'exportMatrix'])->name('matrix.export');
@@ -97,7 +109,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 5: الأوراق النظامية
-    Route::prefix('regulatory-documents')->name('regulatory-documents.')->group(function (): void {
+    Route::middleware('page.access:regulatory_documents')->prefix('regulatory-documents')->name('regulatory-documents.')->group(function (): void {
         Route::get('/', [RegulatoryDocumentController::class, 'index'])->name('index');
         Route::get('/export', [RegulatoryDocumentController::class, 'export'])->name('export');
         Route::get('/summary/export', [RegulatoryDocumentController::class, 'exportSummary'])->name('summary.export');
@@ -112,7 +124,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 6: مخالفات وزارة النقل
-    Route::prefix('transport-violations')->name('transport-violations.')->group(function (): void {
+    Route::middleware('page.access:transport_violations')->prefix('transport-violations')->name('transport-violations.')->group(function (): void {
         Route::get('/', [TransportViolationController::class, 'index'])->name('index');
         Route::get('/export', [TransportViolationController::class, 'export'])->name('export');
         Route::get('/import/template', [TransportViolationController::class, 'downloadTemplate'])->name('import.template');
@@ -125,7 +137,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 7: نقل قطع غيار بدون تعميد الإدارة
-    Route::prefix('spare-part-transfers')->name('spare-part-transfers.')->group(function (): void {
+    Route::middleware('page.access:spare_part_transfers')->prefix('spare-part-transfers')->name('spare-part-transfers.')->group(function (): void {
         Route::get('/', [SparePartTransferController::class, 'index'])->name('index');
         Route::get('/export', [SparePartTransferController::class, 'export'])->name('export');
         Route::get('/import/template', [SparePartTransferController::class, 'downloadTemplate'])->name('import.template');
@@ -138,7 +150,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 8: أعطال السيارات
-    Route::prefix('car-breakdowns')->name('car-breakdowns.')->group(function (): void {
+    Route::middleware('page.access:car_breakdowns')->prefix('car-breakdowns')->name('car-breakdowns.')->group(function (): void {
         Route::get('/', [CarBreakdownController::class, 'index'])->name('index');
         Route::get('/export', [CarBreakdownController::class, 'export'])->name('export');
         Route::get('/import/template', [CarBreakdownController::class, 'downloadTemplate'])->name('import.template');
@@ -151,7 +163,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 9: معدات بدون عمل فعلي بالمشاريع
-    Route::prefix('idle-project-equipment')->name('idle-project-equipment.')->group(function (): void {
+    Route::middleware('page.access:idle_project_equipment')->prefix('idle-project-equipment')->name('idle-project-equipment.')->group(function (): void {
         Route::get('/', [IdleProjectEquipmentController::class, 'index'])->name('index');
         Route::get('/export', [IdleProjectEquipmentController::class, 'export'])->name('export');
         Route::get('/import/template', [IdleProjectEquipmentController::class, 'downloadTemplate'])->name('import.template');
@@ -164,7 +176,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 10: الدعم المالي (مع صفحات الشهور)
-    Route::prefix('financial-support')->name('financial-support.')->group(function (): void {
+    Route::middleware('page.access:financial_support')->prefix('financial-support')->name('financial-support.')->group(function (): void {
         Route::get('/', [FinancialSupportController::class, 'index'])->name('index');
         Route::get('/export', [FinancialSupportController::class, 'export'])->name('export');
         Route::get('/import/template', [FinancialSupportController::class, 'downloadTemplate'])->name('import.template');
@@ -179,7 +191,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 11: انحراف الصيانات
-    Route::prefix('maintenance-deviations')->name('maintenance-deviations.')->group(function (): void {
+    Route::middleware('page.access:maintenance_deviations')->prefix('maintenance-deviations')->name('maintenance-deviations.')->group(function (): void {
         Route::get('/', [MaintenanceDeviationController::class, 'index'])->name('index');
         Route::get('/export', [MaintenanceDeviationController::class, 'export'])->name('export');
         Route::get('/import/template', [MaintenanceDeviationController::class, 'downloadTemplate'])->name('import.template');
@@ -192,7 +204,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 12: معدات الإيجار
-    Route::prefix('rental-equipment')->name('rental-equipment.')->group(function (): void {
+    Route::middleware('page.access:rental_equipment')->prefix('rental-equipment')->name('rental-equipment.')->group(function (): void {
         Route::get('/', [RentalEquipmentController::class, 'index'])->name('index');
         Route::get('/export', [RentalEquipmentController::class, 'export'])->name('export');
         Route::get('/import/template', [RentalEquipmentController::class, 'downloadTemplate'])->name('import.template');
@@ -205,7 +217,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 13: معدات تعديل استمارة
-    Route::prefix('registration-amendments')->name('registration-amendments.')->group(function (): void {
+    Route::middleware('page.access:registration_amendments')->prefix('registration-amendments')->name('registration-amendments.')->group(function (): void {
         Route::get('/', [RegistrationAmendmentController::class, 'index'])->name('index');
         Route::get('/export', [RegistrationAmendmentController::class, 'export'])->name('export');
         Route::get('/import/template', [RegistrationAmendmentController::class, 'downloadTemplate'])->name('import.template');
@@ -218,7 +230,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 14: الأوراق النظامية للسيارات
-    Route::prefix('car-regulatory-documents')->name('car-regulatory-documents.')->group(function (): void {
+    Route::middleware('page.access:car_regulatory_documents')->prefix('car-regulatory-documents')->name('car-regulatory-documents.')->group(function (): void {
         Route::get('/', [CarRegulatoryDocumentController::class, 'index'])->name('index');
         Route::get('/export', [CarRegulatoryDocumentController::class, 'export'])->name('export');
         Route::get('/import/template', [CarRegulatoryDocumentController::class, 'downloadTemplate'])->name('import.template');
@@ -231,7 +243,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 15: توزيعة المعدات
-    Route::prefix('equipment-distributions')->name('equipment-distributions.')->group(function (): void {
+    Route::middleware('page.access:equipment_distributions')->prefix('equipment-distributions')->name('equipment-distributions.')->group(function (): void {
         Route::get('/', [EquipmentDistributionController::class, 'index'])->name('index');
         Route::get('/export', [EquipmentDistributionController::class, 'export'])->name('export');
         Route::get('/import/template', [EquipmentDistributionController::class, 'downloadTemplate'])->name('import.template');
@@ -244,7 +256,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 16: السائقين
-    Route::prefix('drivers')->name('drivers.')->group(function (): void {
+    Route::middleware('page.access:drivers')->prefix('drivers')->name('drivers.')->group(function (): void {
         Route::get('/', [DriverController::class, 'index'])->name('index');
         Route::get('/export', [DriverController::class, 'export'])->name('export');
         Route::get('/import/template', [DriverController::class, 'downloadTemplate'])->name('import.template');
@@ -257,7 +269,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     // Module 17: الحوادث ومطالبة التأمين
-    Route::prefix('accident-claims')->name('accident-claims.')->group(function (): void {
+    Route::middleware('page.access:accident_claims')->prefix('accident-claims')->name('accident-claims.')->group(function (): void {
         Route::get('/', [AccidentClaimController::class, 'index'])->name('index');
         Route::get('/export', [AccidentClaimController::class, 'export'])->name('export');
         Route::get('/import/template', [AccidentClaimController::class, 'downloadTemplate'])->name('import.template');

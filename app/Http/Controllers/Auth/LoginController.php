@@ -23,7 +23,9 @@ class LoginController extends Controller
     {
         $authenticateUser->execute($request);
 
-        return redirect()->intended(route('dashboard'));
+        $landingRoute = $request->user()?->defaultLandingRouteName() ?? 'dashboard';
+
+        return redirect()->intended(route($landingRoute));
     }
 
     public function destroy(Request $request, LogoutUserAction $logoutUser): RedirectResponse

@@ -30,128 +30,18 @@
         ];
 
         $isDashboardActive = request()->routeIs('dashboard');
+        $isUsersActive = request()->routeIs('users.*');
+        $canViewDashboard = $user === null || $user->canAccessPage('dashboard');
+        $landingRouteName = $user?->defaultLandingRouteName() ?? 'dashboard';
 
-        $reportItems = [
-            [
-                'key' => 'ownership_transfers',
-                'label' => 'نقل ملكيات المعدات',
-                'route' => 'ownership-transfers.index',
-                'active' => request()->routeIs('ownership-transfers.*'),
-                'icon' => 'transfer',
-            ],
-            [
-                'key' => 'breakdown_driver_stoppages',
-                'label' => 'سائقين متوقفين على أعطال',
-                'route' => 'breakdown-stoppages.index',
-                'active' => request()->routeIs('breakdown-stoppages.*'),
-                'icon' => 'stoppage',
-            ],
-            [
-                'key' => 'unassigned_drivers',
-                'label' => 'سائقين بدون معدات',
-                'route' => 'unassigned-drivers.index',
-                'active' => request()->routeIs('unassigned-drivers.*'),
-                'icon' => 'unassigned',
-            ],
-            [
-                'key' => 'equipment_breakdowns',
-                'label' => 'معدات متعطلة بالورش',
-                'route' => 'equipment-breakdowns.index',
-                'active' => request()->routeIs('equipment-breakdowns.*'),
-                'icon' => 'breakdown',
-            ],
-            [
-                'key' => 'regulatory_documents',
-                'label' => 'الأوراق النظامية',
-                'route' => 'regulatory-documents.index',
-                'active' => request()->routeIs('regulatory-documents.*'),
-                'icon' => 'document',
-            ],
-            [
-                'key' => 'car_regulatory_documents',
-                'label' => 'الأوراق النظامية للسيارات',
-                'route' => 'car-regulatory-documents.index',
-                'active' => request()->routeIs('car-regulatory-documents.*'),
-                'icon' => 'document',
-            ],
-            [
-                'key' => 'transport_violations',
-                'label' => 'مخالفات وزارة النقل',
-                'route' => 'transport-violations.index',
-                'active' => request()->routeIs('transport-violations.*'),
-                'icon' => 'violation',
-            ],
-            [
-                'key' => 'spare_part_transfers',
-                'label' => 'نقل قطع غيار بدون تعميد الإدارة',
-                'route' => 'spare-part-transfers.index',
-                'active' => request()->routeIs('spare-part-transfers.*'),
-                'icon' => 'spare-parts',
-            ],
-            [
-                'key' => 'car_breakdowns',
-                'label' => 'السيارات المتعطلة بالورش',
-                'route' => 'car-breakdowns.index',
-                'active' => request()->routeIs('car-breakdowns.*'),
-                'icon' => 'car-breakdown',
-            ],
-            [
-                'key' => 'idle_project_equipment',
-                'label' => 'معدات بدون عمل فعلي بالمشاريع',
-                'route' => 'idle-project-equipment.index',
-                'active' => request()->routeIs('idle-project-equipment.*'),
-                'icon' => 'idle-equipment',
-            ],
-            [
-                'key' => 'financial_support',
-                'label' => 'الدعم المالي',
-                'route' => 'financial-support.index',
-                'active' => request()->routeIs('financial-support.*'),
-                'icon' => 'financial-support',
-            ],
-            [
-                'key' => 'maintenance_deviations',
-                'label' => 'انحراف الصيانات',
-                'route' => 'maintenance-deviations.index',
-                'active' => request()->routeIs('maintenance-deviations.*'),
-                'icon' => 'maintenance-deviation',
-            ],
-            [
-                'key' => 'rental_equipment',
-                'label' => 'معدات الإيجار',
-                'route' => 'rental-equipment.index',
-                'active' => request()->routeIs('rental-equipment.*'),
-                'icon' => 'rental-equipment',
-            ],
-            [
-                'key' => 'registration_amendments',
-                'label' => 'معدات تعديل استمارة',
-                'route' => 'registration-amendments.index',
-                'active' => request()->routeIs('registration-amendments.*'),
-                'icon' => 'registration-amendment',
-            ],
-            [
-                'key' => 'equipment_distributions',
-                'label' => 'توزيعة المعدات',
-                'route' => 'equipment-distributions.index',
-                'active' => request()->routeIs('equipment-distributions.*'),
-                'icon' => 'equipment-distribution',
-            ],
-            [
-                'key' => 'drivers',
-                'label' => 'السائقين والورش',
-                'route' => 'drivers.index',
-                'active' => request()->routeIs('drivers.*'),
-                'icon' => 'drivers',
-            ],
-            [
-                'key' => 'accident_claims',
-                'label' => 'الحوادث ومطالبة التأمين',
-                'route' => 'accident-claims.index',
-                'active' => request()->routeIs('accident-claims.*'),
-                'icon' => 'accident-claims',
-            ],
-        ];
+        $reportItems = collect(\App\Support\SystemPages::reportPages())
+            ->filter(static fn (array $item): bool => $user === null || $user->canAccessPage($item['key']))
+            ->map(static fn (array $item): array => [
+                ...$item,
+                'active' => request()->routeIs($item['pattern']),
+            ])
+            ->values()
+            ->all();
 
         $isAnyReportActive = collect($reportItems)->contains('active', true);
     @endphp
@@ -179,7 +69,7 @@
     >
         {{-- Brand Header --}}
         <div class="flex h-20 items-center justify-between gap-2 px-4 border-b border-slate-800/80">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
+            <a href="{{ route($landingRouteName) }}" class="flex items-center gap-3 min-w-0">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-950/50">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
@@ -220,21 +110,24 @@
             <p class="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500">القائمة الرئيسية</p>
 
             {{-- Primary Dashboard Link --}}
-            <a
-                href="{{ route('dashboard') }}"
-                class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isDashboardActive ? 'bg-slate-800/90 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-300 hover:bg-slate-900 hover:text-white' }}"
-            >
-                <span class="flex items-center gap-3 min-w-0">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isDashboardActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
-                        </svg>
+            @if ($canViewDashboard)
+                <a
+                    href="{{ route('dashboard') }}"
+                    class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isDashboardActive ? 'bg-slate-800/90 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-300 hover:bg-slate-900 hover:text-white' }}"
+                >
+                    <span class="flex items-center gap-3 min-w-0">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isDashboardActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                            </svg>
+                        </span>
+                        <span class="truncate">لوحة المؤشرات الرئيسية</span>
                     </span>
-                    <span class="truncate">لوحة المؤشرات الرئيسية</span>
-                </span>
-            </a>
+                </a>
+            @endif
 
-            {{-- Collapsible "التقارير" Parent Menu Containing All Report Pages --}}
+            {{-- Collapsible "التقارير" Parent Menu Containing Permitted Report Pages --}}
+            @if (count($reportItems) > 0)
             <div x-data="{ reportsOpen: @js($isAnyReportActive) }" class="space-y-1.5">
                 <button
                     type="button"
@@ -383,6 +276,27 @@
                     @endforeach
                 </div>
             </div>
+            @endif
+
+            {{-- Admin Only: User Management & Page Permissions Checklist --}}
+            @if ($user?->isAdmin())
+                <div class="pt-3 mt-2 border-t border-slate-800/80 space-y-1.5">
+                    <p class="px-3 pb-0.5 text-[11px] font-semibold tracking-wide text-slate-500">إدارة النظام</p>
+                    <a
+                        href="{{ route('users.index') }}"
+                        class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isUsersActive ? 'bg-slate-800/90 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-300 hover:bg-slate-900 hover:text-white' }}"
+                    >
+                        <span class="flex items-center gap-3 min-w-0">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isUsersActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+                                </svg>
+                            </span>
+                            <span class="truncate">إدارة المستخدمين</span>
+                        </span>
+                    </a>
+                </div>
+            @endif
         </nav>
 
         {{-- Sidebar Footer: User Profile & Logout --}}
