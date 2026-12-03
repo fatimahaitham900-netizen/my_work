@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Users;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\SystemPages;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,14 +25,22 @@ class UpdateUserRequest extends FormRequest
         $target = $this->route('user');
 
         return [
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email', 'max:150', Rule::unique('users', 'email')->ignore($target?->id)],
+            'name' => ['required', 'string', 'max:120', Rule::unique('users', 'name')->ignore($target?->id)->whereNull('deleted_at')],
             'password' => ['nullable', 'string', 'min:6', 'max:120'],
             'job_title' => ['nullable', 'string', 'max:120'],
-            'role' => ['sometimes', Rule::in(UserRole::values())],
             'is_active' => ['sometimes', 'boolean'],
             'allowed_pages' => ['nullable', 'array'],
             'allowed_pages.*' => ['string', Rule::in(SystemPages::keys())],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.unique' => 'اسم المستخدم مسجل مسبقاً، يرجى اختيار اسم آخر.',
         ];
     }
 }

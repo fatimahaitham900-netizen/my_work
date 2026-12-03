@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\SystemPages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -23,16 +24,9 @@ class UserController extends Controller
             ->orderBy('id')
             ->get();
 
-        $editableRoles = [
-            UserRole::ExecutiveViewer,
-            UserRole::FleetSupervisor,
-            UserRole::OperationsManager,
-        ];
-
         return view('users.index', [
             'users' => $users,
             'systemPages' => SystemPages::all(),
-            'editableRoles' => $editableRoles,
         ]);
     }
 
@@ -40,15 +34,23 @@ class UserController extends Controller
     {
         $validated = $request->validated();
         $allowedPages = array_values(array_unique($validated['allowed_pages'] ?? []));
+        $name = trim((string) $validated['name']);
+
+        $slug = Str::slug($name);
+        $generatedEmail = sprintf(
+            '%s-%s@users.fleet.local',
+            $slug !== '' ? $slug : 'user',
+            Str::lower(Str::random(6)),
+        );
 
         $user = new User([
-            'name' => trim((string) $validated['name']),
-            'email' => strtolower(trim((string) $validated['email'])),
+            'name' => $name,
+            'email' => $generatedEmail,
             'password' => (string) $validated['password'],
             'job_title' => isset($validated['job_title']) && trim((string) $validated['job_title']) !== ''
                 ? trim((string) $validated['job_title'])
                 : null,
-            'role' => $validated['role'],
+            'role' => UserRole::ExecutiveViewer,
             'is_active' => $request->boolean('is_active', true),
             'allowed_pages' => $allowedPages,
         ]);
@@ -67,7 +69,6 @@ class UserController extends Controller
 
         $payload = [
             'name' => trim((string) $validated['name']),
-            'email' => strtolower(trim((string) $validated['email'])),
             'job_title' => isset($validated['job_title']) && trim((string) $validated['job_title']) !== ''
                 ? trim((string) $validated['job_title'])
                 : null,
@@ -82,10 +83,7 @@ class UserController extends Controller
             $payload['is_active'] = true;
             $payload['allowed_pages'] = null;
         } else {
-            $requestedRole = isset($validated['role']) ? UserRole::tryFrom((string) $validated['role']) : null;
-            $payload['role'] = ($requestedRole !== null && $requestedRole !== UserRole::Admin)
-                ? $requestedRole
-                : ($user->role === UserRole::Admin ? UserRole::ExecutiveViewer : $user->role);
+            $payload['role'] = $user->role === UserRole::Admin ? UserRole::ExecutiveViewer : $user->role;
             $payload['is_active'] = $request->boolean('is_active', false);
             $payload['allowed_pages'] = array_values(array_unique($validated['allowed_pages'] ?? []));
         }

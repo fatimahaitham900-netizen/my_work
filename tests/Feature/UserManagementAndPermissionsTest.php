@@ -46,18 +46,16 @@ it('creates a user with checklist permissions, filters sidebar links, and enforc
     $this->actingAs($haithemAdmin)
         ->post(route('users.store'), [
             'name' => 'أحمد المتابع',
-            'email' => 'ahmad@fleet.local',
             'password' => 'secret123',
-            'role' => UserRole::FleetSupervisor->value,
             'job_title' => 'مشرف ورشة',
             'is_active' => '1',
             'allowed_pages' => ['equipment_breakdowns', 'financial_support'],
         ])
         ->assertRedirect(route('users.index'));
 
-    $ahmad = User::query()->where('email', 'ahmad@fleet.local')->firstOrFail();
+    $ahmad = User::query()->where('name', 'أحمد المتابع')->firstOrFail();
 
-    expect($ahmad->role)->toBe(UserRole::FleetSupervisor)
+    expect($ahmad->role)->toBe(UserRole::ExecutiveViewer)
         ->and($ahmad->allowed_pages)->toBe(['equipment_breakdowns', 'financial_support']);
 
     // Visiting '/' redirects to first permitted page since 'dashboard' is unchecked
@@ -104,6 +102,13 @@ it('creates a user with checklist permissions, filters sidebar links, and enforc
     $this->actingAs($ahmad)
         ->get(route('equipment-breakdowns.index'))
         ->assertForbidden();
+
+    // User can sign in directly by name without ever needing an email field
+    auth()->logout();
+    $this->post(route('login.store'), [
+        'email' => 'أحمد المتابع',
+        'password' => 'secret123',
+    ])->assertRedirect(route('dashboard'));
 });
 
 it('keeps haithem admin protected from demotion, deactivation, or deletion', function (): void {

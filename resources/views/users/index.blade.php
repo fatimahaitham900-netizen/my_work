@@ -22,9 +22,7 @@
                 id: null,
                 actionUrl: '',
                 name: '',
-                email: '',
                 job_title: '',
-                role: 'executive_viewer',
                 is_active: true,
                 is_locked_admin: false,
                 allowed_pages: []
@@ -93,9 +91,7 @@
                         'id' => $managedUser->id,
                         'actionUrl' => route('users.update', $managedUser),
                         'name' => $managedUser->name,
-                        'email' => $managedUser->email,
                         'job_title' => $managedUser->job_title ?? '',
-                        'role' => $managedUser->role->value,
                         'is_active' => (bool) $managedUser->is_active,
                         'is_locked_admin' => $isLockedAdmin,
                         'allowed_pages' => $userAllowedKeys,
@@ -125,9 +121,11 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="text-base font-black text-slate-950">{{ $managedUser->name }}</h3>
-                                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold {{ $managedUser->role->badgeClasses() }}">
-                                        {{ $managedUser->role->label() }}
-                                    </span>
+                                    @if ($isLockedAdmin)
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+                                            الأدمن
+                                        </span>
+                                    @endif
                                     @if ($managedUser->is_active)
                                         <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 ring-1 ring-inset ring-emerald-600/25">
                                             نشط
@@ -138,12 +136,9 @@
                                         </span>
                                     @endif
                                 </div>
-                                <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
-                                    <span dir="ltr" class="font-mono text-slate-700">{{ $managedUser->email }}</span>
-                                    @if ($managedUser->job_title)
-                                        <span>• {{ $managedUser->job_title }}</span>
-                                    @endif
-                                </div>
+                                @if ($managedUser->job_title)
+                                    <p class="mt-1 text-xs font-semibold text-slate-500">{{ $managedUser->job_title }}</p>
+                                @endif
                             </div>
                         </div>
 
@@ -297,35 +292,23 @@
                     <button type="button" @click="createModalOpen = false" class="rounded-lg p-1 text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer">✕</button>
                 </div>
 
-                <form method="POST" action="{{ route('users.store') }}" class="p-6 space-y-5">
+                <form method="POST" action="{{ route('users.store') }}" autocomplete="off" class="p-6 space-y-5">
                     @csrf
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1.5">الاسم الكامل *</label>
-                            <input type="text" name="name" required placeholder="مثال: أحمد محمد" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1.5">البريد الإلكتروني (لتسجيل الدخول) *</label>
-                            <input type="email" name="email" required dir="ltr" placeholder="user@fleet.local" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
+                            <label class="block text-xs font-black text-slate-700 mb-1.5">الاسم (يُستخدم لتسجيل الدخول) *</label>
+                            <input type="text" name="name" required autocomplete="off" placeholder="مثال: علي" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1.5">كلمة المرور *</label>
-                            <input type="password" name="password" required minlength="6" dir="ltr" placeholder="••••••••" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1.5">نوع الصلاحية داخل الصفحات *</label>
-                            <select name="role" class="block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
-                                @foreach ($editableRoles as $roleOption)
-                                    <option value="{{ $roleOption->value }}">{{ $roleOption->label() }}</option>
-                                @endforeach
-                            </select>
+                            <input type="password" name="password" required minlength="6" autocomplete="new-password" dir="ltr" placeholder="••••••••" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1.5">المسمى الوظيفي</label>
-                            <input type="text" name="job_title" placeholder="مثال: مشرف متابعة الأعطال" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
+                            <input type="text" name="job_title" autocomplete="off" placeholder="مثال: مشرف متابعة الأعطال" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
                         </div>
-                        <div class="flex items-end pb-2">
+                        <div class="flex items-end pb-0.5">
                             <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-black text-slate-800 cursor-pointer w-full">
                                 <input type="hidden" name="is_active" value="0">
                                 <input type="checkbox" name="is_active" value="1" checked class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
@@ -375,41 +358,26 @@
                     <button type="button" @click="editModalOpen = false" class="rounded-lg p-1 text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer">✕</button>
                 </div>
 
-                <form method="POST" :action="editUser.actionUrl" class="p-6 space-y-5">
+                <form method="POST" :action="editUser.actionUrl" autocomplete="off" class="p-6 space-y-5">
                     @csrf
                     @method('PUT')
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1.5">الاسم الكامل *</label>
-                            <input type="text" name="name" x-model="editUser.name" required class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1.5">البريد الإلكتروني *</label>
-                            <input type="email" name="email" x-model="editUser.email" required dir="ltr" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
+                            <label class="block text-xs font-black text-slate-700 mb-1.5">الاسم (لتسجيل الدخول) *</label>
+                            <input type="text" name="name" x-model="editUser.name" required autocomplete="off" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1.5">كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)</label>
-                            <input type="password" name="password" minlength="6" dir="ltr" placeholder="••••••••" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
+                            <input type="password" name="password" minlength="6" autocomplete="new-password" dir="ltr" placeholder="••••••••" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1.5">المسمى الوظيفي</label>
-                            <input type="text" name="job_title" x-model="editUser.job_title" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
+                            <input type="text" name="job_title" x-model="editUser.job_title" autocomplete="off" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
                         </div>
 
                         <template x-if="!editUser.is_locked_admin">
-                            <div>
-                                <label class="block text-xs font-black text-slate-700 mb-1.5">الدور الوظيفي داخل الصفحات</label>
-                                <select name="role" x-model="editUser.role" class="block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold focus:border-slate-900 focus:outline-none">
-                                    @foreach ($editableRoles as $roleOption)
-                                        <option value="{{ $roleOption->value }}">{{ $roleOption->label() }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </template>
-
-                        <template x-if="!editUser.is_locked_admin">
-                            <div class="flex items-end pb-2">
+                            <div class="flex items-end pb-0.5">
                                 <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-black text-slate-800 cursor-pointer w-full">
                                     <input type="hidden" name="is_active" value="0">
                                     <input type="checkbox" name="is_active" value="1" x-model="editUser.is_active" class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
@@ -451,4 +419,3 @@
         </div>
     </div>
 @endsection
-
