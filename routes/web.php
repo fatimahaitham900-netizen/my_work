@@ -13,6 +13,7 @@ use App\Http\Controllers\EquipmentBreakdownController;
 use App\Http\Controllers\EquipmentDistributionController;
 use App\Http\Controllers\EquipmentRepairController;
 use App\Http\Controllers\FinancialSupportController;
+use App\Http\Controllers\HeavyOverhaulController;
 use App\Http\Controllers\IdleProjectEquipmentController;
 use App\Http\Controllers\MaintenanceDeviationController;
 use App\Http\Controllers\OwnershipTransferController;
@@ -299,5 +300,12 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/{equipmentRepair}', [EquipmentRepairController::class, 'show'])->name('show');
         Route::put('/{equipmentRepair}', [EquipmentRepairController::class, 'update'])->name('update');
         Route::delete('/{equipmentRepair}', [EquipmentRepairController::class, 'destroy'])->name('destroy');
+    });
+
+    // Module 19: عمرات المكائن والجيرات (الأعطال الثقيلة)
+    Route::middleware('page.access:heavy_overhauls')->prefix('heavy-overhauls')->name('heavy-overhauls.')->group(function (): void {
+        Route::get('/', [HeavyOverhaulController::class, 'index'])->name('index');
+        Route::get('/export', [HeavyOverhaulController::class, 'export'])->name('export');
+        Route::get('/print', [HeavyOverhaulController::class, 'print'])->name('print');
     });
 });
