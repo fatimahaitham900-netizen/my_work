@@ -67,6 +67,11 @@
                             @if ($item->reported_at)
                                 <p class="text-[10px] font-bold text-slate-500">{{ $item->reported_at->format('H:i') }}</p>
                             @endif
+                            @if ($item->report_month)
+                                <span class="mt-0.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                    {{ \App\Models\EquipmentRepair::monthLabel($item->report_month) }}
+                                </span>
+                            @endif
                         </td>
                         <td class="whitespace-nowrap border-e border-slate-200 bg-emerald-50/35 px-4 py-3 text-center tabular-nums">
                             <span class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-black {{ $costClass }}">
@@ -124,3 +129,4 @@
 
     <x-module.pagination :paginator="$records" />
 @endif
+

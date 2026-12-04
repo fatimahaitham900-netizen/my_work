@@ -124,7 +124,7 @@
         </div>
         <div style="text-align: left; font-size: 11px; font-weight: 800;">
             <div>التاريخ: {{ now()->format('Y-m-d') }}</div>
-            <div>الفترة: أكتوبر 2026</div>
+            <div>الفترة: {{ ! empty($filters['report_month']) ? \App\Models\EquipmentRepair::monthLabel((string) $filters['report_month']) : 'أكتوبر + نوفمبر 2026' }}</div>
         </div>
     </div>
 
@@ -218,3 +218,4 @@
     </div>
 </body>
 </html>
+

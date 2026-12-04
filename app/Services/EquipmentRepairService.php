@@ -38,7 +38,7 @@ class EquipmentRepairService
             });
         }
 
-        foreach (['branch', 'site_location', 'fault_category', 'equipment_code'] as $column) {
+        foreach (['branch', 'site_location', 'fault_category', 'equipment_code', 'report_month'] as $column) {
             $value = trim((string) ($filters[$column] ?? ''));
             if ($value !== '') {
                 $query->where($column, $value);
@@ -56,6 +56,7 @@ class EquipmentRepairService
         }
 
         return $query
+            ->orderByDesc('report_month')
             ->orderByRaw('CASE WHEN row_no IS NULL THEN 1 ELSE 0 END ASC')
             ->orderBy('row_no', 'asc')
             ->orderByDesc('reported_at')
@@ -117,7 +118,7 @@ class EquipmentRepairService
     }
 
     /**
-     * @return array{branches: list<string>, site_locations: list<string>, fault_categories: list<string>, equipment_codes: list<string>}
+     * @return array{branches: list<string>, site_locations: list<string>, fault_categories: list<string>, equipment_codes: list<string>, report_months: list<string>}
      */
     public function filterOptions(): array
     {
@@ -129,11 +130,20 @@ class EquipmentRepairService
             ->pluck($column)
             ->all();
 
+        $months = EquipmentRepair::query()
+            ->whereNotNull('report_month')
+            ->where('report_month', '!=', '')
+            ->distinct()
+            ->orderByDesc('report_month')
+            ->pluck('report_month')
+            ->all();
+
         return [
             'branches' => $distinct('branch'),
             'site_locations' => $distinct('site_location'),
             'fault_categories' => $distinct('fault_category'),
             'equipment_codes' => $distinct('equipment_code'),
+            'report_months' => $months,
         ];
     }
 
@@ -535,6 +545,7 @@ class EquipmentRepairService
 
         $headers = [
             'م',
+            'الشهر',
             'الفرع',
             'الموقع',
             'الكود',
@@ -550,6 +561,7 @@ class EquipmentRepairService
         foreach ($this->filteredQuery($filters)->cursor() as $record) {
             $rows[] = [
                 $record->row_no ?? $index,
+                EquipmentRepair::monthLabel($record->report_month),
                 $record->branch ?? '',
                 $record->site_location ?? '',
                 $record->equipment_code ?? '',
@@ -664,4 +676,3 @@ class EquipmentRepairService
         );
     }
 }
-

@@ -2,7 +2,7 @@
 
 @section('title', 'إصلاح المعدات والسيارات')
 @section('page_title', 'إصلاح المعدات والسيارات')
-@section('page_subtitle', 'سجل إصلاحات شهر أكتوبر والمعدات الأكثر عطلاً والأعطال المتكررة والتقارير الفنية الهندسية')
+@section('page_subtitle', 'سجل إصلاحات المعدات والسيارات (أكتوبر ونوفمبر 2026) والمعدات الأكثر عطلاً والأعطال المتكررة والتقارير الفنية')
 
 @section('content')
     @php
@@ -10,6 +10,7 @@
         $filterParams = array_filter([
             'view' => $currentView,
             'search' => $filters['search'] ?? '',
+            'report_month' => $filters['report_month'] ?? '',
             'branch' => $filters['branch'] ?? '',
             'site_location' => $filters['site_location'] ?? '',
             'fault_category' => $filters['fault_category'] ?? '',
@@ -24,6 +25,7 @@
             'initialFilters' => [
                 'view' => $currentView,
                 'search' => $filters['search'] ?? '',
+                'report_month' => $filters['report_month'] ?? '',
                 'branch' => $filters['branch'] ?? '',
                 'site_location' => $filters['site_location'] ?? '',
                 'fault_category' => $filters['fault_category'] ?? '',
@@ -32,6 +34,7 @@
             'defaultFilters' => [
                 'view' => $currentView,
                 'search' => '',
+                'report_month' => '',
                 'branch' => '',
                 'site_location' => '',
                 'fault_category' => '',
@@ -43,7 +46,7 @@
                 'site_location' => '',
                 'equipment_code' => '',
                 'reported_at' => now()->format('Y-m-d\TH:i'),
-                'report_month' => '2026-10',
+                'report_month' => ($filters['report_month'] ?? '') ?: '2026-11',
                 'repair_cost' => '0',
                 'fault_category' => '',
                 'repair_report' => '',
@@ -66,7 +69,7 @@
                     </span>
                     <div class="min-w-0">
                         <p class="text-base font-black leading-tight">سجل الإصلاحات الكامل</p>
-                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'list' ? 'text-slate-300' : 'text-slate-500' }}">كشف أكتوبر الشامل للمعدات والسيارات</p>
+                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'list' ? 'text-slate-300' : 'text-slate-500' }}">كشف أكتوبر ونوفمبر الشامل</p>
                     </div>
                 </div>
                 <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'list' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-950' }}">
@@ -146,6 +149,16 @@
             create-label="إضافة سجل إصلاح"
             :show-import-purge="true"
         >
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">الشهر</label>
+                <select x-model="filters.report_month" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none">
+                    <option value="">جميع الأشهر</option>
+                    @foreach ($options['report_months'] ?? [] as $month)
+                        <option value="{{ $month }}">{{ \App\Models\EquipmentRepair::monthLabel($month) }}</option>
+                    @endforeach
+                </select>
+            </div>
+
             <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">الفرع</label>
                 <select x-model="filters.branch" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
@@ -237,10 +250,18 @@
                     <input type="text" x-model="form.site_location" placeholder="مثال: الورشة المركزية بنجران" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                 </div>
                 <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الشهر</label>
+                    <select x-model="form.report_month" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold focus:border-slate-900 focus:outline-none">
+                        <option value="2026-10">أكتوبر 2026</option>
+                        <option value="2026-11">نوفمبر 2026</option>
+                        <option value="2026-12">ديسمبر 2026</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ البلاغ</label>
                     <input type="datetime-local" x-model="form.reported_at" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                 </div>
-                <div>
+                <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 mb-1">تكلفة الإصلاح (ر.س)</label>
                     <input type="number" step="0.01" min="0" x-model="form.repair_cost" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-slate-900 focus:outline-none">
                 </div>
@@ -263,3 +284,4 @@
         />
     </div>
 @endsection
+

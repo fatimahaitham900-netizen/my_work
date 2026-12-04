@@ -26,6 +26,7 @@ class FilterEquipmentRepairsRequest extends FormRequest
             'site_location' => ['nullable', 'string', 'max:220'],
             'fault_category' => ['nullable', 'string', 'max:120'],
             'equipment_code' => ['nullable', 'string', 'max:80'],
+            'report_month' => ['nullable', 'string', 'max:20'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date'],
         ];
@@ -39,4 +40,3 @@ class FilterEquipmentRepairsRequest extends FormRequest
         return $this->validated();
     }
 }
-

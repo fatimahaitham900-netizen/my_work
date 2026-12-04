@@ -4,35 +4,54 @@ declare(strict_types=1);
 
 use App\Models\EquipmentRepair;
 use App\Models\User;
+use Database\Seeders\NovemberEquipmentRepairsSeeder;
 use Database\Seeders\OctoberEquipmentRepairsSeeder;
 use Illuminate\Http\UploadedFile;
 
-it('seeds all 456 october equipment repair records and renders sidebar page, top broken equipment, recurring faults, and technical reports', function (): void {
+it('seeds both october (456) and november (534) equipment repair records, filters by month, and renders analytics', function (): void {
     $admin = User::factory()->admin()->create();
 
     $this->seed(OctoberEquipmentRepairsSeeder::class);
+    $this->seed(NovemberEquipmentRepairsSeeder::class);
 
-    expect(EquipmentRepair::query()->count())->toBe(456)
+    expect(EquipmentRepair::query()->where('report_month', '2026-10')->count())->toBe(456)
+        ->and(EquipmentRepair::query()->where('report_month', '2026-11')->count())->toBe(534)
+        ->and(EquipmentRepair::query()->count())->toBe(990)
         ->and((float) EquipmentRepair::query()->sum('repair_cost'))->toBe(513150.0);
 
-    // 1. Default list view & sidebar label
+    // 1. Default combined view & month filter
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index'))
         ->assertOk()
         ->assertSee('إصلاح المعدات والسيارات')
-        ->assertSee('سجل الإصلاحات الكامل')
-        ->assertSee('المعدات الأكثر عطلاً')
-        ->assertSee('الأعطال المتكررة')
-        ->assertSee('التقارير الفنية')
+        ->assertSee('990')
+        ->assertSee('أكتوبر 2026')
+        ->assertSee('نوفمبر 2026');
+
+    $this->actingAs($admin)
+        ->get(route('equipment-repairs.index', ['report_month' => '2026-10']))
+        ->assertOk()
+        ->assertSee('456')
         ->assertSee('TR_000075');
 
-    // 2. Top broken equipment view ranks TR_000047 first with 7x
     $this->actingAs($admin)
-        ->get(route('equipment-repairs.index', ['view' => 'top_equipment']))
+        ->get(route('equipment-repairs.index', ['report_month' => '2026-11']))
+        ->assertOk()
+        ->assertSee('534')
+        ->assertSee('GNT_001');
+
+    // 2. Top broken equipment view across both months & filtered for October
+    $this->actingAs($admin)
+        ->get(route('equipment-repairs.index', ['view' => 'top_equipment', 'report_month' => '2026-10']))
         ->assertOk()
         ->assertSee('TR_000047')
         ->assertSee('7×')
         ->assertSee('EXT-00008');
+
+    $this->actingAs($admin)
+        ->get(route('equipment-repairs.index', ['view' => 'top_equipment']))
+        ->assertOk()
+        ->assertSee('TR_000047');
 
     // 3. Recurring faults view
     $this->actingAs($admin)

@@ -17,10 +17,15 @@
 @endphp
 
 <div class="space-y-6 p-4 sm:p-6">
+    @php
+        $periodLabel = ! empty($filters['report_month'])
+            ? \App\Models\EquipmentRepair::monthLabel((string) $filters['report_month'])
+            : 'أكتوبر + نوفمبر 2026';
+    @endphp
     {{-- Technical Report Header & Print Action --}}
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-950 bg-slate-950 px-5 py-4 text-white">
         <div>
-            <h3 class="text-base sm:text-xl font-black">التقرير الفني الهندسي — أداء الصيانة والإصلاح (شهر أكتوبر 2026)</h3>
+            <h3 class="text-base sm:text-xl font-black">التقرير الفني الهندسي — أداء الصيانة والإصلاح ({{ $periodLabel }})</h3>
             <p class="mt-0.5 text-xs font-bold text-slate-300">
                 تحليل فني ومالي شامل لتوزيع الأعطال حسب الفروع وأنواع المعدات، وأعلى التكاليف، والتوصيات الهندسية
             </p>
@@ -199,3 +204,4 @@
         </div>
     </div>
 </div>
+
