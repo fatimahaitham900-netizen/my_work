@@ -105,6 +105,12 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 
+    $expectedLastWorkingDay = now()->subDay();
+    if ($expectedLastWorkingDay->isFriday()) {
+        $expectedLastWorkingDay = $expectedLastWorkingDay->subDay();
+    }
+    $expectedTickerLabel = $expectedLastWorkingDay->locale('ar')->translatedFormat('l').' — '.$expectedLastWorkingDay->format('d/m/Y');
+
     $response->assertOk()
         ->assertSee('lang="ar" dir="rtl"', false)
         ->assertSee('لوحة المؤشرات الرئيسية')
@@ -114,8 +120,8 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
             now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y'),
         ])
         ->assertSee('متابعة مؤشرات إدارة المعدات')
-        ->assertSee('كل البيانات محدثة إلى تاريخ')
-        ->assertSee(now()->subDay()->format('d/m/Y'))
+        ->assertSee('كل البيانات محدثة إلى يوم')
+        ->assertSee($expectedTickerLabel)
         ->assertSeeInOrder([
             'الموقف العام للمعدات والسائقين وموظفي الورش',
             'إجمالي معدات الشركة',
@@ -240,4 +246,20 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
         ->assertSee('23')
         ->assertSee('7')
         ->assertSee('35');
+});
+
+it('displays thursday as the last updated date in ticker when today is saturday because friday is off', function (): void {
+    $user = User::factory()->admin()->create();
+    Carbon\Carbon::setTestNow('2026-12-05 10:00:00');
+
+    try {
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('كل البيانات محدثة إلى يوم')
+            ->assertSee('03/12/2026')
+            ->assertDontSee('الجمعة — 04/12/2026');
+    } finally {
+        Carbon\Carbon::setTestNow();
+    }
 });

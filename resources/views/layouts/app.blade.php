@@ -420,16 +420,27 @@
         </header>
 
         {{-- Animated Executive White Ticker Strip (Between "المكتب التنفيذي" Header & "مؤشرات إدارة المعدات") --}}
+        @php
+            $lastWorkingDay = now()->subDay();
+            if ($lastWorkingDay->isFriday()) {
+                $lastWorkingDay = $lastWorkingDay->subDay();
+            }
+            $lastWorkingDayLabel = $lastWorkingDay->locale('ar')->translatedFormat('l').' — '.$lastWorkingDay->format('d/m/Y');
+        @endphp
         <div
             class="executive-ticker-viewport flex h-12 sm:h-14 items-center border-b-2 border-slate-200 bg-white px-4 shadow-2xs"
             x-data="{
-                yesterdayDate: @js(now()->subDay()->format('d/m/Y')),
+                yesterdayDate: @js($lastWorkingDayLabel),
                 updateYesterdayDate() {
-                    const yesterday = new Date(Date.now() - 86400000);
-                    const dd = String(yesterday.getDate()).padStart(2, '0');
-                    const mm = String(yesterday.getMonth() + 1).padStart(2, '0');
-                    const yyyy = yesterday.getFullYear();
-                    this.yesterdayDate = `${dd}/${mm}/${yyyy}`;
+                    const target = new Date(Date.now() - 86400000);
+                    if (target.getDay() === 5) {
+                        target.setDate(target.getDate() - 1);
+                    }
+                    const weekday = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(target);
+                    const dd = String(target.getDate()).padStart(2, '0');
+                    const mm = String(target.getMonth() + 1).padStart(2, '0');
+                    const yyyy = target.getFullYear();
+                    this.yesterdayDate = `${weekday} — ${dd}/${mm}/${yyyy}`;
                 },
                 init() {
                     this.updateYesterdayDate();
@@ -441,12 +452,11 @@
                 <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-emerald-600 ring-4 ring-emerald-100"></span>
                 <span class="text-xl sm:text-2xl lg:text-3xl font-black tracking-wide text-slate-950">متابعة مؤشرات إدارة المعدات</span>
                 <span class="text-xl sm:text-2xl font-black text-slate-300">—</span>
-                <span class="text-xl sm:text-2xl lg:text-3xl font-black tracking-wide text-slate-900">كل البيانات محدثة إلى تاريخ</span>
+                <span class="text-xl sm:text-2xl lg:text-3xl font-black tracking-wide text-slate-900">كل البيانات محدثة إلى يوم</span>
                 <span
                     x-text="yesterdayDate"
-                    dir="ltr"
                     class="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-0.5 text-xl sm:text-2xl lg:text-3xl font-black text-emerald-800 ring-1 ring-inset ring-emerald-600/30 tabular-nums"
-                >{{ now()->subDay()->format('d/m/Y') }}</span>
+                >{{ $lastWorkingDayLabel }}</span>
             </div>
         </div>
 
