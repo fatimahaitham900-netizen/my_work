@@ -511,7 +511,7 @@ class DashboardService
                 'compact_two' => true,
                 'cells' => [
                     [
-                        'label' => 'سيارات',
+                        'label' => 'حوادث سيارات',
                         'value' => number_format($unclosedCarAccidentsCount),
                         'color' => 'text-rose-600',
                         'tinted' => false,
@@ -519,7 +519,7 @@ class DashboardService
                         'params' => ['record_type' => AccidentClaim::TYPE_CAR_ACCIDENT],
                     ],
                     [
-                        'label' => 'معدات',
+                        'label' => 'حوادث معدات',
                         'value' => number_format($unclosedEquipmentAccidentsCount),
                         'color' => 'text-blue-600',
                         'tinted' => false,

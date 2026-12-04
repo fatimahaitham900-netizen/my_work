@@ -157,6 +157,8 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
         ->assertSee('معدلات استهلاك الديزل والرقابة على الصرف')
         ->assertSee('تزويد زيوت للمعدات الذي صرفها عالي')
         ->assertSee('حوادث وتحقيقات لم تغلق')
+        ->assertSee('حوادث سيارات')
+        ->assertSee('حوادث معدات')
         ->assertDontSee('موقف الحوادث والتأمينات')
         ->assertDontSee('مبالغ من التأمين غير مستردة')
         ->assertSee('إجمالي معدات الإيجار بالمشاريع')

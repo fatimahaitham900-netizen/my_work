@@ -179,10 +179,13 @@ it('displays live unclosed car accidents, equipment accidents, and investigation
 
     expect($accidentsCard)->not->toBeNull()
         ->and($accidentsCard['title'])->toBe('حوادث وتحقيقات لم تغلق')
+        ->and($accidentsCard['cells'][0]['label'])->toBe('حوادث سيارات')
         ->and($accidentsCard['cells'][0]['value'])->toBe('2')
         ->and($accidentsCard['cells'][0]['params'])->toBe(['record_type' => AccidentClaim::TYPE_CAR_ACCIDENT])
+        ->and($accidentsCard['cells'][1]['label'])->toBe('حوادث معدات')
         ->and($accidentsCard['cells'][1]['value'])->toBe('1')
         ->and($accidentsCard['cells'][1]['params'])->toBe(['record_type' => AccidentClaim::TYPE_EQUIPMENT_ACCIDENT])
+        ->and($accidentsCard['cells'][2]['label'])->toBe('تحقيقات')
         ->and($accidentsCard['cells'][2]['value'])->toBe('3')
         ->and($accidentsCard['cells'][2]['params'])->toBe(['record_type' => AccidentClaim::TYPE_INVESTIGATION]);
 
@@ -190,6 +193,9 @@ it('displays live unclosed car accidents, equipment accidents, and investigation
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('حوادث وتحقيقات لم تغلق')
+        ->assertSee('حوادث سيارات')
+        ->assertSee('حوادث معدات')
+        ->assertSee('تحقيقات')
         ->assertSee('record_type=car_accident')
         ->assertSee('record_type=equipment_accident')
         ->assertSee('record_type=investigation')
