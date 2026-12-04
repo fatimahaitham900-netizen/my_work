@@ -17,7 +17,7 @@ it('seeds both october (456) and november (534) equipment repair records, filter
     expect(EquipmentRepair::query()->where('report_month', '2026-10')->count())->toBe(456)
         ->and(EquipmentRepair::query()->where('report_month', '2026-11')->count())->toBe(534)
         ->and(EquipmentRepair::query()->count())->toBe(990)
-        ->and((float) EquipmentRepair::query()->sum('repair_cost'))->toBe(513150.0);
+        ->and((float) EquipmentRepair::query()->sum('repair_cost'))->toBe(0.0);
 
     // 1. Default combined view & month filter
     $this->actingAs($admin)
@@ -26,7 +26,8 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('إصلاح المعدات والسيارات')
         ->assertSee('990')
         ->assertSee('أكتوبر 2026')
-        ->assertSee('نوفمبر 2026');
+        ->assertSee('نوفمبر 2026')
+        ->assertDontSee('تكلفة الإصلاح');
 
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['report_month' => '2026-10']))
@@ -51,7 +52,9 @@ it('seeds both october (456) and november (534) equipment repair records, filter
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['view' => 'top_equipment']))
         ->assertOk()
-        ->assertSee('TR_000047');
+        ->assertSee('TR_000047')
+        ->assertDontSee('إجمالي التكلفة')
+        ->assertDontSee('متوسط الإصلاح');
 
     // 3. Recurring faults view
     $this->actingAs($admin)
@@ -66,9 +69,10 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->get(route('equipment-repairs.index', ['view' => 'technical_reports']))
         ->assertOk()
         ->assertSee('التقرير الفني الهندسي')
-        ->assertSee('توزيع الإصلاحات والتكلفة حسب الفرع')
-        ->assertSee('توزيع الأعطال والتكلفة حسب نوع المعدة والسيارة')
-        ->assertSee('أعلى 15 عملية إصلاح تكلفة خلال الفترة');
+        ->assertSee('توزيع الأعطال والإصلاحات حسب الفرع')
+        ->assertSee('توزيع الأعطال حسب نوع المعدة والسيارة')
+        ->assertDontSee('متوسط الإصلاح')
+        ->assertDontSee('إجمالي التكلفة');
 
     $this->actingAs($admin)
         ->get(route('equipment-repairs.technical-report.print'))
@@ -122,8 +126,8 @@ it('enforces rbac permissions and supports json crud and spreadsheet import/purg
 
     // Scoped import
     $csv = "\xEF\xBB\xBF"
-        ."م,الفرع,الموقع,الكود,تاريخ البلاغ,تكلفة الاصلاح,تقرير الاصلاح\n"
-        ."1,فرع حائل,مشروع شبكات حائل,WL_000099,2026-10-15,900,كبس لي هيدروليك\n";
+        ."م,الفرع,الموقع,الكود,تاريخ البلاغ,تقرير الاصلاح\n"
+        ."1,فرع حائل,مشروع شبكات حائل,WL_000099,2026-10-15,كبس لي هيدروليك\n";
 
     $this->actingAs($admin)
         ->post(route('equipment-repairs.import.direct'), [

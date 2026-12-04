@@ -30,7 +30,7 @@ class OctoberEquipmentRepairsSeeder extends Seeder
                 'equipment_code' => strtoupper(trim($code)) ?: null,
                 'reported_at' => $reportedAt?->format('Y-m-d H:i:s'),
                 'report_month' => '2026-10',
-                'repair_cost' => (float) $cost,
+                'repair_cost' => 0,
                 'fault_category' => EquipmentRepair::classifyFault($cleanReport),
                 'repair_report' => $cleanReport,
                 'created_at' => $now,
@@ -82,4 +82,3 @@ class OctoberEquipmentRepairsSeeder extends Seeder
         }
     }
 }
-

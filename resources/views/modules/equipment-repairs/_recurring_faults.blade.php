@@ -2,7 +2,6 @@
     $categories = $recurringFaults['categories'] ?? [];
     $repeatedSameFault = $recurringFaults['repeated_equipment_categories'] ?? [];
     $totalRepairs = (int) ($recurringFaults['total_repairs'] ?? 0);
-    $totalCost = (float) ($recurringFaults['total_cost'] ?? 0);
     $activeFilters = array_filter($filters ?? [], static fn (mixed $v): bool => $v !== null && $v !== '');
 @endphp
 
@@ -38,8 +37,6 @@
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">عدد البلاغات</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">النسبة %</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">المعدات المتأثرة</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-emerald-500 bg-emerald-950/60 px-4 py-3.5 text-center text-emerald-200">إجمالي التكلفة</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">متوسط التكلفة</th>
                         <th scope="col" class="min-w-56 border-b-2 border-slate-700 px-4 py-3.5 text-start">أبرز الفروع والمعدات المتأثرة</th>
                     </tr>
                 </thead>
@@ -73,13 +70,6 @@
                             <td class="whitespace-nowrap border-e border-slate-200 px-4 py-3 text-center text-sm font-black text-indigo-800 tabular-nums">
                                 {{ number_format((int) $cat['unique_units']) }}
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-emerald-50/35 px-4 py-3 text-center text-sm font-black text-emerald-800 tabular-nums">
-                                {{ number_format((float) $cat['total_cost'], 0) }} ر.س
-                                <span class="block text-[10px] font-bold text-slate-500">{{ number_format((float) $cat['cost_pct'], 1) }}% من التكلفة</span>
-                            </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 px-4 py-3 text-center text-xs font-extrabold text-slate-700 tabular-nums">
-                                {{ number_format((float) $cat['avg_cost'], 0) }} ر.س
-                            </td>
                             <td class="min-w-56 px-4 py-3 text-start text-xs font-bold text-slate-700">
                                 @if (! empty($cat['top_branches']))
                                     <p class="text-slate-900">{{ implode(' • ', $cat['top_branches']) }}</p>
@@ -97,8 +87,7 @@
                         <td class="border-e border-slate-700 px-4 py-3.5 text-center tabular-nums">{{ number_format($totalRepairs) }}</td>
                         <td class="border-e border-slate-700 px-4 py-3.5 text-center tabular-nums">100%</td>
                         <td class="border-e border-slate-700 px-4 py-3.5 text-center">—</td>
-                        <td class="border-e border-slate-700 bg-emerald-800 px-4 py-3.5 text-center tabular-nums">{{ number_format($totalCost, 0) }} ر.س</td>
-                        <td colspan="2" class="px-4 py-3.5 text-center">—</td>
+                        <td class="px-4 py-3.5 text-center">—</td>
                     </tr>
                 </tfoot>
             </table>
@@ -125,7 +114,6 @@
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">الفرع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">العطل المتكرر</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">التكرار</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">التكلفة</th>
                         <th scope="col" class="min-w-64 border-b-2 border-slate-700 px-4 py-3 text-start">تفاصيل البلاغات المتكررة</th>
                     </tr>
                 </thead>
@@ -158,16 +146,13 @@
                                     {{ $item['occurrences'] }}×
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 px-4 py-2.5 text-center text-xs font-black text-emerald-800 tabular-nums">
-                                {{ number_format((float) $item['total_cost'], 0) }} ر.س
-                            </td>
                             <td class="min-w-64 px-4 py-2.5 text-start text-xs font-bold text-slate-700">
                                 {{ $item['details'] }}
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-10 text-center text-sm font-bold text-slate-500">لا توجد حالات تكرار لنفس العطل ضمن الفلتر الحالي</td>
+                            <td colspan="6" class="px-6 py-10 text-center text-sm font-bold text-slate-500">لا توجد حالات تكرار لنفس العطل ضمن الفلتر الحالي</td>
                         </tr>
                     @endforelse
                 </tbody>

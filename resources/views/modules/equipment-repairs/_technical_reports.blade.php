@@ -27,7 +27,7 @@
         <div>
             <h3 class="text-base sm:text-xl font-black">التقرير الفني الهندسي — أداء الصيانة والإصلاح ({{ $periodLabel }})</h3>
             <p class="mt-0.5 text-xs font-bold text-slate-300">
-                تحليل فني ومالي شامل لتوزيع الأعطال حسب الفروع وأنواع المعدات، وأعلى التكاليف، والتوصيات الهندسية
+                تحليل فني شامل لتوزيع الأعطال حسب الفروع وأنواع المعدات، والمعدات المتكررة، والتوصيات الهندسية
             </p>
         </div>
         <button
@@ -43,7 +43,7 @@
     </div>
 
     {{-- Executive KPI Cards --}}
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div class="rounded-2xl border-2 border-slate-900 bg-white p-4 text-center shadow-xs">
             <p class="text-[11px] font-black text-slate-600">إجمالي السجلات</p>
             <p class="mt-1 text-2xl font-black text-slate-950 tabular-nums">{{ number_format((int) $totals['total_count']) }}</p>
@@ -59,14 +59,6 @@
         <div class="rounded-2xl border-2 border-rose-600 bg-rose-50/70 p-4 text-center shadow-xs">
             <p class="text-[11px] font-black text-rose-900">معدات متكررة العطل</p>
             <p class="mt-1 text-2xl font-black text-rose-700 tabular-nums">{{ number_format((int) $totals['repeated_units']) }}</p>
-        </div>
-        <div class="rounded-2xl border-2 border-emerald-700 bg-emerald-50/70 p-4 text-center shadow-xs">
-            <p class="text-[11px] font-black text-emerald-900">إجمالي التكلفة (ر.س)</p>
-            <p class="mt-1 text-2xl font-black text-emerald-700 tabular-nums">{{ number_format((float) $totals['total_cost'], 0) }}</p>
-        </div>
-        <div class="rounded-2xl border-2 border-amber-600 bg-amber-50/70 p-4 text-center shadow-xs">
-            <p class="text-[11px] font-black text-amber-900">متوسط الإصلاح (ر.س)</p>
-            <p class="mt-1 text-2xl font-black text-amber-700 tabular-nums">{{ number_format((float) $totals['avg_cost'], 0) }}</p>
         </div>
     </div>
 
@@ -98,7 +90,7 @@
         {{-- By Branch --}}
         <div class="overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-sm">
             <div class="bg-slate-900 px-5 py-3 text-white">
-                <h4 class="text-sm sm:text-base font-black">توزيع الإصلاحات والتكلفة حسب الفرع</h4>
+                <h4 class="text-sm sm:text-base font-black">توزيع الأعطال والإصلاحات حسب الفرع</h4>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full border-collapse text-xs sm:text-sm">
@@ -107,7 +99,6 @@
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-start">الفرع</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">البلاغات</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">المعدات</th>
-                            <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">التكلفة (ر.س)</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">النسبة</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-start">أبرز عطل</th>
                         </tr>
@@ -122,8 +113,7 @@
                                 </td>
                                 <td class="px-3 py-2.5 text-center font-black tabular-nums">{{ number_format((int) $row['count']) }}</td>
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ number_format((int) $row['unique_units']) }}</td>
-                                <td class="px-3 py-2.5 text-center font-black text-emerald-800 tabular-nums">{{ number_format((float) $row['total_cost'], 0) }}</td>
-                                <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ number_format((float) $row['cost_pct'], 1) }}%</td>
+                                <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ number_format((float) ($row['count_pct'] ?? 0), 1) }}%</td>
                                 <td class="px-3 py-2.5 text-xs font-bold text-slate-700">{{ $row['top_fault'] }}</td>
                             </tr>
                         @endforeach
@@ -135,7 +125,7 @@
         {{-- By Vehicle Type --}}
         <div class="overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-sm">
             <div class="bg-slate-900 px-5 py-3 text-white">
-                <h4 class="text-sm sm:text-base font-black">توزيع الأعطال والتكلفة حسب نوع المعدة والسيارة</h4>
+                <h4 class="text-sm sm:text-base font-black">توزيع الأعطال حسب نوع المعدة والسيارة</h4>
             </div>
             <div class="max-h-[48vh] overflow-auto">
                 <table class="min-w-full border-collapse text-xs sm:text-sm">
@@ -144,7 +134,6 @@
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-start">النوع</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">البلاغات</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">الوحدات</th>
-                            <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">التكلفة (ر.س)</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-center">النسبة</th>
                             <th class="border-b-2 border-slate-300 px-3 py-2.5 text-start">أبرز عطل</th>
                         </tr>
@@ -155,52 +144,13 @@
                                 <td class="px-3 py-2.5 font-black text-slate-950">{{ $row['vehicle_type'] }}</td>
                                 <td class="px-3 py-2.5 text-center font-black tabular-nums">{{ number_format((int) $row['count']) }}</td>
                                 <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ number_format((int) $row['unique_units']) }}</td>
-                                <td class="px-3 py-2.5 text-center font-black text-emerald-800 tabular-nums">{{ number_format((float) $row['total_cost'], 0) }}</td>
-                                <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ number_format((float) $row['cost_pct'], 1) }}%</td>
+                                <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ number_format((float) ($row['count_pct'] ?? 0), 1) }}%</td>
                                 <td class="px-3 py-2.5 text-xs font-bold text-slate-700">{{ $row['top_fault'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
-
-    {{-- Top 15 Expensive Repairs --}}
-    <div class="overflow-hidden rounded-2xl border-2 border-amber-700 bg-white shadow-sm">
-        <div class="bg-amber-950 px-5 py-3 text-white">
-            <h4 class="text-sm sm:text-base font-black">أعلى 15 عملية إصلاح تكلفة خلال الفترة (مراجعة التكاليف المرتفعة)</h4>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full border-collapse text-xs sm:text-sm">
-                <thead class="bg-amber-50 text-amber-950 font-black">
-                    <tr>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-center">م</th>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-center">الكود والنوع</th>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-center">الفرع</th>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-center">تاريخ البلاغ</th>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-center">التكلفة</th>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-center">التصنيف</th>
-                        <th class="border-b-2 border-amber-200 px-3 py-2.5 text-start">تقرير الإصلاح</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                    @foreach ($expensiveRepairs as $rep)
-                        <tr class="even:bg-slate-50/75">
-                            <td class="px-3 py-2.5 text-center font-black tabular-nums">{{ $loop->iteration }}</td>
-                            <td class="px-3 py-2.5 text-center">
-                                <span dir="ltr" class="font-mono font-black text-slate-900">{{ $rep['equipment_code'] }}</span>
-                                <span class="block text-[10px] font-bold text-slate-500">{{ $rep['vehicle_type'] }}</span>
-                            </td>
-                            <td class="px-3 py-2.5 text-center font-bold text-slate-800">{{ $rep['branch'] }}</td>
-                            <td class="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{{ $rep['reported_at'] }}</td>
-                            <td class="px-3 py-2.5 text-center font-black text-rose-700 tabular-nums">{{ number_format((float) $rep['repair_cost'], 0) }} ر.س</td>
-                            <td class="px-3 py-2.5 text-center text-xs font-black text-indigo-800">{{ $rep['fault_category'] }}</td>
-                            <td class="px-3 py-2.5 text-start font-bold text-slate-800">{{ $rep['repair_report'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
         </div>
     </div>
 </div>

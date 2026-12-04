@@ -574,8 +574,8 @@ class ModuleSpreadsheetImportService
                 'dates' => ['reported_at'],
                 'integers' => ['row_no'],
                 'decimals' => ['repair_cost'],
-                'template_headers' => ['م', 'الفرع', 'الموقع', 'الكود', 'تاريخ البلاغ', 'تكلفة الاصلاح', 'تقرير الاصلاح'],
-                'template_sample' => ['1', 'فرع نجران', 'الورشة المركزية بنجران', 'TR_000075', '2026-10-01', '1500', 'تغيير قماشات وخراطة ديسكات'],
+                'template_headers' => ['م', 'الفرع', 'الموقع', 'الكود', 'تاريخ البلاغ', 'تقرير الاصلاح'],
+                'template_sample' => ['1', 'فرع نجران', 'الورشة المركزية بنجران', 'TR_000075', '2026-10-01', 'تغيير قماشات وخراطة ديسكات'],
             ],
 
             default => throw new InvalidArgumentException("Unsupported import module: {$module}"),

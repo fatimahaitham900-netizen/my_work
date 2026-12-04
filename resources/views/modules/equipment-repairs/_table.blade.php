@@ -15,7 +15,6 @@
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-start">الموقع</th>
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الكود</th>
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">تاريخ البلاغ</th>
-                    <th scope="col" class="whitespace-nowrap border-b-2 border-e border-emerald-600/70 bg-emerald-950/60 px-4 py-3.5 text-center text-emerald-200">تكلفة الإصلاح</th>
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">تصنيف العطل</th>
                     <th scope="col" class="min-w-64 border-b-2 border-e border-slate-700 px-4 py-3.5 text-start">تقرير الإصلاح</th>
                     @if (auth()->user()?->canManageDeviations() || auth()->user()?->canDeleteDeviations())
@@ -28,13 +27,6 @@
                 @forelse ($records as $item)
                     @php
                         $rowNumber = $item->row_no ?: (($records->firstItem() ?? 1) + $loop->index);
-                        $cost = (float) $item->repair_cost;
-                        $costClass = match (true) {
-                            $cost >= 3000 => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/30',
-                            $cost >= 1000 => 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/30',
-                            $cost > 0 => 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/30',
-                            default => 'bg-slate-100 text-slate-600',
-                        };
                     @endphp
                     <tr class="odd:bg-white even:bg-slate-50/80 hover:bg-indigo-50/50 transition-colors">
                         <td class="whitespace-nowrap border-e border-slate-200 bg-slate-100/70 px-3 py-3 text-center text-xs font-black text-slate-800 tabular-nums">
@@ -72,11 +64,6 @@
                                     {{ \App\Models\EquipmentRepair::monthLabel($item->report_month) }}
                                 </span>
                             @endif
-                        </td>
-                        <td class="whitespace-nowrap border-e border-slate-200 bg-emerald-50/35 px-4 py-3 text-center tabular-nums">
-                            <span class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-black {{ $costClass }}">
-                                {{ number_format($cost, 0) }} ر.س
-                            </span>
                         </td>
                         <td class="whitespace-nowrap border-e border-slate-200 px-3.5 py-3 text-center">
                             <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-black text-indigo-900 ring-1 ring-inset ring-indigo-600/20">
@@ -117,7 +104,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ 8 + (auth()->user()?->canManageDeviations() || auth()->user()?->canDeleteDeviations() ? 1 : 0) + count($extraHeaders) }}" class="px-6 py-16 text-center">
+                        <td colspan="{{ 7 + (auth()->user()?->canManageDeviations() || auth()->user()?->canDeleteDeviations() ? 1 : 0) + count($extraHeaders) }}" class="px-6 py-16 text-center">
                             <p class="text-base font-black text-slate-700">لا توجد سجلات إصلاح مسجلة حالياً</p>
                             <p class="mt-1 text-xs font-bold text-slate-500">يمكنك إضافة سجل جديد أو استيراد ملف Excel/CSV من الأعلى.</p>
                         </td>

@@ -90,7 +90,7 @@
                     </span>
                     <div class="min-w-0">
                         <p class="text-base font-black leading-tight">المعدات الأكثر عطلاً</p>
-                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'top_equipment' ? 'text-rose-100' : 'text-rose-900/75' }}">المعدات المتكرر دخولها للورشة وتكلفتها</p>
+                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'top_equipment' ? 'text-rose-100' : 'text-rose-900/75' }}">المعدات المتكرر دخولها للورشة</p>
                     </div>
                 </div>
                 <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'top_equipment' ? 'bg-white/15 text-white' : 'bg-rose-100 text-rose-900' }}">
@@ -132,12 +132,12 @@
                     </span>
                     <div class="min-w-0">
                         <p class="text-base font-black leading-tight">التقارير الفنية</p>
-                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'technical_reports' ? 'text-emerald-100' : 'text-emerald-900/75' }}">التحليل الهندسي والمالي والتوصيات</p>
+                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'technical_reports' ? 'text-emerald-100' : 'text-emerald-900/75' }}">التحليل الهندسي والفني والتوصيات</p>
                     </div>
                 </div>
-                <div class="shrink-0 rounded-2xl px-3 py-2 text-center {{ $currentView === 'technical_reports' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-900' }}">
-                    <p class="text-lg sm:text-xl font-black tabular-nums leading-none">{{ $kpis['total_cost'] ?? '0' }}</p>
-                    <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'technical_reports' ? 'text-emerald-100' : 'text-emerald-800' }}">ر.س</p>
+                <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'technical_reports' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-900' }}">
+                    <p class="text-2xl font-black tabular-nums leading-none">{{ count($technicalReport['by_branch'] ?? []) }}</p>
+                    <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'technical_reports' ? 'text-emerald-100' : 'text-emerald-800' }}">فرع</p>
                 </div>
             </a>
         </section>
@@ -260,10 +260,6 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ البلاغ</label>
                     <input type="datetime-local" x-model="form.reported_at" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
-                </div>
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">تكلفة الإصلاح (ر.س)</label>
-                    <input type="number" step="0.01" min="0" x-model="form.repair_cost" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-slate-900 focus:outline-none">
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 mb-1">تقرير الإصلاح</label>

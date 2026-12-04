@@ -12,7 +12,7 @@
 
 <div class="space-y-5 p-4 sm:p-6">
     {{-- Summary Strip --}}
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div class="rounded-2xl border-2 border-slate-900 bg-white p-4 text-center shadow-xs">
             <p class="text-xs font-black text-slate-600">إجمالي المعدات والسيارات المخدومة</p>
             <p class="mt-1 text-2xl sm:text-3xl font-black text-slate-950 tabular-nums">{{ number_format((int) $summary['total_units']) }}</p>
@@ -25,10 +25,6 @@
             <p class="text-xs font-black text-amber-900">إجمالي بلاغات المعدات المتكررة</p>
             <p class="mt-1 text-2xl sm:text-3xl font-black text-amber-700 tabular-nums">{{ number_format((int) $summary['repeated_tickets']) }}</p>
         </div>
-        <div class="rounded-2xl border-2 border-indigo-700 bg-indigo-50/75 p-4 text-center shadow-xs">
-            <p class="text-xs font-black text-indigo-900">تكلفة الأعطال المتكررة (ر.س)</p>
-            <p class="mt-1 text-2xl sm:text-3xl font-black text-indigo-800 tabular-nums">{{ number_format((float) $summary['repeated_cost'], 0) }}</p>
-        </div>
     </div>
 
     {{-- Top Equipment Table --}}
@@ -39,7 +35,7 @@
                     ترتيب المعدات والسيارات الأكثر عطلاً وتكراراً للإصلاح
                 </h3>
                 <p class="mt-0.5 text-xs font-bold text-slate-300">
-                    مرتبة من الأعلى تكراراً وتكلفة — اضغط على كود أي معدة لعرض سجل إصلاحاتها التفصيلي
+                    مرتبة من الأعلى تكراراً — اضغط على كود أي معدة لعرض سجل إصلاحاتها التفصيلي
                 </p>
             </div>
             <a
@@ -62,8 +58,6 @@
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الفرع والموقع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-rose-500 bg-rose-950/70 px-4 py-3.5 text-center text-rose-200">عدد الأعطال</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">العطل الأبرز</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-emerald-500 bg-emerald-950/60 px-4 py-3.5 text-center text-emerald-200">إجمالي التكلفة</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">متوسط الإصلاح</th>
                         <th scope="col" class="min-w-72 border-b-2 border-slate-700 px-4 py-3.5 text-start">ملخص الأعطال المسجلة</th>
                     </tr>
                 </thead>
@@ -97,12 +91,6 @@
                                     {{ $row['top_category'] }}
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-emerald-50/35 px-4 py-3 text-center text-sm font-black text-emerald-800 tabular-nums">
-                                {{ number_format((float) $row['total_cost'], 0) }} ر.س
-                            </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 px-4 py-3 text-center text-xs font-extrabold text-slate-700 tabular-nums">
-                                {{ number_format((float) $row['avg_cost'], 0) }} ر.س
-                            </td>
                             <td class="min-w-72 max-w-md px-4 py-3 text-start">
                                 <ul class="space-y-1 text-xs font-bold text-slate-800">
                                     @foreach ($row['recent_reports'] as $rep)
@@ -116,7 +104,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-14 text-center text-sm font-bold text-slate-500">لا توجد بيانات مطابقة</td>
+                            <td colspan="6" class="px-6 py-14 text-center text-sm font-bold text-slate-500">لا توجد بيانات مطابقة</td>
                         </tr>
                     @endforelse
                 </tbody>

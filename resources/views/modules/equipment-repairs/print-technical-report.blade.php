@@ -54,7 +54,7 @@
         .header p { margin: 2px 0 0; font-size: 11px; color: #cbd5e1; font-weight: 700; }
         .kpis {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(4, 1fr);
             gap: 6px;
             padding: 8px;
             background: #f8fafc;
@@ -133,7 +133,6 @@
         <div class="kpi"><div class="kpi-lbl">أعطال فعلية</div><div class="kpi-val">{{ number_format((int) ($totals['actual_repairs'] ?? 0)) }}</div></div>
         <div class="kpi"><div class="kpi-lbl">معدات مخدومة</div><div class="kpi-val">{{ number_format((int) ($totals['unique_units'] ?? 0)) }}</div></div>
         <div class="kpi"><div class="kpi-lbl">معدات متكررة</div><div class="kpi-val" style="color:#be123c">{{ number_format((int) ($totals['repeated_units'] ?? 0)) }}</div></div>
-        <div class="kpi"><div class="kpi-lbl">إجمالي التكلفة</div><div class="kpi-val" style="color:#047857">{{ number_format((float) ($totals['total_cost'] ?? 0), 0) }} ر.س</div></div>
     </div>
 
     <h2>أولاً: الاستنتاجات والتوصيات الفنية</h2>
@@ -154,7 +153,7 @@
                 <th>الفرع</th>
                 <th>عدد الأعطال</th>
                 <th>العطل الأبرز</th>
-                <th>إجمالي التكلفة (ر.س)</th>
+                <th>أحدث بلاغ</th>
             </tr>
         </thead>
         <tbody>
@@ -166,13 +165,13 @@
                     <td>{{ $unit['branch'] }}</td>
                     <td style="font-weight: 900; color: #be123c;">{{ $unit['repairs_count'] }}×</td>
                     <td>{{ $unit['top_category'] }}</td>
-                    <td style="font-weight: 900;">{{ number_format((float) $unit['total_cost'], 0) }}</td>
+                    <td style="font-weight: 700;">{{ $unit['latest_reported_at'] }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 
-    <h2>ثالثاً: الأعطال المتكررة وتكاليف الفروع</h2>
+    <h2>ثالثاً: الأعطال المتكررة وتوزيع الفروع</h2>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
         <table>
             <thead>
@@ -180,7 +179,7 @@
                     <th>التصنيف الفني</th>
                     <th>العدد</th>
                     <th>النسبة</th>
-                    <th>التكلفة</th>
+                    <th>المعدات</th>
                 </tr>
             </thead>
             <tbody>
@@ -189,7 +188,7 @@
                         <td style="text-align: right; font-weight: 800;">{{ $cat['category'] }}</td>
                         <td>{{ number_format((int) $cat['count']) }}</td>
                         <td>{{ number_format((float) $cat['count_pct'], 1) }}%</td>
-                        <td>{{ number_format((float) $cat['total_cost'], 0) }}</td>
+                        <td>{{ number_format((int) $cat['unique_units']) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -201,7 +200,7 @@
                     <th>الفرع</th>
                     <th>البلاغات</th>
                     <th>المعدات</th>
-                    <th>التكلفة (ر.س)</th>
+                    <th>أبرز عطل</th>
                 </tr>
             </thead>
             <tbody>
@@ -210,7 +209,7 @@
                         <td style="text-align: right; font-weight: 800;">{{ $br['branch'] }}</td>
                         <td>{{ number_format((int) $br['count']) }}</td>
                         <td>{{ number_format((int) $br['unique_units']) }}</td>
-                        <td>{{ number_format((float) $br['total_cost'], 0) }}</td>
+                        <td style="text-align: right;">{{ $br['top_fault'] }}</td>
                     </tr>
                 @endforeach
             </tbody>

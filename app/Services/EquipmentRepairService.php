@@ -349,6 +349,7 @@ class EquipmentRepairService
             $byBranch[] = [
                 'branch' => $branch,
                 'count' => $cnt,
+                'count_pct' => $totalCount > 0 ? round(($cnt / $totalCount) * 100, 1) : 0.0,
                 'unique_units' => $items->pluck('equipment_code')->map(static fn (?string $c): string => strtoupper(trim((string) $c)))->filter()->unique()->count(),
                 'total_cost' => $cost,
                 'cost_pct' => $totalCost > 0 ? round(($cost / $totalCost) * 100, 1) : 0.0,
@@ -356,10 +357,11 @@ class EquipmentRepairService
                 'top_fault' => $topCat,
             ];
         }
-        usort($byBranch, static fn (array $a, array $b): int => $b['total_cost'] <=> $a['total_cost'] ?: $b['count'] <=> $a['count']);
+        usort($byBranch, static fn (array $a, array $b): int => $b['count'] <=> $a['count'] ?: strcmp($a['branch'], $b['branch']));
 
         // 2. Vehicle/Equipment Type breakdown (derived from equipment_code prefix)
         $byVehicleType = [];
+        $actualTotal = $actualRecords->count();
         foreach ($actualRecords->groupBy(static fn (EquipmentRepair $r): string => EquipmentRepair::inferVehicleType($r->equipment_code)) as $vType => $items) {
             $cnt = $items->count();
             $cost = (float) $items->sum('repair_cost');
@@ -368,6 +370,7 @@ class EquipmentRepairService
             $byVehicleType[] = [
                 'vehicle_type' => $vType,
                 'count' => $cnt,
+                'count_pct' => $actualTotal > 0 ? round(($cnt / $actualTotal) * 100, 1) : 0.0,
                 'unique_units' => $items->pluck('equipment_code')->map(static fn (?string $c): string => strtoupper(trim((string) $c)))->filter()->unique()->count(),
                 'total_cost' => $cost,
                 'cost_pct' => $totalCost > 0 ? round(($cost / $totalCost) * 100, 1) : 0.0,
@@ -375,25 +378,10 @@ class EquipmentRepairService
                 'top_fault' => $topCat,
             ];
         }
-        usort($byVehicleType, static fn (array $a, array $b): int => $b['total_cost'] <=> $a['total_cost'] ?: $b['count'] <=> $a['count']);
+        usort($byVehicleType, static fn (array $a, array $b): int => $b['count'] <=> $a['count'] ?: strcmp($a['vehicle_type'], $b['vehicle_type']));
 
-        // 3. Top expensive individual repairs
-        $expensiveRepairs = $records
-            ->filter(static fn (EquipmentRepair $r): bool => (float) $r->repair_cost > 0)
-            ->sortByDesc(static fn (EquipmentRepair $r): array => [(float) $r->repair_cost, $r->reported_at?->timestamp ?? 0])
-            ->take(15)
-            ->map(static fn (EquipmentRepair $r): array => [
-                'row_no' => $r->row_no,
-                'equipment_code' => $r->equipment_code ?: '—',
-                'vehicle_type' => EquipmentRepair::inferVehicleType($r->equipment_code),
-                'branch' => $r->branch ?: '—',
-                'reported_at' => $r->reported_at?->format('Y-m-d') ?? '—',
-                'repair_cost' => (float) $r->repair_cost,
-                'fault_category' => $r->fault_category ?: '—',
-                'repair_report' => $r->repair_report ?: '—',
-            ])
-            ->values()
-            ->all();
+        // 3. Top expensive individual repairs (kept empty when cost tracking is omitted)
+        $expensiveRepairs = [];
 
         $recurring = $this->recurringFaultsAnalytics($filters);
         $topEquipment = $this->topBrokenEquipmentAnalytics($filters);
@@ -405,16 +393,16 @@ class EquipmentRepairService
             $findings[] = [
                 'severity' => 'rose',
                 'title' => sprintf('الأعطال الأكثر تكراراً: %s (%d بلاغ — %.1f%%)', $topCat['category'], $topCat['count'], $topCat['count_pct']),
-                'detail' => sprintf('بلغت تكلفتها الإجمالية %s ر.س (%.1f%% من إجمالي التكلفة) وأثرت على %d معدة/سيارة. يوصى بمراجعة جودة الإطارات/الوقائية أو فحص المسارات الميدانية بالمشروع.', number_format($topCat['total_cost'], 0), $topCat['cost_pct'], $topCat['unique_units']),
+                'detail' => sprintf('أثرت على %d معدة/سيارة بنسبة %.1f%% من إجمالي الأعطال. يوصى بمراجعة الصيانة الوقائية وفحص المسارات التشغيلية بالمشروع.', $topCat['unique_units'], $topCat['count_pct']),
             ];
         }
 
-        $topCostBranch = $byBranch[0] ?? null;
-        if ($topCostBranch !== null) {
+        $topBranch = $byBranch[0] ?? null;
+        if ($topBranch !== null) {
             $findings[] = [
                 'severity' => 'amber',
-                'title' => sprintf('أعلى فرع استهلاكاً لتكاليف الإصلاح: %s (%s ر.س — %.1f%%)', $topCostBranch['branch'], number_format($topCostBranch['total_cost'], 0), $topCostBranch['cost_pct']),
-                'detail' => sprintf('سُجل في الفرع %d بلاغ إصلاح على %d معدة بمتوسط %s ر.س للبلاغ، وأبرز الأعطال فيه (%s).', $topCostBranch['count'], $topCostBranch['unique_units'], number_format($topCostBranch['avg_cost'], 0), $topCostBranch['top_fault']),
+                'title' => sprintf('أعلى فرع تسجيلاً للبلاغات: %s (%d بلاغ — %.1f%%)', $topBranch['branch'], $topBranch['count'], $topBranch['count_pct']),
+                'detail' => sprintf('سُجل في الفرع %d بلاغ إصلاح على %d معدة، وأبرز الأعطال فيه (%s).', $topBranch['count'], $topBranch['unique_units'], $topBranch['top_fault']),
             ];
         }
 
@@ -424,15 +412,15 @@ class EquipmentRepairService
             $findings[] = [
                 'severity' => 'indigo',
                 'title' => sprintf('مؤشر تكرار الأعطال: %d معدة/سيارة تكرر دخولها للورشة مرتين فأكثر', $repeatedCount),
-                'detail' => sprintf('تتصدرها %s (%s) بعدد %d مرات وتكلفة %s ر.س (%s). يوصى بإدخال المعدات التي تكررت أعطالها 4+ مرات للفحص الهندسي الشامل لتجنب تكرار الصرف.', $topUnit['equipment_code'], $topUnit['vehicle_type'], $topUnit['repairs_count'], number_format($topUnit['total_cost'], 0), $topUnit['top_category']),
+                'detail' => sprintf('تتصدرها %s (%s) بعدد %d مرات (%s). يوصى بإدخال المعدات التي تكررت أعطالها 4+ مرات للفحص الهندسي الشامل.', $topUnit['equipment_code'], $topUnit['vehicle_type'], $topUnit['repairs_count'], $topUnit['top_category']),
             ];
         }
 
-        if ($adminRecords->count() > 0 || $zeroCostCount > 0) {
+        if ($adminRecords->count() > 0) {
             $findings[] = [
                 'severity' => 'slate',
-                'title' => sprintf('سجلات غير صيانية / بتكلفة صفرية: %d سجل بتكلفة صفرية منها %d إجراءات بيع أو نقل', $zeroCostCount, $adminRecords->count()),
-                'detail' => 'يظهر في كشف الشهر سجلات معدات مباعة ("تم البيع / تشليح") وإدخالات بالخطأ وأوامر نقل بين الورش؛ يوصى بفصل قيود الأصول المباعة عن كشوف الصيانة الشهرية مستقبلاً لرفع دقة المؤشر.',
+                'title' => sprintf('سجلات غير صيانية / إدارية: %d إجراء بيع أو نقل أو إخراج مؤقت', $adminRecords->count()),
+                'detail' => 'يظهر في الكشف سجلات معدات مباعة ("تم البيع / تشليح") وإدخالات بالخطأ وأوامر نقل بين الورش؛ يوصى بفصل قيود الأصول المباعة عن كشوف الصيانة الشهرية مستقبلاً لرفع دقة المؤشر.',
             ];
         }
 
@@ -508,7 +496,6 @@ class EquipmentRepairService
                 ['label' => 'الكود', 'value' => $record->equipment_code ?: '—'],
                 ['label' => 'نوع المعدة', 'value' => EquipmentRepair::inferVehicleType($record->equipment_code)],
                 ['label' => 'تاريخ البلاغ', 'value' => $record->reported_at?->format('Y-m-d H:i') ?? '—'],
-                ['label' => 'تكلفة الإصلاح', 'value' => number_format((float) $record->repair_cost, 0).' ر.س'],
                 ['label' => 'تصنيف العطل', 'value' => $record->fault_category ?: '—'],
                 ['label' => 'تقرير الإصلاح', 'value' => $record->repair_report ?: '—', 'full' => true],
             ],
@@ -551,7 +538,6 @@ class EquipmentRepairService
             'الكود',
             'نوع المعدة',
             'تاريخ البلاغ',
-            'تكلفة الإصلاح',
             'تصنيف العطل',
             'تقرير الإصلاح',
         ];
@@ -567,7 +553,6 @@ class EquipmentRepairService
                 $record->equipment_code ?? '',
                 EquipmentRepair::inferVehicleType($record->equipment_code),
                 $record->reported_at?->format('Y-m-d H:i') ?? '',
-                (float) $record->repair_cost,
                 $record->fault_category ?? '',
                 $record->repair_report ?? '',
             ];
@@ -597,13 +582,10 @@ class EquipmentRepairService
             'الفرع',
             'عدد الأعطال',
             'تصنيف العطل الأبرز',
-            'إجمالي التكلفة (ر.س)',
-            'متوسط التكلفة (ر.س)',
             'أحدث بلاغ',
         ];
 
         $rows = [];
-        $totalCost = 0.0;
         $totalCount = 0;
         foreach ($data['rows'] as $index => $row) {
             $rows[] = [
@@ -613,15 +595,12 @@ class EquipmentRepairService
                 $row['branch'],
                 (int) $row['repairs_count'],
                 $row['top_category'],
-                (float) $row['total_cost'],
-                round((float) $row['avg_cost'], 2),
                 $row['latest_reported_at'],
             ];
-            $totalCost += (float) $row['total_cost'];
             $totalCount += (int) $row['repairs_count'];
         }
 
-        $rows[] = ['', 'الإجمالي العام', '', '', $totalCount, '', $totalCost, '', ''];
+        $rows[] = ['', 'الإجمالي العام', '', '', $totalCount, '', ''];
 
         return $this->csvExportService->stream(
             filename: 'top-broken-equipment-'.now()->format('Y-m-d').'.xlsx',
@@ -645,8 +624,6 @@ class EquipmentRepairService
             'عدد البلاغات',
             'النسبة من الإجمالي %',
             'عدد المعدات المتأثرة',
-            'إجمالي التكلفة (ر.س)',
-            'متوسط التكلفة (ر.س)',
             'أبرز الفروع',
         ];
 
@@ -658,13 +635,11 @@ class EquipmentRepairService
                 (int) $cat['count'],
                 $cat['count_pct'].'%',
                 (int) $cat['unique_units'],
-                (float) $cat['total_cost'],
-                round((float) $cat['avg_cost'], 2),
                 implode('، ', $cat['top_branches']),
             ];
         }
 
-        $rows[] = ['', 'الإجمالي العام', (int) $data['total_repairs'], '100%', '', (float) $data['total_cost'], '', ''];
+        $rows[] = ['', 'الإجمالي العام', (int) $data['total_repairs'], '100%', '', ''];
 
         return $this->csvExportService->stream(
             filename: 'recurring-faults-'.now()->format('Y-m-d').'.xlsx',
