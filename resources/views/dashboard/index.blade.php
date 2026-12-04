@@ -94,9 +94,9 @@
         @if (count($workforceFleetStrip) > 0)
             <section aria-label="الموقف العام للمعدات والسائقين وموظفي الورش">
                 <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/70 shadow-lg shadow-slate-900/10 ring-1 ring-emerald-500/25">
-                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-emerald-500 bg-gradient-to-l from-slate-950 via-indigo-950 to-slate-950 px-4 py-2.5 sm:py-3 text-center text-white">
-                        <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 ring-4 ring-emerald-400/25"></span>
-                        <h2 class="text-base sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-emerald-500 bg-gradient-to-l from-slate-950 via-indigo-950 to-slate-950 px-4 py-3 text-center text-white">
+                        <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-emerald-400 ring-4 ring-emerald-400/25"></span>
+                        <h2 class="text-lg sm:text-2xl xl:text-[26px] font-black tracking-tight text-white">
                             الموقف العام للمعدات والسائقين وموظفي الورش
                         </h2>
                     </div>
@@ -109,13 +109,13 @@
                                 class="group flex flex-col justify-between overflow-hidden rounded-xl border-2 {{ $accent['border'] }} {{ $accent['bg'] }} shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
                             >
                                 <span class="block h-1.5 w-full {{ $accent['bar'] }}"></span>
-                                <div class="flex min-h-[40px] sm:min-h-[46px] items-center justify-center border-b border-slate-300/80 {{ $accent['header'] }} px-2 py-1.5 text-center">
-                                    <span class="text-[11px] sm:text-xs xl:text-[13px] font-black leading-snug">
+                                <div class="flex min-h-[54px] sm:min-h-[66px] items-center justify-center border-b border-slate-300/80 {{ $accent['header'] }} px-2 py-2 text-center">
+                                    <span class="text-sm sm:text-base xl:text-lg font-black leading-snug">
                                         {{ $box['label'] }}
                                     </span>
                                 </div>
-                                <div class="flex min-h-[60px] sm:min-h-[76px] items-center justify-center px-2 py-2 sm:py-3">
-                                    <span class="text-3xl sm:text-4xl xl:text-[44px] font-black tracking-tight tabular-nums {{ $box['color'] }} group-hover:scale-105 transition-transform duration-150">
+                                <div class="flex min-h-[68px] sm:min-h-[82px] items-center justify-center px-2 py-2.5 sm:py-3">
+                                    <span class="text-3xl sm:text-5xl font-black tracking-tight tabular-nums {{ $box['color'] }} group-hover:scale-105 transition-transform duration-150">
                                         {{ $box['value'] }}
                                     </span>
                                 </div>
@@ -130,9 +130,9 @@
         @if (count($regulatoryCombinedStrip) > 0)
             <section aria-label="موقف الأوراق النظامية للمعدات والسيارات">
                 <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/75 shadow-lg shadow-slate-900/10 ring-1 ring-amber-500/25">
-                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-slate-900 to-indigo-950 px-4 py-2.5 sm:py-3 text-center text-white">
-                        <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400 ring-4 ring-amber-400/25"></span>
-                        <h2 class="text-base sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-slate-900 to-indigo-950 px-4 py-3 text-center text-white">
+                        <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-amber-400 ring-4 ring-amber-400/25"></span>
+                        <h2 class="text-lg sm:text-2xl xl:text-[26px] font-black tracking-tight text-white">
                             موقف الأوراق النظامية للمعدات والسيارات
                         </h2>
                     </div>
@@ -141,8 +141,8 @@
                         @foreach ($regulatoryCombinedStrip as $docGroup)
                             <div class="flex flex-col overflow-hidden rounded-xl border-2 {{ $docGroup['border'] }} bg-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md">
                                 <span class="block h-1.5 w-full {{ $docGroup['bar'] }}"></span>
-                                <div class="flex min-h-[42px] items-center justify-center border-b-2 border-slate-900 {{ $docGroup['header'] }} px-2.5 py-2 text-center">
-                                    <span class="text-sm sm:text-base xl:text-lg font-black tracking-tight">
+                                <div class="flex min-h-[48px] items-center justify-center border-b-2 border-slate-900 {{ $docGroup['header'] }} px-3 py-2.5 text-center">
+                                    <span class="text-base sm:text-lg xl:text-xl font-black tracking-tight">
                                         {{ $docGroup['title'] }}
                                     </span>
                                 </div>
@@ -153,11 +153,11 @@
                                             href="{{ route($sub['route'], $sub['params'] ?? []) }}"
                                             class="group flex flex-col justify-between {{ $subIdx === 0 ? 'bg-white hover:bg-slate-50' : 'bg-sky-50/55 hover:bg-sky-100/60' }} transition-colors"
                                         >
-                                            <div class="border-b border-slate-200 {{ $subIdx === 0 ? 'bg-slate-100/80 text-slate-900' : 'bg-sky-100/75 text-sky-950' }} px-2 py-1.5 text-center">
-                                                <span class="text-xs sm:text-sm font-black">{{ $sub['label'] }}</span>
+                                            <div class="border-b border-slate-200 {{ $subIdx === 0 ? 'bg-slate-100/90 text-slate-950' : 'bg-sky-100/80 text-sky-950' }} px-2 py-2 text-center">
+                                                <span class="text-sm sm:text-base xl:text-lg font-black">{{ $sub['label'] }}</span>
                                             </div>
-                                            <div class="flex min-h-[60px] sm:min-h-[74px] items-center justify-center px-2 py-2.5">
-                                                <span class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums {{ $docGroup['color'] }} group-hover:scale-105 transition-transform">
+                                            <div class="flex min-h-[66px] sm:min-h-[82px] items-center justify-center px-2 py-3">
+                                                <span class="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight tabular-nums {{ $docGroup['color'] }} group-hover:scale-105 transition-transform">
                                                     {{ $sub['value'] }}
                                                 </span>
                                             </div>
@@ -179,7 +179,7 @@
                         <div class="min-w-0 w-full group flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
                             <a
                                 href="{{ route($card['route'], $card['route_params'] ?? []) }}"
-                                class="flex min-h-[46px] sm:min-h-[54px] items-center justify-center bg-slate-900 px-2.5 sm:px-3 py-2 sm:py-2.5 text-center text-sm sm:text-lg xl:text-xl font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
+                                class="flex min-h-[48px] sm:min-h-[58px] items-center justify-center bg-slate-900 px-3 py-2.5 text-center text-base sm:text-xl xl:text-[22px] font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
                             >
                                 <span>{{ $card['title'] }}</span>
                             </a>
@@ -188,7 +188,7 @@
                                 <thead>
                                     <tr class="border-b-2 border-black bg-slate-100/80">
                                         @foreach ($card['cells'] as $cell)
-                                            <th scope="col" class="border-e-2 border-black last:border-e-0 px-1 sm:px-2 py-2 sm:py-2.5 text-center text-[11px] sm:text-sm xl:text-[15px] font-black leading-tight sm:leading-snug text-black break-words">
+                                            <th scope="col" class="border-e-2 border-black last:border-e-0 px-2 sm:px-2.5 py-2.5 sm:py-3 text-center text-xs sm:text-base xl:text-[17px] font-black leading-snug text-black break-words">
                                                 {{ $cell['label'] }}
                                             </th>
                                         @endforeach
@@ -233,7 +233,7 @@
                         {{-- Dark Navy Header Bar --}}
                         <a
                             href="{{ route($card['route'], $card['route_params'] ?? []) }}"
-                            class="flex min-h-[48px] sm:min-h-[64px] items-center justify-center bg-slate-900 px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-lg xl:text-xl font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
+                            class="flex min-h-[52px] sm:min-h-[68px] items-center justify-center bg-slate-900 px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center text-sm sm:text-lg xl:text-[21px] font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
                         >
                             <span>{{ $card['title'] }}</span>
                         </a>
@@ -243,7 +243,7 @@
                             <thead>
                                 <tr class="border-b-2 border-black bg-slate-100/80">
                                     @foreach ($card['cells'] as $cell)
-                                        <th scope="col" class="border-e-2 border-black last:border-e-0 {{ ! empty($card['compact_two']) ? 'px-1.5 sm:px-2 py-2 sm:py-2.5 text-[11px] sm:text-sm xl:text-[15px]' : 'px-2 sm:px-2.5 py-2 sm:py-2.5 text-xs sm:text-base' }} text-center font-black leading-tight sm:leading-snug text-black break-words">
+                                        <th scope="col" class="border-e-2 border-black last:border-e-0 {{ ! empty($card['compact_two']) ? 'px-2 py-2.5 text-xs sm:text-base xl:text-[17px]' : 'px-2.5 py-2.5 text-sm sm:text-base xl:text-lg' }} text-center font-black leading-snug text-black break-words">
                                             {{ $cell['label'] }}
                                         </th>
                                     @endforeach
@@ -403,7 +403,7 @@
                                         @foreach ($yearCard['cells'] as $cell)
                                             <th
                                                 scope="col"
-                                                class="{{ $loop->first ? 'border-e border-slate-400' : (! $loop->parent->last ? 'border-e-2 border-black' : '') }} {{ ! empty($yearCard['is_total']) ? 'bg-amber-100/70' : '' }} px-1.5 py-2 text-center text-[11px] sm:text-xs font-black leading-tight text-black"
+                                                class="{{ $loop->first ? 'border-e border-slate-400' : (! $loop->parent->last ? 'border-e-2 border-black' : '') }} {{ ! empty($yearCard['is_total']) ? 'bg-amber-100/70' : '' }} px-1.5 py-2.5 text-center text-xs sm:text-sm xl:text-base font-black leading-tight text-black"
                                             >
                                                 {{ $cell['label'] }}
                                             </th>
@@ -452,7 +452,7 @@
                         <div class="{{ $cardSpanClass }} group flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
                             <a
                                 href="{{ route($card['route'], $card['route_params'] ?? []) }}"
-                                class="flex min-h-[48px] sm:min-h-[64px] items-center justify-center bg-slate-900 px-2 sm:px-3 py-2 sm:py-3 text-center text-xs sm:text-lg xl:text-xl font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
+                                class="flex min-h-[52px] sm:min-h-[68px] items-center justify-center bg-slate-900 px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-center text-sm sm:text-lg xl:text-[21px] font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
                             >
                                 <span>{{ $card['title'] }}</span>
                             </a>
@@ -461,7 +461,7 @@
                                 <thead>
                                     <tr class="border-b-2 border-black bg-slate-100/80">
                                         @foreach ($card['cells'] as $cell)
-                                            <th scope="col" class="border-e-2 border-black last:border-e-0 px-2 sm:px-2.5 py-2 sm:py-2.5 text-xs sm:text-base text-center font-black leading-tight sm:leading-snug text-black break-words">
+                                            <th scope="col" class="border-e-2 border-black last:border-e-0 px-2.5 py-2.5 text-sm sm:text-base xl:text-lg text-center font-black leading-snug text-black break-words">
                                                 {{ $cell['label'] }}
                                             </th>
                                         @endforeach
