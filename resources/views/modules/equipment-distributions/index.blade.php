@@ -204,7 +204,7 @@
                 @elseif ($currentView === 'site_summary')
                     @include('modules.equipment-distributions._site_summary', ['siteSummary' => $siteSummary])
                 @elseif ($currentView === 'equipment_drivers')
-                    @include('modules.equipment-distributions._equipment_drivers', ['equipmentDriversSummary' => $equipmentDriversSummary])
+                    @include('modules.equipment-distributions._equipment_drivers', ['equipmentDriversSummary' => $equipmentDriversSummary, 'filters' => $filters])
                 @else
                     @include('modules.equipment-distributions._table', ['records' => $records])
                 @endif

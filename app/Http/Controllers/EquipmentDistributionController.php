@@ -55,6 +55,7 @@ class EquipmentDistributionController extends Controller
                     'summary' => $summary,
                     'siteSummary' => $siteSummary,
                     'equipmentDriversSummary' => $equipmentDriversSummary,
+                    'filters' => $filters,
                 ])->render(),
                 'export_url' => route('equipment-distributions.export', array_filter($filters)),
                 'total' => $records->total(),
@@ -119,6 +120,22 @@ class EquipmentDistributionController extends Controller
     public function export(FilterEquipmentDistributionsRequest $request): StreamedResponse
     {
         return $this->service->exportCsv($request->filters());
+    }
+
+    public function exportEquipmentDrivers(FilterEquipmentDistributionsRequest $request): StreamedResponse
+    {
+        return $this->service->exportEquipmentDriversExcel($request->filters());
+    }
+
+    public function printEquipmentDrivers(FilterEquipmentDistributionsRequest $request): View
+    {
+        $filters = $request->filters();
+
+        return view('modules.equipment-distributions.print-equipment-drivers', [
+            'title' => 'إجمالي المعدات والسائقين حسب نوع المعدة',
+            'equipmentDriversSummary' => $this->service->summaryEquipmentAndDrivers($filters),
+            'filters' => $filters,
+        ]);
     }
 
     public function downloadTemplate(): StreamedResponse

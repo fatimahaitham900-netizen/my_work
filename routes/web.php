@@ -249,6 +249,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware('page.access:equipment_distributions')->prefix('equipment-distributions')->name('equipment-distributions.')->group(function (): void {
         Route::get('/', [EquipmentDistributionController::class, 'index'])->name('index');
         Route::get('/export', [EquipmentDistributionController::class, 'export'])->name('export');
+        Route::get('/equipment-drivers/export', [EquipmentDistributionController::class, 'exportEquipmentDrivers'])->name('equipment-drivers.export');
+        Route::get('/equipment-drivers/print', [EquipmentDistributionController::class, 'printEquipmentDrivers'])->name('equipment-drivers.print');
         Route::get('/import/template', [EquipmentDistributionController::class, 'downloadTemplate'])->name('import.template');
         Route::post('/import', [EquipmentDistributionController::class, 'directImport'])->name('import.direct');
         Route::match(['post', 'delete'], '/purge-all', [EquipmentDistributionController::class, 'purgeAll'])->name('purge-all');

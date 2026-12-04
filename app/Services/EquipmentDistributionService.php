@@ -538,4 +538,64 @@ class EquipmentDistributionService
             $rows,
         );
     }
+
+    /**
+     * Export the grouped equipment-and-drivers summary as a styled RTL Excel (.xlsx) workbook.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function exportEquipmentDriversExcel(array $filters = []): StreamedResponse
+    {
+        $summary = $this->summaryEquipmentAndDrivers($filters);
+        $rowsList = $summary['rows'] ?? [];
+        $totals = $summary['totals'] ?? [
+            'company_total' => 0,
+            'company_drivers' => 0,
+            'external_drivers' => 0,
+            'no_driver_count' => 0,
+            'broken_count' => 0,
+        ];
+
+        $headers = [
+            'م',
+            'نوع المعدة',
+            'إجمالي الشركة',
+            'سائقين على كفالة الشركة',
+            'سائقين عمالة خارجية',
+            'معدات بدون سائق',
+            'المعدات المتعطلة',
+        ];
+
+        $rows = [];
+        foreach ($rowsList as $index => $row) {
+            $rows[] = [
+                $index + 1,
+                $row['type'],
+                (int) $row['company_total'],
+                (int) $row['company_drivers'],
+                (int) $row['external_drivers'],
+                (int) $row['no_driver_count'],
+                (int) $row['broken_count'],
+            ];
+        }
+
+        $rows[] = [
+            '',
+            'الإجمالي العام',
+            (int) $totals['company_total'],
+            (int) $totals['company_drivers'],
+            (int) $totals['external_drivers'],
+            (int) $totals['no_driver_count'],
+            (int) $totals['broken_count'],
+        ];
+
+        return $this->csvExportService->stream(
+            filename: 'equipment-drivers-summary-'.now()->format('Y-m-d').'.xlsx',
+            auditableClass: EquipmentDistribution::class,
+            headers: $headers,
+            rows: $rows,
+            filters: array_merge(['view' => 'equipment_drivers'], $filters),
+            sheetTitle: 'إجمالي المعدات والسائقين حسب نوع المعدة',
+        );
+    }
 }

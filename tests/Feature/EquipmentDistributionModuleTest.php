@@ -220,11 +220,35 @@ it('builds the combined equipment and drivers summary linked across distribution
         ->get(route('equipment-distributions.index', ['view' => 'equipment_drivers']))
         ->assertOk()
         ->assertSee('إجمالي المعدات والسائقين')
+        ->assertSee('تصدير Excel مرتب')
+        ->assertSee('طباعة A4 عمودي')
         ->assertSee('إجمالي الشركة')
         ->assertSee('سائقين على كفالة الشركة')
         ->assertSee('سائقين عمالة خارجية')
         ->assertSee('معدات بدون سائق')
         ->assertSee('المعدات المتعطلة')
+        ->assertSee('شيولات')
+        ->assertSee('قلابات');
+
+    // Ordered Excel export (.xlsx)
+    $xlsxBinary = $this->actingAs($admin)
+        ->get(route('equipment-distributions.equipment-drivers.export'))
+        ->assertOk()
+        ->streamedContent();
+
+    $xlsxText = extractExportText($xlsxBinary);
+    expect(str_starts_with($xlsxBinary, 'PK'))->toBeTrue()
+        ->and($xlsxText)->toContain('شيولات')
+        ->and($xlsxText)->toContain('قلابات')
+        ->and($xlsxText)->toContain('الإجمالي العام');
+
+    // Portrait A4 ready-to-print page
+    $this->actingAs($admin)
+        ->get(route('equipment-distributions.equipment-drivers.print'))
+        ->assertOk()
+        ->assertSee('A4 portrait')
+        ->assertSee('إجمالي المعدات والسائقين حسب نوع المعدة')
+        ->assertSee('الإجمالي العام')
         ->assertSee('شيولات')
         ->assertSee('قلابات');
 });
