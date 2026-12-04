@@ -167,6 +167,14 @@ final class SystemPages
                 'category' => 'التقارير',
                 'icon' => 'accident-claims',
             ],
+            'equipment_repairs' => [
+                'key' => 'equipment_repairs',
+                'label' => 'إصلاح المعدات والسيارات',
+                'route' => 'equipment-repairs.index',
+                'pattern' => 'equipment-repairs.*',
+                'category' => 'التقارير',
+                'icon' => 'repair',
+            ],
         ];
     }
 

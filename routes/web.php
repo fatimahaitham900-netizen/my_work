@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\EquipmentBreakdownController;
 use App\Http\Controllers\EquipmentDistributionController;
+use App\Http\Controllers\EquipmentRepairController;
 use App\Http\Controllers\FinancialSupportController;
 use App\Http\Controllers\IdleProjectEquipmentController;
 use App\Http\Controllers\MaintenanceDeviationController;
@@ -284,5 +285,19 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/{accidentClaim}', [AccidentClaimController::class, 'show'])->name('show');
         Route::put('/{accidentClaim}', [AccidentClaimController::class, 'update'])->name('update');
         Route::delete('/{accidentClaim}', [AccidentClaimController::class, 'destroy'])->name('destroy');
+    });
+
+    // Module 18: إصلاح المعدات والسيارات
+    Route::middleware('page.access:equipment_repairs')->prefix('equipment-repairs')->name('equipment-repairs.')->group(function (): void {
+        Route::get('/', [EquipmentRepairController::class, 'index'])->name('index');
+        Route::get('/export', [EquipmentRepairController::class, 'export'])->name('export');
+        Route::get('/technical-report/print', [EquipmentRepairController::class, 'printTechnicalReport'])->name('technical-report.print');
+        Route::get('/import/template', [EquipmentRepairController::class, 'downloadTemplate'])->name('import.template');
+        Route::post('/import', [EquipmentRepairController::class, 'directImport'])->name('import.direct');
+        Route::match(['post', 'delete'], '/purge-all', [EquipmentRepairController::class, 'purgeAll'])->name('purge-all');
+        Route::post('/', [EquipmentRepairController::class, 'store'])->name('store');
+        Route::get('/{equipmentRepair}', [EquipmentRepairController::class, 'show'])->name('show');
+        Route::put('/{equipmentRepair}', [EquipmentRepairController::class, 'update'])->name('update');
+        Route::delete('/{equipmentRepair}', [EquipmentRepairController::class, 'destroy'])->name('destroy');
     });
 });

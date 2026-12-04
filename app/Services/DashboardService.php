@@ -17,6 +17,7 @@ use App\Models\DashboardMetric;
 use App\Models\Driver;
 use App\Models\EquipmentBreakdown;
 use App\Models\EquipmentDistribution;
+use App\Models\EquipmentRepair;
 use App\Models\FinancialSupportTransfer;
 use App\Models\IdleProjectEquipment;
 use App\Models\OwnershipTransfer;
@@ -79,7 +80,7 @@ class DashboardService
             ];
         }
 
-        foreach (['transport_violations', 'spare_part_transfers', 'car_breakdowns', 'idle_project_equipment', 'financial_support', 'maintenance_deviations', 'rental_equipment', 'registration_amendments', 'car_regulatory_documents'] as $extraKey) {
+        foreach (['transport_violations', 'spare_part_transfers', 'car_breakdowns', 'idle_project_equipment', 'financial_support', 'maintenance_deviations', 'rental_equipment', 'registration_amendments', 'car_regulatory_documents', 'equipment_repairs'] as $extraKey) {
             if (isset($summary['navigation_extras'][$extraKey])) {
                 $moduleCounts[$extraKey] = $summary['navigation_extras'][$extraKey];
             }
@@ -882,6 +883,13 @@ class DashboardService
                     'critical' => $carRegTotal,
                     'title' => 'الأوراق النظامية للسيارات',
                     'route' => 'car-regulatory-documents.index',
+                    'route_params' => [],
+                ],
+                'equipment_repairs' => [
+                    'active' => EquipmentRepair::query()->count(),
+                    'critical' => 0,
+                    'title' => 'إصلاح المعدات والسيارات',
+                    'route' => 'equipment-repairs.index',
                     'route_params' => [],
                 ],
             ],

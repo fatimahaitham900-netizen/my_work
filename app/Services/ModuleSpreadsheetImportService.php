@@ -14,6 +14,7 @@ use App\Models\CarBreakdown;
 use App\Models\CarRegulatoryDocument;
 use App\Models\Driver;
 use App\Models\EquipmentDistribution;
+use App\Models\EquipmentRepair;
 use App\Models\FinancialSupportMonth;
 use App\Models\FinancialSupportTransfer;
 use App\Models\IdleProjectEquipment;
@@ -559,6 +560,24 @@ class ModuleSpreadsheetImportService
                 'template_sample' => ['1', 'C_000120', 'الرياض', 'شركة المقاولات', 'حادث بسيط تم التقييم'],
             ],
 
+            'equipment-repairs' => [
+                'model' => EquipmentRepair::class,
+                'dictionary' => [
+                    'row_no' => ['م', 'الرقم', 'row_no'],
+                    'branch' => ['الفرع', 'فرع', 'branch'],
+                    'site_location' => ['الموقع', 'الورشة', 'المشروع', 'site_location', 'location'],
+                    'equipment_code' => ['الكود', 'كود المعدة', 'كود السيارة', 'الرمز', 'equipment_code', 'code'],
+                    'reported_at' => ['تاريخ البلاغ', 'التاريخ', 'تاريخ الإصلاح', 'reported_at', 'date'],
+                    'repair_cost' => ['تكلفة الاصلاح', 'تكلفة الإصلاح', 'التكلفة', 'المبلغ', 'repair_cost', 'cost'],
+                    'repair_report' => ['تقرير الاصلاح', 'تقرير الإصلاح', 'التقرير', 'العطل', 'الوصف', 'repair_report', 'notes'],
+                ],
+                'dates' => ['reported_at'],
+                'integers' => ['row_no'],
+                'decimals' => ['repair_cost'],
+                'template_headers' => ['م', 'الفرع', 'الموقع', 'الكود', 'تاريخ البلاغ', 'تكلفة الاصلاح', 'تقرير الاصلاح'],
+                'template_sample' => ['1', 'فرع نجران', 'الورشة المركزية بنجران', 'TR_000075', '2026-10-01', '1500', 'تغيير قماشات وخراطة ديسكات'],
+            ],
+
             default => throw new InvalidArgumentException("Unsupported import module: {$module}"),
         };
     }
@@ -914,6 +933,10 @@ class ModuleSpreadsheetImportService
                 : AccidentClaim::TYPE_CAR_ACCIDENT;
             $attributes['estimated_cost'] = $attributes['estimated_cost'] ?? 0;
             $attributes['compensation_amount'] = $attributes['compensation_amount'] ?? 0;
+        } elseif ($module === 'equipment-repairs') {
+            $attributes['repair_cost'] = $attributes['repair_cost'] ?? 0;
+            $attributes['report_month'] = $attributes['report_month'] ?? '2026-10';
+            $attributes['fault_category'] = EquipmentRepair::classifyFault($attributes['repair_report'] ?? null);
         }
 
         if (! empty($exactHeaderMap)) {
