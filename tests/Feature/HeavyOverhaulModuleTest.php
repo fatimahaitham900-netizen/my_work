@@ -8,6 +8,7 @@ use App\Enums\RepairStatus;
 use App\Models\EquipmentBreakdown;
 use App\Models\EquipmentRepair;
 use App\Models\User;
+use App\Support\SystemPages;
 use Database\Seeders\NovemberEquipmentRepairsSeeder;
 use Database\Seeders\OctoberEquipmentRepairsSeeder;
 
@@ -100,7 +101,9 @@ it('renders heavy overhauls page combining workshop critical overhauls and execu
         ->and(extractExportText($xlsxSummary))->toContain('عمرات وتوضيب المكائن والمحركات');
 });
 
-it('enforces page access permission on heavy overhauls page', function (): void {
+it('keeps heavy overhauls out of sidebar while enforcing equipment_repairs access permission', function (): void {
+    expect(SystemPages::keys())->not->toContain('heavy_overhauls');
+
     EquipmentRepair::factory()->create(['repair_report' => 'عمرة ماكينة كاملة']);
     $restricted = User::factory()->executiveViewer()->create(['allowed_pages' => ['dashboard']]);
     $viewer = User::factory()->executiveViewer()->create();
@@ -112,5 +115,9 @@ it('enforces page access permission on heavy overhauls page', function (): void 
     $this->actingAs($viewer)
         ->get(route('heavy-overhauls.index'))
         ->assertOk();
-});
 
+    $this->actingAs($viewer)
+        ->get(route('equipment-repairs.index'))
+        ->assertOk()
+        ->assertSee(route('heavy-overhauls.index'));
+});

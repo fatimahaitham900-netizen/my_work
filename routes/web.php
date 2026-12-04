@@ -302,8 +302,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::delete('/{equipmentRepair}', [EquipmentRepairController::class, 'destroy'])->name('destroy');
     });
 
-    // Module 19: عمرات المكائن والجيرات (الأعطال الثقيلة)
-    Route::middleware('page.access:heavy_overhauls')->prefix('heavy-overhauls')->name('heavy-overhauls.')->group(function (): void {
+    // عمرات المكائن والجيرات (الأعطال الثقيلة - مرتبطة بصلاحية إصلاح المعدات)
+    Route::middleware('page.access:equipment_repairs')->prefix('heavy-overhauls')->name('heavy-overhauls.')->group(function (): void {
         Route::get('/', [HeavyOverhaulController::class, 'index'])->name('index');
         Route::get('/export', [HeavyOverhaulController::class, 'export'])->name('export');
         Route::get('/print', [HeavyOverhaulController::class, 'print'])->name('print');

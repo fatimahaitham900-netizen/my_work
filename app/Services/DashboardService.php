@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Cache;
 
 class DashboardService
 {
-    public const string CACHE_KEY = 'executive_dashboard.summary.v27';
+    public const string CACHE_KEY = 'executive_dashboard.summary.v28';
 
     public const int CACHE_TTL_SECONDS = 300;
 
@@ -80,7 +80,7 @@ class DashboardService
             ];
         }
 
-        foreach (['transport_violations', 'spare_part_transfers', 'car_breakdowns', 'idle_project_equipment', 'financial_support', 'maintenance_deviations', 'rental_equipment', 'registration_amendments', 'car_regulatory_documents', 'equipment_repairs', 'heavy_overhauls'] as $extraKey) {
+        foreach (['transport_violations', 'spare_part_transfers', 'car_breakdowns', 'idle_project_equipment', 'financial_support', 'maintenance_deviations', 'rental_equipment', 'registration_amendments', 'car_regulatory_documents', 'equipment_repairs'] as $extraKey) {
             if (isset($summary['navigation_extras'][$extraKey])) {
                 $moduleCounts[$extraKey] = $summary['navigation_extras'][$extraKey];
             }
@@ -892,17 +892,6 @@ class DashboardService
                     'route' => 'equipment-repairs.index',
                     'route_params' => [],
                 ],
-                'heavy_overhauls' => (static function (): array {
-                    $overhaulKpis = app(HeavyOverhaulService::class)->kpis();
-
-                    return [
-                        'active' => $overhaulKpis['total'],
-                        'critical' => $overhaulKpis['workshop_count'],
-                        'title' => 'عمرات المكائن والجيرات',
-                        'route' => 'heavy-overhauls.index',
-                        'route_params' => [],
-                    ];
-                })(),
             ],
         ];
     }

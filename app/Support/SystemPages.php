@@ -175,14 +175,6 @@ final class SystemPages
                 'category' => 'التقارير',
                 'icon' => 'repair',
             ],
-            'heavy_overhauls' => [
-                'key' => 'heavy_overhauls',
-                'label' => 'عمرات المكائن والجيرات',
-                'route' => 'heavy-overhauls.index',
-                'pattern' => 'heavy-overhauls.*',
-                'category' => 'التقارير',
-                'icon' => 'overhaul',
-            ],
         ];
     }
 

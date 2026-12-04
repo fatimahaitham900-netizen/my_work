@@ -158,6 +158,12 @@
         >
             <x-slot:actions>
                 <a
+                    href="{{ route('equipment-repairs.index') }}"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 transition"
+                >
+                    <span>سجل إصلاح المعدات</span>
+                </a>
+                <a
                     :href="'{{ route('heavy-overhauls.print') }}?' + new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '' && v !== null))).toString()"
                     target="_blank"
                     class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition"
