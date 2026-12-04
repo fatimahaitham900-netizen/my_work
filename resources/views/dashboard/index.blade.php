@@ -171,44 +171,71 @@
             </section>
         @endif
 
-        {{-- Compact Row: السائقين + الورش --}}
+        {{-- Compact Row: السائقين المتوقفين جوار الأعطال بالورش (تصميم تنفيذي ملفت للانتباه) --}}
         @if (count($topGroupedCards) > 0)
-            <section aria-label="ملخص السائقين والورش والأوراق النظامية">
+            @php
+                $topGroupVisualThemes = [
+                    'stopped_drivers_status' => [
+                        'outer_ring' => 'ring-purple-500/25',
+                        'header_bg' => 'border-b-2 border-purple-400 bg-gradient-to-l from-slate-950 via-purple-950 to-slate-950',
+                        'dot' => 'bg-purple-400 ring-purple-400/25',
+                        'grid' => 'grid-cols-2',
+                        'cells' => [
+                            ['bar' => 'bg-purple-600', 'border' => 'border-purple-700', 'header' => 'bg-purple-50 text-purple-950', 'bg' => 'bg-purple-50/55 hover:bg-white'],
+                            ['bar' => 'bg-amber-500', 'border' => 'border-amber-600', 'header' => 'bg-amber-50 text-amber-950', 'bg' => 'bg-amber-50/55 hover:bg-white'],
+                        ],
+                    ],
+                    'workshop_breakdowns_status' => [
+                        'outer_ring' => 'ring-rose-500/25',
+                        'header_bg' => 'border-b-2 border-rose-500 bg-gradient-to-l from-slate-950 via-rose-950 to-slate-950',
+                        'dot' => 'bg-rose-400 ring-rose-400/25',
+                        'grid' => 'grid-cols-1 sm:grid-cols-3',
+                        'cells' => [
+                            ['bar' => 'bg-rose-600', 'border' => 'border-rose-700', 'header' => 'bg-rose-50 text-rose-950', 'bg' => 'bg-rose-50/55 hover:bg-white'],
+                            ['bar' => 'bg-blue-600', 'border' => 'border-blue-700', 'header' => 'bg-blue-50 text-blue-950', 'bg' => 'bg-blue-50/55 hover:bg-white'],
+                            ['bar' => 'bg-purple-600', 'border' => 'border-purple-700', 'header' => 'bg-purple-50 text-purple-950', 'bg' => 'bg-purple-50/55 hover:bg-white'],
+                        ],
+                    ],
+                ];
+            @endphp
+            <section aria-label="ملخص السائقين المتوقفين والأعطال بالورش">
                 <div class="executive-top-groups">
                     @foreach ($topGroupedCards as $card)
-                        <div class="min-w-0 w-full group flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
+                        @php
+                            $theme = $topGroupVisualThemes[$card['key']] ?? $topGroupVisualThemes['workshop_breakdowns_status'];
+                        @endphp
+                        <div class="min-w-0 w-full flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/75 shadow-lg shadow-slate-900/10 ring-1 {{ $theme['outer_ring'] }}">
                             <a
                                 href="{{ route($card['route'], $card['route_params'] ?? []) }}"
-                                class="flex min-h-[48px] sm:min-h-[58px] items-center justify-center bg-slate-900 px-3 py-2.5 text-center text-base sm:text-xl xl:text-[22px] font-black leading-snug tracking-tight text-white group-hover:bg-black transition-colors"
+                                class="flex min-h-[52px] sm:min-h-[58px] items-center justify-center gap-2.5 {{ $theme['header_bg'] }} px-3 py-2.5 text-center text-white transition-opacity hover:opacity-95"
                             >
-                                <span>{{ $card['title'] }}</span>
+                                <span class="inline-block h-3 w-3 shrink-0 rounded-full ring-4 {{ $theme['dot'] }}"></span>
+                                <span class="text-lg sm:text-xl xl:text-2xl font-black leading-snug tracking-tight">{{ $card['title'] }}</span>
                             </a>
 
-                            <table class="w-full flex-1 table-fixed border-collapse">
-                                <thead>
-                                    <tr class="border-b-2 border-black bg-slate-100/80">
-                                        @foreach ($card['cells'] as $cell)
-                                            <th scope="col" class="border-e-2 border-black last:border-e-0 px-2 sm:px-2.5 py-2.5 sm:py-3 text-center text-xs sm:text-base xl:text-[17px] font-black leading-snug text-black break-words">
+                            <div class="grid flex-1 {{ $theme['grid'] }} gap-2.5 p-2.5 sm:gap-3 sm:p-3">
+                                @foreach ($card['cells'] as $cellIdx => $cell)
+                                    @php
+                                        $cellTheme = $theme['cells'][$cellIdx] ?? $theme['cells'][0];
+                                    @endphp
+                                    <a
+                                        href="{{ route($cell['route'] ?? $card['route'], $cell['params'] ?? []) }}"
+                                        class="group flex flex-col justify-between overflow-hidden rounded-xl border-2 {{ $cellTheme['border'] }} {{ $cellTheme['bg'] }} shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+                                    >
+                                        <span class="block h-1.5 w-full {{ $cellTheme['bar'] }}"></span>
+                                        <div class="flex min-h-[48px] sm:min-h-[56px] items-center justify-center border-b border-slate-300/80 {{ $cellTheme['header'] }} px-2 py-2 text-center">
+                                            <span class="text-sm sm:text-base xl:text-lg font-black leading-snug break-words">
                                                 {{ $cell['label'] }}
-                                            </th>
-                                        @endforeach
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        @foreach ($card['cells'] as $cell)
-                                            <td class="border-e-2 border-black last:border-e-0 p-0 text-center bg-white">
-                                                <a
-                                                    href="{{ route($cell['route'] ?? $card['route'], $cell['params'] ?? []) }}"
-                                                    class="flex h-full min-h-[60px] sm:min-h-[78px] w-full items-center justify-center px-1 sm:px-2 py-2.5 sm:py-3 text-2xl sm:text-4xl xl:text-[42px] font-black tracking-tight tabular-nums {{ $colorClasses[$cell['color']] ?? 'text-black' }} hover:bg-slate-50/90 transition-colors"
-                                                >
-                                                    {{ $cell['value'] }}
-                                                </a>
-                                            </td>
-                                        @endforeach
-                                    </tr>
-                                </tbody>
-                            </table>
+                                            </span>
+                                        </div>
+                                        <div class="flex min-h-[68px] sm:min-h-[84px] items-center justify-center px-2 py-2.5 sm:py-3">
+                                            <span class="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight tabular-nums {{ $colorClasses[$cell['color']] ?? 'text-black' }} group-hover:scale-105 transition-transform duration-150">
+                                                {{ $cell['value'] }}
+                                            </span>
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
                         </div>
                     @endforeach
                 </div>

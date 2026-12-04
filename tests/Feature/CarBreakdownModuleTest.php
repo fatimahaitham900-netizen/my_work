@@ -171,6 +171,6 @@ it('classifies cars vs buses and displays separate dashboard cards for cars and 
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('موقف الأعطال بالورش')
-        ->assertSee('إجمالي السيارات المتعطلة')
-        ->assertSee('إجمالي الباصات المتعطلة');
+        ->assertSee('سيارات متعطلة')
+        ->assertSee('باصات متعطلة');
 });

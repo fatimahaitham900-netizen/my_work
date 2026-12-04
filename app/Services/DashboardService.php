@@ -428,7 +428,7 @@ class DashboardService
                 'wide' => true,
                 'cells' => [
                     [
-                        'label' => 'إجمالي المعدات المتعطلة',
+                        'label' => 'معدات متعطلة',
                         'value' => number_format($breakdownsTotal),
                         'color' => 'text-rose-600',
                         'tinted' => false,
@@ -436,7 +436,7 @@ class DashboardService
                         'params' => [],
                     ],
                     [
-                        'label' => 'إجمالي السيارات المتعطلة',
+                        'label' => 'سيارات متعطلة',
                         'value' => number_format($carBreakdownsCarsTotal),
                         'color' => 'text-blue-600',
                         'tinted' => false,
@@ -444,7 +444,7 @@ class DashboardService
                         'params' => ['vehicle_category' => CarBreakdown::CATEGORY_CAR],
                     ],
                     [
-                        'label' => 'إجمالي الباصات المتعطلة',
+                        'label' => 'باصات متعطلة',
                         'value' => number_format($carBreakdownsBusesTotal),
                         'color' => 'text-purple-700',
                         'tinted' => false,
