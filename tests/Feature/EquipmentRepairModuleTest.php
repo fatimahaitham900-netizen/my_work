@@ -53,6 +53,10 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->get(route('equipment-repairs.index', ['view' => 'top_equipment']))
         ->assertOk()
         ->assertSee('TR_000047')
+        ->assertSee('2026-11-23')
+        ->assertSee('2026-11-01')
+        ->assertSee('2026-10-07')
+        ->assertSee('تم تغير جلبة دقاق داخلية')
         ->assertDontSee('إجمالي التكلفة')
         ->assertDontSee('متوسط الإصلاح');
 

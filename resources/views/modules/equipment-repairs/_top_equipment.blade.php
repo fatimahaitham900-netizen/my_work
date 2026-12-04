@@ -91,12 +91,12 @@
                                     {{ $row['top_category'] }}
                                 </span>
                             </td>
-                            <td class="min-w-72 max-w-md px-4 py-3 text-start">
-                                <ul class="space-y-1 text-xs font-bold text-slate-800">
+                            <td class="min-w-80 max-w-xl px-4 py-3 text-start">
+                                <ul class="divide-y divide-slate-100 text-xs font-bold text-slate-800">
                                     @foreach ($row['recent_reports'] as $rep)
-                                        <li class="flex items-start gap-1.5 leading-snug">
-                                            <span class="mt-0.5 shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-700 tabular-nums">{{ $rep['date'] }}</span>
-                                            <span>{{ \Illuminate\Support\Str::limit($rep['report'], 70) }}</span>
+                                        <li class="flex items-start gap-2 py-1 first:pt-0 last:pb-0 leading-snug">
+                                            <span class="mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums {{ ($rep['report_month'] ?? '') === '2026-10' ? 'bg-amber-100 text-amber-950' : 'bg-sky-100 text-sky-950' }}">{{ $rep['date'] }}</span>
+                                            <span>{{ $rep['report'] }}</span>
                                         </li>
                                     @endforeach
                                 </ul>

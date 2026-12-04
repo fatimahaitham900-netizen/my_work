@@ -185,10 +185,9 @@ class EquipmentRepairService
 
             $reportsList = $items
                 ->sortByDesc('reported_at')
-                ->take(4)
                 ->map(static fn (EquipmentRepair $r): array => [
                     'date' => $r->reported_at?->format('Y-m-d') ?? '—',
-                    'cost' => (float) $r->repair_cost,
+                    'report_month' => $r->report_month,
                     'category' => $r->fault_category ?: 'غير محدد',
                     'report' => $r->repair_report ?: 'بدون وصف',
                 ])
@@ -583,11 +582,17 @@ class EquipmentRepairService
             'عدد الأعطال',
             'تصنيف العطل الأبرز',
             'أحدث بلاغ',
+            'ملخص الأعطال المسجلة (التاريخ والعطل)',
         ];
 
         $rows = [];
         $totalCount = 0;
         foreach ($data['rows'] as $index => $row) {
+            $summaryLines = array_map(
+                static fn (array $rep): string => sprintf('[%s] %s', $rep['date'], $rep['report']),
+                $row['recent_reports'],
+            );
+
             $rows[] = [
                 $index + 1,
                 $row['equipment_code'],
@@ -596,11 +601,12 @@ class EquipmentRepairService
                 (int) $row['repairs_count'],
                 $row['top_category'],
                 $row['latest_reported_at'],
+                implode(' | ', $summaryLines),
             ];
             $totalCount += (int) $row['repairs_count'];
         }
 
-        $rows[] = ['', 'الإجمالي العام', '', '', $totalCount, '', ''];
+        $rows[] = ['', 'الإجمالي العام', '', '', $totalCount, '', '', ''];
 
         return $this->csvExportService->stream(
             filename: 'top-broken-equipment-'.now()->format('Y-m-d').'.xlsx',
