@@ -25,8 +25,12 @@ class AccidentClaimService
         $query = AccidentClaim::query();
 
         $recordType = trim((string) ($filters['record_type'] ?? ''));
-        if (in_array($recordType, [AccidentClaim::TYPE_ACCIDENT, AccidentClaim::TYPE_INSURANCE_CLAIM], true)) {
-            $query->where('record_type', $recordType);
+        if (in_array($recordType, AccidentClaim::allowedRecordTypes(), true)) {
+            if ($recordType === AccidentClaim::TYPE_CAR_ACCIDENT) {
+                $query->whereIn('record_type', [AccidentClaim::TYPE_CAR_ACCIDENT, AccidentClaim::TYPE_ACCIDENT]);
+            } else {
+                $query->where('record_type', $recordType);
+            }
         }
 
         $search = trim((string) ($filters['search'] ?? ''));
@@ -68,29 +72,46 @@ class AccidentClaimService
     }
 
     /**
-     * @return array{total: int, accidents_count: int, claims_count: int, total_cost: string, total_compensation: string, open_claims: int}
+     * @return array<string, int|string>
      */
     public function kpis(): array
     {
-        $accidentsCount = AccidentClaim::query()->where('record_type', AccidentClaim::TYPE_ACCIDENT)->count();
-        $claimsCount = AccidentClaim::query()->where('record_type', AccidentClaim::TYPE_INSURANCE_CLAIM)->count();
-        $total = $accidentsCount + $claimsCount;
+        $totalsByType = AccidentClaim::query()
+            ->selectRaw('record_type, COUNT(*) as total_rows')
+            ->groupBy('record_type')
+            ->pluck('total_rows', 'record_type');
+
+        $unclosedByType = AccidentClaim::query()
+            ->unclosed()
+            ->selectRaw('record_type, COUNT(*) as total_rows')
+            ->groupBy('record_type')
+            ->pluck('total_rows', 'record_type');
+
+        $legacyAccidentsCount = (int) ($totalsByType->get(AccidentClaim::TYPE_ACCIDENT) ?? 0);
+        $carAccidentsCount = (int) ($totalsByType->get(AccidentClaim::TYPE_CAR_ACCIDENT) ?? 0) + $legacyAccidentsCount;
+        $equipmentAccidentsCount = (int) ($totalsByType->get(AccidentClaim::TYPE_EQUIPMENT_ACCIDENT) ?? 0);
+        $investigationsCount = (int) ($totalsByType->get(AccidentClaim::TYPE_INVESTIGATION) ?? 0);
+        $claimsCount = (int) ($totalsByType->get(AccidentClaim::TYPE_INSURANCE_CLAIM) ?? 0);
+
+        $legacyUnclosedCount = (int) ($unclosedByType->get(AccidentClaim::TYPE_ACCIDENT) ?? 0);
+        $unclosedCarAccidents = (int) ($unclosedByType->get(AccidentClaim::TYPE_CAR_ACCIDENT) ?? 0) + $legacyUnclosedCount;
+        $unclosedEquipmentAccidents = (int) ($unclosedByType->get(AccidentClaim::TYPE_EQUIPMENT_ACCIDENT) ?? 0);
+        $unclosedInvestigations = (int) ($unclosedByType->get(AccidentClaim::TYPE_INVESTIGATION) ?? 0);
+
+        $total = $carAccidentsCount + $equipmentAccidentsCount + $investigationsCount + $claimsCount;
         $totalCost = (float) AccidentClaim::query()->where('record_type', AccidentClaim::TYPE_INSURANCE_CLAIM)->sum('estimated_cost');
         $totalCompensation = (float) AccidentClaim::query()->where('record_type', AccidentClaim::TYPE_INSURANCE_CLAIM)->sum('compensation_amount');
-        $openClaims = AccidentClaim::query()
-            ->where('record_type', AccidentClaim::TYPE_INSURANCE_CLAIM)
-            ->where(function (Builder $q): void {
-                $q->whereNull('claim_status')
-                    ->orWhere(function (Builder $sub): void {
-                        $sub->where('claim_status', 'not like', '%مغلق%')
-                            ->where('claim_status', 'not like', '%تم التعويض%');
-                    });
-            })
-            ->count();
+        $openClaims = (int) ($unclosedByType->get(AccidentClaim::TYPE_INSURANCE_CLAIM) ?? 0);
 
         return [
             'total' => $total,
-            'accidents_count' => $accidentsCount,
+            'accidents_count' => $carAccidentsCount + $equipmentAccidentsCount,
+            'car_accidents_count' => $carAccidentsCount,
+            'unclosed_car_accidents' => $unclosedCarAccidents,
+            'equipment_accidents_count' => $equipmentAccidentsCount,
+            'unclosed_equipment_accidents' => $unclosedEquipmentAccidents,
+            'investigations_count' => $investigationsCount,
+            'unclosed_investigations' => $unclosedInvestigations,
             'claims_count' => $claimsCount,
             'total_cost' => number_format($totalCost, 0),
             'total_compensation' => number_format($totalCompensation, 0),
@@ -123,6 +144,7 @@ class AccidentClaimService
      */
     public function create(array $data): AccidentClaim
     {
+        $data['record_type'] = $data['record_type'] ?? AccidentClaim::TYPE_CAR_ACCIDENT;
         $data['estimated_cost'] = $data['estimated_cost'] ?? 0;
         $data['compensation_amount'] = $data['compensation_amount'] ?? 0;
 

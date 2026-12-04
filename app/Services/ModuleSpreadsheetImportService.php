@@ -911,7 +911,7 @@ class ModuleSpreadsheetImportService
         } elseif ($module === 'accident-claims') {
             $attributes['record_type'] = ! empty($context['record_type'])
                 ? (string) $context['record_type']
-                : AccidentClaim::TYPE_ACCIDENT;
+                : AccidentClaim::TYPE_CAR_ACCIDENT;
             $attributes['estimated_cost'] = $attributes['estimated_cost'] ?? 0;
             $attributes['compensation_amount'] = $attributes['compensation_amount'] ?? 0;
         }

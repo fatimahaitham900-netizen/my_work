@@ -9,6 +9,7 @@ use App\Http\Requests\AccidentClaims\StoreAccidentClaimRequest;
 use App\Http\Requests\AccidentClaims\UpdateAccidentClaimRequest;
 use App\Models\AccidentClaim;
 use App\Services\AccidentClaimService;
+use App\Services\DashboardService;
 use App\Services\ModuleSpreadsheetImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,9 +29,13 @@ class AccidentClaimController extends Controller
     public function index(FilterAccidentClaimsRequest $request): View|JsonResponse
     {
         $filters = $request->filters();
-        $activeTab = ($filters['record_type'] ?? AccidentClaim::TYPE_ACCIDENT) === AccidentClaim::TYPE_INSURANCE_CLAIM
-            ? AccidentClaim::TYPE_INSURANCE_CLAIM
-            : AccidentClaim::TYPE_ACCIDENT;
+        $requestedType = $filters['record_type'] ?? AccidentClaim::TYPE_CAR_ACCIDENT;
+        if (! in_array($requestedType, AccidentClaim::allowedRecordTypes(), true)) {
+            $requestedType = AccidentClaim::TYPE_CAR_ACCIDENT;
+        }
+        $activeTab = $requestedType === AccidentClaim::TYPE_ACCIDENT
+            ? AccidentClaim::TYPE_CAR_ACCIDENT
+            : $requestedType;
         $filters['record_type'] = $activeTab;
 
         $records = $this->service->paginate($filters);
@@ -118,13 +123,13 @@ class AccidentClaimController extends Controller
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:20480'],
-            'record_type' => ['nullable', 'string', 'in:accident,insurance_claim'],
+            'record_type' => ['nullable', 'string', 'in:car_accident,equipment_accident,investigation,insurance_claim,accident'],
         ], [
             'file.required' => 'يرجى اختيار ملف CSV أو Excel لرفع البيانات.',
             'file.mimes' => 'صيغة الملف غير مدعومة. الصيغ المدعومة: CSV, XLSX, XLS.',
         ]);
 
-        $recordType = $validated['record_type'] ?? AccidentClaim::TYPE_ACCIDENT;
+        $recordType = $validated['record_type'] ?? AccidentClaim::TYPE_CAR_ACCIDENT;
 
         try {
             $result = $this->importService->importDirect('accident-claims', $validated['file'], [
@@ -142,7 +147,8 @@ class AccidentClaimController extends Controller
                 ->withErrors(['file' => 'لم يتم العثور على صفوف صالحة للاستيراد داخل الملف.']);
         }
 
-        $label = $recordType === AccidentClaim::TYPE_ACCIDENT ? 'الحوادث' : 'مطالبات التأمين';
+        DashboardService::clearCache();
+        $label = AccidentClaim::tabMetadata($recordType)['title'];
 
         return redirect()
             ->route('accident-claims.index', ['record_type' => $recordType])
@@ -154,11 +160,12 @@ class AccidentClaimController extends Controller
         Gate::authorize('delete-deviations');
 
         $recordType = $request->input('record_type');
-        $context = in_array($recordType, [AccidentClaim::TYPE_ACCIDENT, AccidentClaim::TYPE_INSURANCE_CLAIM], true)
+        $context = in_array($recordType, AccidentClaim::allowedRecordTypes(), true)
             ? ['record_type' => $recordType]
             : [];
 
         $deleted = $this->importService->purgeAll('accident-claims', $context);
+        DashboardService::clearCache();
 
         return redirect()
             ->route('accident-claims.index', $context)

@@ -21,7 +21,7 @@ class FilterAccidentClaimsRequest extends BaseModuleFilterRequest
     {
         return [
             ...$this->baseFilterRules(),
-            'record_type' => ['nullable', 'string', 'in:accident,insurance_claim'],
+            'record_type' => ['nullable', 'string', 'in:car_accident,equipment_accident,investigation,insurance_claim,accident'],
             'branch' => ['nullable', 'string', 'max:120'],
             'insurance_company' => ['nullable', 'string', 'max:150'],
             'claim_status' => ['nullable', 'string', 'max:100'],

@@ -237,16 +237,6 @@ class DashboardService
             ? number_format((float) $equipmentInvestigationsRaw)
             : $equipmentInvestigationsRaw;
 
-        $unclosedCarAccidentsRaw = DashboardMetric::getValue(DashboardMetric::KEY_UNCLOSED_CAR_ACCIDENTS, '0');
-        $unclosedCarAccidentsDisplay = is_numeric($unclosedCarAccidentsRaw)
-            ? number_format((float) $unclosedCarAccidentsRaw)
-            : $unclosedCarAccidentsRaw;
-
-        $unclosedEquipmentAccidentsRaw = DashboardMetric::getValue(DashboardMetric::KEY_UNCLOSED_EQUIPMENT_ACCIDENTS, '0');
-        $unclosedEquipmentAccidentsDisplay = is_numeric($unclosedEquipmentAccidentsRaw)
-            ? number_format((float) $unclosedEquipmentAccidentsRaw)
-            : $unclosedEquipmentAccidentsRaw;
-
         $monthlyCertificateDelaysRaw = DashboardMetric::getValue(DashboardMetric::KEY_MONTHLY_CERTIFICATE_DELAYS, '0');
         $monthlyCertificateDelaysDisplay = is_numeric($monthlyCertificateDelaysRaw)
             ? number_format((float) $monthlyCertificateDelaysRaw)
@@ -289,17 +279,17 @@ class DashboardService
         $carRegTotal = (int) $carRegCounts->sum();
 
         // 16. Accidents & Insurance Claims
-        $unclosedAccidentsCount = AccidentClaim::query()
-            ->where('record_type', AccidentClaim::TYPE_ACCIDENT)
-            ->where(function ($query): void {
-                $query->whereNull('claim_status')
-                    ->orWhere(function ($sub): void {
-                        $sub->where('claim_status', 'not like', '%مغلق%')
-                            ->where('claim_status', 'not like', '%تم الإغلاق%')
-                            ->where('claim_status', 'not like', '%تم الاغلاق%');
-                    });
-            })
-            ->count();
+        $unclosedAccidentRows = AccidentClaim::query()
+            ->unclosed()
+            ->selectRaw('record_type, COUNT(*) as total_rows')
+            ->groupBy('record_type')
+            ->pluck('total_rows', 'record_type');
+
+        $unclosedCarAccidentsCount = (int) ($unclosedAccidentRows->get(AccidentClaim::TYPE_CAR_ACCIDENT) ?? 0)
+            + (int) ($unclosedAccidentRows->get(AccidentClaim::TYPE_ACCIDENT) ?? 0);
+        $unclosedEquipmentAccidentsCount = (int) ($unclosedAccidentRows->get(AccidentClaim::TYPE_EQUIPMENT_ACCIDENT) ?? 0);
+        $unclosedInvestigationsCount = (int) ($unclosedAccidentRows->get(AccidentClaim::TYPE_INVESTIGATION) ?? 0);
+        $unclosedAccidentsCount = $unclosedCarAccidentsCount + $unclosedEquipmentAccidentsCount + $unclosedInvestigationsCount;
 
         $unrecoveredInsuranceAmount = (float) AccidentClaim::query()
             ->where('record_type', AccidentClaim::TYPE_INSURANCE_CLAIM)
@@ -522,36 +512,27 @@ class DashboardService
                 'cells' => [
                     [
                         'label' => 'سيارات',
-                        'value' => $unclosedCarAccidentsDisplay,
-                        'raw_value' => $unclosedCarAccidentsRaw,
-                        'editable' => true,
-                        'metric_key' => DashboardMetric::KEY_UNCLOSED_CAR_ACCIDENTS,
+                        'value' => number_format($unclosedCarAccidentsCount),
                         'color' => 'text-rose-600',
                         'tinted' => false,
                         'route' => 'accident-claims.index',
-                        'params' => ['record_type' => AccidentClaim::TYPE_ACCIDENT],
+                        'params' => ['record_type' => AccidentClaim::TYPE_CAR_ACCIDENT],
                     ],
                     [
                         'label' => 'معدات',
-                        'value' => $unclosedEquipmentAccidentsDisplay,
-                        'raw_value' => $unclosedEquipmentAccidentsRaw,
-                        'editable' => true,
-                        'metric_key' => DashboardMetric::KEY_UNCLOSED_EQUIPMENT_ACCIDENTS,
+                        'value' => number_format($unclosedEquipmentAccidentsCount),
                         'color' => 'text-blue-600',
                         'tinted' => false,
                         'route' => 'accident-claims.index',
-                        'params' => ['record_type' => AccidentClaim::TYPE_ACCIDENT],
+                        'params' => ['record_type' => AccidentClaim::TYPE_EQUIPMENT_ACCIDENT],
                     ],
                     [
                         'label' => 'تحقيقات',
-                        'value' => $equipmentInvestigationsDisplay,
-                        'raw_value' => $equipmentInvestigationsRaw,
-                        'editable' => true,
-                        'metric_key' => DashboardMetric::KEY_EQUIPMENT_INVESTIGATIONS,
+                        'value' => number_format($unclosedInvestigationsCount),
                         'color' => 'text-purple-700',
                         'tinted' => false,
                         'route' => 'accident-claims.index',
-                        'params' => [],
+                        'params' => ['record_type' => AccidentClaim::TYPE_INVESTIGATION],
                     ],
                 ],
             ],

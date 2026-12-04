@@ -20,7 +20,7 @@ class StoreAccidentClaimRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'record_type' => ['nullable', 'string', 'in:accident,insurance_claim'],
+            'record_type' => ['nullable', 'string', 'in:car_accident,equipment_accident,investigation,insurance_claim,accident'],
             'vehicle_code' => ['nullable', 'string', 'max:80'],
             'user_code' => ['nullable', 'string', 'max:80'],
             'plate_number' => ['nullable', 'string', 'max:80'],

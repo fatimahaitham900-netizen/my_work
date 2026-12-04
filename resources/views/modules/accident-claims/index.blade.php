@@ -6,8 +6,64 @@
 
 @section('content')
     @php
-        $currentTab = $activeTab ?? \App\Models\AccidentClaim::TYPE_ACCIDENT;
-        $isAccidentsTab = $currentTab === \App\Models\AccidentClaim::TYPE_ACCIDENT;
+        $currentTab = $activeTab ?? \App\Models\AccidentClaim::TYPE_CAR_ACCIDENT;
+        $isIncidentTab = $currentTab !== \App\Models\AccidentClaim::TYPE_INSURANCE_CLAIM;
+        $tabMeta = \App\Models\AccidentClaim::tabMetadata($currentTab);
+
+        $switcherTabs = [
+            [
+                'key' => \App\Models\AccidentClaim::TYPE_CAR_ACCIDENT,
+                'kpi_total' => 'car_accidents_count',
+                'kpi_unclosed' => 'unclosed_car_accidents',
+                'active_card' => 'border-rose-900 bg-rose-950 text-white shadow-lg ring-4 ring-rose-900/15',
+                'idle_card' => 'border-rose-200 bg-white text-slate-900 shadow-xs hover:border-rose-700 hover:bg-rose-50/40 hover:shadow-md',
+                'active_icon' => 'bg-white/15 text-white',
+                'idle_icon' => 'bg-rose-100 text-rose-700 group-hover:bg-rose-700 group-hover:text-white transition-colors',
+                'active_sub' => 'text-rose-200',
+                'idle_sub' => 'text-slate-500',
+                'active_badge' => 'bg-white/15 text-white',
+                'idle_badge' => 'bg-rose-50 text-rose-800',
+            ],
+            [
+                'key' => \App\Models\AccidentClaim::TYPE_EQUIPMENT_ACCIDENT,
+                'kpi_total' => 'equipment_accidents_count',
+                'kpi_unclosed' => 'unclosed_equipment_accidents',
+                'active_card' => 'border-amber-900 bg-amber-900 text-white shadow-lg ring-4 ring-amber-800/15',
+                'idle_card' => 'border-amber-200 bg-white text-slate-900 shadow-xs hover:border-amber-700 hover:bg-amber-50/40 hover:shadow-md',
+                'active_icon' => 'bg-white/15 text-white',
+                'idle_icon' => 'bg-amber-100 text-amber-700 group-hover:bg-amber-700 group-hover:text-white transition-colors',
+                'active_sub' => 'text-amber-100',
+                'idle_sub' => 'text-slate-500',
+                'active_badge' => 'bg-white/15 text-white',
+                'idle_badge' => 'bg-amber-50 text-amber-800',
+            ],
+            [
+                'key' => \App\Models\AccidentClaim::TYPE_INVESTIGATION,
+                'kpi_total' => 'investigations_count',
+                'kpi_unclosed' => 'unclosed_investigations',
+                'active_card' => 'border-indigo-900 bg-indigo-950 text-white shadow-lg ring-4 ring-indigo-900/15',
+                'idle_card' => 'border-indigo-200 bg-white text-slate-900 shadow-xs hover:border-indigo-700 hover:bg-indigo-50/40 hover:shadow-md',
+                'active_icon' => 'bg-white/15 text-white',
+                'idle_icon' => 'bg-indigo-100 text-indigo-700 group-hover:bg-indigo-700 group-hover:text-white transition-colors',
+                'active_sub' => 'text-indigo-200',
+                'idle_sub' => 'text-slate-500',
+                'active_badge' => 'bg-white/15 text-white',
+                'idle_badge' => 'bg-indigo-50 text-indigo-800',
+            ],
+            [
+                'key' => \App\Models\AccidentClaim::TYPE_INSURANCE_CLAIM,
+                'kpi_total' => 'claims_count',
+                'kpi_unclosed' => 'open_claims',
+                'active_card' => 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15',
+                'idle_card' => 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-800 hover:bg-slate-50 hover:shadow-md',
+                'active_icon' => 'bg-white/15 text-white',
+                'idle_icon' => 'bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white transition-colors',
+                'active_sub' => 'text-slate-300',
+                'idle_sub' => 'text-slate-500',
+                'active_badge' => 'bg-white/15 text-white',
+                'idle_badge' => 'bg-slate-100 text-slate-900',
+            ],
+        ];
 
         $moduleConfig = [
             'baseUrl' => url('/accident-claims'),
@@ -53,53 +109,50 @@
     @endphp
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
-        {{-- View Switcher Cards: الحوادث | مطالبات التأمين --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <a
-                href="{{ route('accident-claims.index', ['record_type' => \App\Models\AccidentClaim::TYPE_ACCIDENT]) }}"
-                class="group flex items-center justify-between gap-4 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $isAccidentsTab ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"
-            >
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl {{ $isAccidentsTab ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-900 group-hover:bg-slate-900 group-hover:text-white transition-colors' }}">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-                        </svg>
-                    </span>
-                    <div class="min-w-0">
-                        <p class="text-base sm:text-lg font-black leading-tight">الحوادث</p>
-                        <p class="mt-1 text-xs font-bold {{ $isAccidentsTab ? 'text-slate-300' : 'text-slate-500' }}">كشف الحوادث (كود المستخدم، الفرع، السجل، الملاحظات)</p>
+        {{-- View Switcher Cards: حوادث سيارات | حوادث معدات | تحقيقات | مطالبات التأمين --}}
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach ($switcherTabs as $tab)
+                @php
+                    $meta = \App\Models\AccidentClaim::tabMetadata($tab['key']);
+                    $isActive = $currentTab === $tab['key'];
+                @endphp
+                <a
+                    href="{{ route('accident-claims.index', ['record_type' => $tab['key']]) }}"
+                    class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $isActive ? $tab['active_card'] : $tab['idle_card'] }}"
+                >
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl {{ $isActive ? $tab['active_icon'] : $tab['idle_icon'] }}">
+                            @if ($tab['key'] === \App\Models\AccidentClaim::TYPE_INVESTIGATION)
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v16.5c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Zm3.75 11.625a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+                                </svg>
+                            @elseif ($tab['key'] === \App\Models\AccidentClaim::TYPE_INSURANCE_CLAIM)
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+                                </svg>
+                            @else
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                                </svg>
+                            @endif
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-base sm:text-lg font-black leading-tight">{{ $meta['title'] }}</p>
+                            <p class="mt-1 text-[11px] font-bold leading-snug line-clamp-2 {{ $isActive ? $tab['active_sub'] : $tab['idle_sub'] }}">{{ $meta['subtitle'] }}</p>
+                        </div>
                     </div>
-                </div>
-                <div class="shrink-0 rounded-2xl px-4 py-2 text-center {{ $isAccidentsTab ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-950' }}">
-                    <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format((int) ($kpis['accidents_count'] ?? 0)) }}</p>
-                    <p class="mt-1 text-[11px] font-extrabold {{ $isAccidentsTab ? 'text-slate-200' : 'text-slate-500' }}">حادث</p>
-                </div>
-            </a>
-
-            <a
-                href="{{ route('accident-claims.index', ['record_type' => \App\Models\AccidentClaim::TYPE_INSURANCE_CLAIM]) }}"
-                class="group flex items-center justify-between gap-4 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ ! $isAccidentsTab ? 'border-rose-800 bg-rose-700 text-white shadow-lg ring-4 ring-rose-700/15' : 'border-rose-300 bg-rose-50/40 text-slate-900 shadow-xs hover:border-rose-700 hover:bg-rose-50 hover:shadow-md' }}"
-            >
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl {{ ! $isAccidentsTab ? 'bg-white/15 text-white' : 'bg-rose-100 text-rose-800 group-hover:bg-rose-700 group-hover:text-white transition-colors' }}">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
-                        </svg>
-                    </span>
-                    <div class="min-w-0">
-                        <p class="text-base sm:text-lg font-black leading-tight">مطالبات التأمين</p>
-                        <p class="mt-1 text-xs font-bold {{ ! $isAccidentsTab ? 'text-rose-100' : 'text-rose-900/75' }}">متابعة تقارير نجم، نسب المسؤولية، والتعويضات</p>
+                    <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $isActive ? $tab['active_badge'] : $tab['idle_badge'] }}">
+                        <p class="text-2xl font-black tabular-nums leading-none" x-text="kpis.{{ $tab['kpi_total'] }}">{{ number_format((int) ($kpis[$tab['kpi_total']] ?? 0)) }}</p>
+                        <p class="mt-1 text-[10px] font-extrabold {{ $isActive ? $tab['active_sub'] : $tab['idle_sub'] }}">
+                            لم تغلق: <span class="tabular-nums" x-text="kpis.{{ $tab['kpi_unclosed'] }}">{{ number_format((int) ($kpis[$tab['kpi_unclosed']] ?? 0)) }}</span>
+                        </p>
                     </div>
-                </div>
-                <div class="shrink-0 rounded-2xl px-4 py-2 text-center {{ ! $isAccidentsTab ? 'bg-white/15 text-white' : 'bg-rose-100 text-rose-900' }}">
-                    <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format((int) ($kpis['claims_count'] ?? 0)) }}</p>
-                    <p class="mt-1 text-[11px] font-extrabold {{ ! $isAccidentsTab ? 'text-rose-100' : 'text-rose-800' }}">مطالبة</p>
-                </div>
-            </a>
+                </a>
+            @endforeach
         </section>
 
         {{-- KPI Summary Strip (for Insurance Claims Tab) --}}
-        @if (! $isAccidentsTab)
+        @if (! $isIncidentTab)
             <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div class="rounded-2xl border-2 border-slate-900 bg-white p-4 text-center shadow-xs">
                     <p class="text-xs font-black text-slate-600">إجمالي مطالبات التأمين</p>
@@ -122,9 +175,9 @@
 
         {{-- Action & Filter Toolbar --}}
         <x-module.toolbar
-            :search-placeholder="$isAccidentsTab ? 'ابحث بكود المستخدم، الفرع، السجل، أو الملاحظات...' : 'ابحث بكود المركبة، اللوحة، السائق، رقم تقرير نجم، رقم المطالبة، شركة التأمين، أو الفرع...'"
+            :search-placeholder="$tabMeta['search_placeholder']"
             :create-model="\App\Models\AccidentClaim::class"
-            :create-label="$isAccidentsTab ? 'إضافة حادث' : 'تسجيل مطالبة تأمين'"
+            :create-label="$tabMeta['create_label']"
             :show-import-purge="true"
         >
             <div>
@@ -137,7 +190,7 @@
                 </select>
             </div>
 
-            @if (! $isAccidentsTab)
+            @if (! $isIncidentTab)
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">شركة التأمين</label>
                     <select x-model="filters.insurance_company" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
@@ -147,17 +200,17 @@
                         @endforeach
                     </select>
                 </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">حالة المطالبة</label>
-                    <select x-model="filters.claim_status" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
-                        <option value="">جميع الحالات</option>
-                        @foreach ($options['claim_statuses'] as $status)
-                            <option value="{{ $status }}">{{ $status }}</option>
-                        @endforeach
-                    </select>
-                </div>
             @endif
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">{{ $isIncidentTab ? 'حالة الإغلاق' : 'حالة المطالبة' }}</label>
+                <select x-model="filters.claim_status" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
+                    <option value="">جميع الحالات</option>
+                    @foreach ($options['claim_statuses'] as $status)
+                        <option value="{{ $status }}">{{ $status }}</option>
+                    @endforeach
+                </select>
+            </div>
         </x-module.toolbar>
 
         @if (session('status'))
@@ -182,10 +235,10 @@
                 </div>
                 <div>
                     <h3 class="text-sm sm:text-base font-black text-white">
-                        {{ $isAccidentsTab ? 'جدول سجل الحوادث' : 'جدول سجل المطالبات التأمينية' }}
+                        {{ $tabMeta['table_title'] }}
                     </h3>
                     <p class="text-[11px] font-medium text-slate-300">
-                        {{ $isAccidentsTab ? 'متابعة الحوادث المسجلة حسب كود المستخدم والفرع والسجل والملاحظات' : 'متابعة الحوادث المرورية، تقارير نجم، ونسب المسؤولية ومطالبات التعويض' }}
+                        {{ $tabMeta['table_subtitle'] }}
                     </p>
                 </div>
             </div>
@@ -204,12 +257,12 @@
 
         {{-- Create / Edit Drawer --}}
         <x-module.drawer
-            :create-title="$isAccidentsTab ? 'إضافة سجل حادث' : 'تسجيل مطالبة تأمين'"
-            :edit-title="$isAccidentsTab ? 'تعديل سجل الحادث' : 'تعديل مطالبة التأمين'"
+            :create-title="$tabMeta['create_title']"
+            :edit-title="$tabMeta['edit_title']"
         >
             <input type="hidden" x-model="form.record_type">
 
-            @if ($isAccidentsTab)
+            @if ($isIncidentTab)
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">كود المستخدم</label>
@@ -219,13 +272,23 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">الفرع</label>
                         <input type="text" x-model="form.branch" placeholder="مثال: الرياض / مكة / نجران" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                     </div>
-                    <div class="sm:col-span-2">
+                    <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">السجل</label>
                         <input type="text" x-model="form.record_holder" placeholder="مثال: شركة المقاولات" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">حالة الإغلاق</label>
+                        <select x-model="form.claim_status" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:border-slate-900 focus:outline-none">
+                            <option value="تحت الإجراء">تحت الإجراء (لم يغلق)</option>
+                            <option value="مفتوح">مفتوح (لم يغلق)</option>
+                            <option value="قيد التحقيق">قيد التحقيق (لم يغلق)</option>
+                            <option value="مغلق">مغلق</option>
+                            <option value="تم الإغلاق">تم الإغلاق</option>
+                        </select>
+                    </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات</label>
-                        <textarea x-model="form.notes" rows="3" placeholder="تفاصيل الحادث والملاحظات..." class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"></textarea>
+                        <textarea x-model="form.notes" rows="3" placeholder="تفاصيل الحادث أو التحقيق والملاحظات..." class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"></textarea>
                     </div>
                 </div>
             @else
@@ -303,13 +366,13 @@
         <x-module.import-modal
             :action="route('accident-claims.import.direct')"
             :template-url="route('accident-claims.import.template')"
-            :title="$isAccidentsTab ? 'استيراد ملف الحوادث' : 'استيراد ملف مطالبات التأمين'"
+            :title="$tabMeta['import_title']"
             :hidden-fields="['record_type' => $currentTab]"
         />
 
         <x-module.purge-modal
             :action="route('accident-claims.purge-all')"
-            :module-name="$isAccidentsTab ? 'الحوادث' : 'مطالبات التأمين'"
+            :module-name="$tabMeta['purge_label']"
             :hidden-fields="['record_type' => $currentTab]"
         />
     </div>
