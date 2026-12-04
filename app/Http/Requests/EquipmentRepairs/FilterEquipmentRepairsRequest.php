@@ -21,6 +21,7 @@ class FilterEquipmentRepairsRequest extends FormRequest
     {
         return [
             'view' => ['nullable', 'in:list,top_equipment,recurring_faults,technical_reports'],
+            'section' => ['nullable', 'in:categories,equipment'],
             'search' => ['nullable', 'string', 'max:150'],
             'branch' => ['nullable', 'string', 'max:120'],
             'site_location' => ['nullable', 'string', 'max:220'],

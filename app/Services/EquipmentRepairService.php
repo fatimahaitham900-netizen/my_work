@@ -233,7 +233,13 @@ class EquipmentRepairService
      * Group recurring fault categories and repeated fault patterns.
      *
      * @param  array<string, mixed>  $filters
-     * @return array{categories: list<array<string, mixed>>, repeated_equipment_categories: list<array<string, mixed>>, total_repairs: int, total_cost: float}
+     * @return array{
+     *     categories: list<array<string, mixed>>,
+     *     repeated_equipment_months: list<array<string, mixed>>,
+     *     repeated_equipment_categories: list<array<string, mixed>>,
+     *     total_repairs: int,
+     *     total_cost: float
+     * }
      */
     public function recurringFaultsAnalytics(array $filters = []): array
     {
@@ -245,6 +251,8 @@ class EquipmentRepairService
         foreach ($records->groupBy(static fn (EquipmentRepair $r): string => $r->fault_category ?: 'غير محدد') as $category => $items) {
             /** @var Collection<int, EquipmentRepair> $items */
             $count = $items->count();
+            $octCount = $items->where('report_month', '2026-10')->count();
+            $novCount = $items->where('report_month', '2026-11')->count();
             $catCost = (float) $items->sum('repair_cost');
             $uniqueUnits = $items->pluck('equipment_code')
                 ->map(static fn (?string $c): string => strtoupper(trim((string) $c)))
@@ -273,6 +281,8 @@ class EquipmentRepairService
             $categories[] = [
                 'category' => $category,
                 'count' => $count,
+                'oct_count' => $octCount,
+                'nov_count' => $novCount,
                 'count_pct' => $totalRepairs > 0 ? round(($count / $totalRepairs) * 100, 1) : 0.0,
                 'total_cost' => $catCost,
                 'cost_pct' => $totalCost > 0 ? round(($catCost / $totalCost) * 100, 1) : 0.0,
@@ -286,31 +296,76 @@ class EquipmentRepairService
 
         usort($categories, static fn (array $a, array $b): int => $b['count'] <=> $a['count'] ?: $b['total_cost'] <=> $a['total_cost']);
 
-        // Also surface specific equipment units that experienced the SAME fault category >= 2 times
-        $repeatedSameFault = [];
         $actual = $records->where('fault_category', '!=', self::ADMIN_CATEGORY)
             ->filter(static fn (EquipmentRepair $r): bool => trim((string) $r->equipment_code) !== '');
 
+        // Per-equipment monthly repair comparison (October vs November) with workshop & fault summary
+        $repeatedEquipmentMonths = [];
+        foreach ($actual->groupBy(static fn (EquipmentRepair $r): string => strtoupper(trim((string) $r->equipment_code))) as $eqCode => $items) {
+            /** @var Collection<int, EquipmentRepair> $items */
+            if ($items->count() < 2) {
+                continue;
+            }
+
+            $branches = $items->pluck('branch')->filter()->unique()->values()->all();
+            $workshops = $items->pluck('site_location')->filter()->unique()->values()->all();
+            $faultCounts = $items->pluck('fault_category')
+                ->filter()
+                ->countBy()
+                ->sortDesc()
+                ->map(static fn (int $cnt, string $cat): string => "{$cat} ({$cnt}×)")
+                ->values()
+                ->all();
+
+            $repeatedEquipmentMonths[] = [
+                'equipment_code' => $eqCode,
+                'vehicle_type' => EquipmentRepair::inferVehicleType($eqCode),
+                'branch' => implode(' / ', $branches) ?: '—',
+                'workshop' => implode(' / ', $workshops) ?: '—',
+                'oct_count' => $items->where('report_month', '2026-10')->count(),
+                'nov_count' => $items->where('report_month', '2026-11')->count(),
+                'total_count' => $items->count(),
+                'top_faults' => implode(' • ', array_slice($faultCounts, 0, 3)),
+            ];
+        }
+
+        usort($repeatedEquipmentMonths, static fn (array $a, array $b): int => $b['total_count'] <=> $a['total_count']
+            ?: $b['nov_count'] <=> $a['nov_count']
+            ?: $b['oct_count'] <=> $a['oct_count']
+            ?: strcmp($a['equipment_code'], $b['equipment_code']));
+
+        // Also surface specific equipment units that experienced the SAME fault category >= 2 times
+        $repeatedSameFault = [];
         foreach ($actual->groupBy(static fn (EquipmentRepair $r): string => strtoupper(trim((string) $r->equipment_code)).'||'.($r->fault_category ?: 'غير محدد')) as $compositeKey => $items) {
             if ($items->count() < 2) {
                 continue;
             }
             [$eqCode, $faultCat] = explode('||', $compositeKey, 2);
+            $branches = $items->pluck('branch')->filter()->unique()->values()->all();
+            $workshops = $items->pluck('site_location')->filter()->unique()->values()->all();
+            $details = $items->sortByDesc('reported_at')
+                ->map(static fn (EquipmentRepair $r): string => sprintf('[%s] %s', $r->reported_at?->format('Y-m-d') ?? '—', $r->repair_report ?: '—'))
+                ->implode(' • ');
+
             $repeatedSameFault[] = [
                 'equipment_code' => $eqCode,
                 'vehicle_type' => EquipmentRepair::inferVehicleType($eqCode),
-                'branch' => $items->pluck('branch')->filter()->first() ?: '—',
+                'branch' => implode(' / ', $branches) ?: '—',
+                'workshop' => implode(' / ', $workshops) ?: '—',
                 'fault_category' => $faultCat,
+                'oct_count' => $items->where('report_month', '2026-10')->count(),
+                'nov_count' => $items->where('report_month', '2026-11')->count(),
                 'occurrences' => $items->count(),
                 'total_cost' => (float) $items->sum('repair_cost'),
-                'details' => $items->pluck('repair_report')->filter()->take(3)->implode(' • '),
+                'details' => $details,
             ];
         }
 
-        usort($repeatedSameFault, static fn (array $a, array $b): int => $b['occurrences'] <=> $a['occurrences'] ?: $b['total_cost'] <=> $a['total_cost']);
+        usort($repeatedSameFault, static fn (array $a, array $b): int => $b['occurrences'] <=> $a['occurrences'] ?: $b['nov_count'] <=> $a['nov_count']);
 
         return [
             'categories' => $categories,
+            'repeated_equipment_months' => $repeatedEquipmentMonths,
             'repeated_equipment_categories' => $repeatedSameFault,
             'total_repairs' => $totalRepairs,
             'total_cost' => $totalCost,
@@ -624,28 +679,84 @@ class EquipmentRepairService
     public function exportRecurringFaultsExcel(array $filters = []): StreamedResponse
     {
         $data = $this->recurringFaultsAnalytics($filters);
+        $section = (string) ($filters['section'] ?? 'categories');
+
+        if ($section === 'equipment') {
+            $headers = [
+                'م',
+                'كود المعدة',
+                'النوع',
+                'الورشة / الموقع',
+                'الفرع',
+                'مرات الإصلاح (شهر 10)',
+                'مرات الإصلاح (شهر 11)',
+                'الإجمالي',
+                'أبرز الأعطال المتكررة',
+            ];
+
+            $rows = [];
+            $octSum = 0;
+            $novSum = 0;
+            $totalSum = 0;
+            foreach ($data['repeated_equipment_months'] as $index => $item) {
+                $rows[] = [
+                    $index + 1,
+                    $item['equipment_code'],
+                    $item['vehicle_type'],
+                    $item['workshop'],
+                    $item['branch'],
+                    (int) $item['oct_count'],
+                    (int) $item['nov_count'],
+                    (int) $item['total_count'],
+                    $item['top_faults'],
+                ];
+                $octSum += (int) $item['oct_count'];
+                $novSum += (int) $item['nov_count'];
+                $totalSum += (int) $item['total_count'];
+            }
+
+            $rows[] = ['', 'الإجمالي العام', '', '', '', $octSum, $novSum, $totalSum, ''];
+
+            return $this->csvExportService->stream(
+                filename: 'recurring-equipment-months-'.now()->format('Y-m-d').'.xlsx',
+                auditableClass: EquipmentRepair::class,
+                headers: $headers,
+                rows: $rows,
+                filters: $filters,
+                sheetTitle: 'تكرار إصلاح المعدات (شهر 10 و11)',
+            );
+        }
+
         $headers = [
             'م',
             'تصنيف العطل المتكرر',
             'عدد البلاغات',
+            'شهر 10',
+            'شهر 11',
             'النسبة من الإجمالي %',
             'عدد المعدات المتأثرة',
             'أبرز الفروع',
         ];
 
         $rows = [];
+        $octSum = 0;
+        $novSum = 0;
         foreach ($data['categories'] as $index => $cat) {
             $rows[] = [
                 $index + 1,
                 $cat['category'],
                 (int) $cat['count'],
+                (int) $cat['oct_count'],
+                (int) $cat['nov_count'],
                 $cat['count_pct'].'%',
                 (int) $cat['unique_units'],
                 implode('، ', $cat['top_branches']),
             ];
+            $octSum += (int) $cat['oct_count'];
+            $novSum += (int) $cat['nov_count'];
         }
 
-        $rows[] = ['', 'الإجمالي العام', (int) $data['total_repairs'], '100%', '', ''];
+        $rows[] = ['', 'الإجمالي العام', (int) $data['total_repairs'], $octSum, $novSum, '100%', '', ''];
 
         return $this->csvExportService->stream(
             filename: 'recurring-faults-'.now()->format('Y-m-d').'.xlsx',

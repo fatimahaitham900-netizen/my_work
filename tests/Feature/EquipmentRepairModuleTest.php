@@ -64,6 +64,10 @@ it('seeds both october (456) and november (534) equipment repair records, filter
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['view' => 'recurring_faults']))
         ->assertOk()
+        ->assertSee('تكرار إصلاح المعدات والسيارات حسب الورشة')
+        ->assertSee('مرات الإصلاح (شهر 10)')
+        ->assertSee('مرات الإصلاح (شهر 11)')
+        ->assertSee('EXT-00008')
         ->assertSee('إطارات وبنشر')
         ->assertSee('هيدروليك وليات ومعدات حفر')
         ->assertSee('معدات وسيارات تكرر فيها نفس نوع العطل');
@@ -98,6 +102,13 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->streamedContent();
     expect(str_starts_with($xlsxRecurring, 'PK'))->toBeTrue()
         ->and(extractExportText($xlsxRecurring))->toContain('إطارات وبنشر');
+
+    $xlsxRecurringEquipment = $this->actingAs($admin)
+        ->get(route('equipment-repairs.export', ['view' => 'recurring_faults', 'section' => 'equipment']))
+        ->assertOk()
+        ->streamedContent();
+    expect(str_starts_with($xlsxRecurringEquipment, 'PK'))->toBeTrue()
+        ->and(extractExportText($xlsxRecurringEquipment))->toContain('EXT-00008');
 });
 
 it('enforces rbac permissions and supports json crud and spreadsheet import/purge on equipment repairs', function (): void {
