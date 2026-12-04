@@ -9,6 +9,7 @@ use App\Enums\DriverStoppageStatus;
 use App\Enums\RepairStatus;
 use App\Models\AuditLog;
 use App\Models\BreakdownDriverStoppage;
+use App\Models\Driver;
 use App\Models\EquipmentBreakdown;
 use App\Models\User;
 use App\Services\EquipmentBreakdownService;
@@ -188,4 +189,93 @@ it('exports status pivot matrix as styled xlsx and renders ready A4 landscape pr
         ->assertSee('A4 landscape')
         ->assertSee('دعم مالي')
         ->assertSee('ورشه نجران');
+});
+
+it('displays stopped equipment linked with drivers including branch, employee id, fault, stop date, downtime days, and workshop response', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $stoppedWithDriver = EquipmentBreakdown::factory()->create([
+        'equipment_code' => 'EX_000032',
+        'equipment_name' => 'حفار',
+        'brand' => 'CAT',
+        'workshop_name' => 'ورشه مكة المكرمة',
+        'fault_description' => 'عطل هيدروليك رئيسي',
+        'breakdown_date' => today()->subDays(12)->format('Y-m-d'),
+        'workshop_status' => 'توريد قطع',
+        'repair_status' => RepairStatus::WaitingParts,
+    ]);
+
+    Driver::factory()->create([
+        'staff_category' => Driver::CATEGORY_DRIVER,
+        'equipment_code' => 'ex_000032',
+        'branch' => 'مكة',
+        'driver_name' => 'صدام الزوقري',
+        'employee_id' => '6908',
+    ]);
+
+    // Same employee also present in waiting stoppage -> must merge into 1 row, not duplicate
+    BreakdownDriverStoppage::factory()->forBreakdown($stoppedWithDriver)->waiting(12)->create([
+        'equipment_code' => 'EX_000032',
+        'branch' => 'مكة',
+        'driver_name' => 'صدام الزوقري',
+        'employee_id' => '6908',
+    ]);
+
+    // Stopped equipment WITHOUT driver -> should NOT appear in driver-linked rows
+    EquipmentBreakdown::factory()->create([
+        'equipment_code' => 'NO-DRV-01',
+        'repair_status' => RepairStatus::InWorkshop,
+    ]);
+
+    // Repaired equipment WITH driver -> should NOT appear in stopped driver-linked rows
+    EquipmentBreakdown::factory()->create([
+        'equipment_code' => 'REP-DRV-02',
+        'repair_status' => RepairStatus::Repaired,
+    ]);
+    Driver::factory()->create([
+        'staff_category' => Driver::CATEGORY_DRIVER,
+        'equipment_code' => 'REP-DRV-02',
+        'branch' => 'الرياض',
+        'driver_name' => 'سائق معدة مصلحة',
+        'employee_id' => '9999',
+    ]);
+
+    $rows = app(EquipmentBreakdownService::class)->buildDriverLinkedBreakdowns();
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['equipment_code'])->toBe('EX_000032')
+        ->and($rows[0]['branch'])->toBe('مكة')
+        ->and($rows[0]['driver_name'])->toBe('صدام الزوقري')
+        ->and($rows[0]['employee_id'])->toBe('6908')
+        ->and($rows[0]['fault_description'])->toBe('عطل هيدروليك رئيسي')
+        ->and($rows[0]['downtime_days'])->toBe(12)
+        ->and($rows[0]['workshop_status'])->toBe('توريد قطع');
+
+    $this->actingAs($admin)
+        ->get(route('equipment-breakdowns.index', ['view_mode' => 'with_drivers']))
+        ->assertOk()
+        ->assertSee('الأعطال والسائقين (معدات بسائق)')
+        ->assertSee('EX_000032')
+        ->assertSee('صدام الزوقري')
+        ->assertSee('6908')
+        ->assertSee('عطل هيدروليك رئيسي')
+        ->assertSee('توريد قطع')
+        ->assertSee('رد موقف الورش')
+        ->assertDontSee('سائق معدة مصلحة');
+
+    $this->actingAs($admin)
+        ->get(route('equipment-breakdowns.drivers.print'))
+        ->assertOk()
+        ->assertSee('EX_000032')
+        ->assertSee('صدام الزوقري')
+        ->assertSee('6908');
+
+    $xlsx = $this->actingAs($admin)
+        ->get(route('equipment-breakdowns.drivers.export'))
+        ->assertOk()
+        ->streamedContent();
+
+    expect(str_starts_with($xlsx, 'PK'))->toBeTrue()
+        ->and(extractExportText($xlsx))->toContain('EX_000032')
+        ->and(extractExportText($xlsx))->toContain('6908');
 });

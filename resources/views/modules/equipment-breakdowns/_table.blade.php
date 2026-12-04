@@ -46,17 +46,7 @@
                     };
 
                     $ws = (string) ($breakdown->workshop_status ?: ($breakdown->repair_status?->label() ?? '—'));
-                    $statusBadge = match (true) {
-                        $breakdown->repair_status === \App\Enums\RepairStatus::Repaired => 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/30',
-                        str_contains($ws, 'دعم مالي') => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/30',
-                        str_contains($ws, 'متوقف تسعير') => 'bg-orange-100 text-orange-900 ring-1 ring-inset ring-orange-600/30',
-                        str_contains($ws, 'توريد قطع') => 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/30',
-                        str_contains($ws, 'قيد') => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-600/30',
-                        str_contains($ws, 'كشف') => 'bg-indigo-100 text-indigo-900 ring-1 ring-inset ring-indigo-600/30',
-                        str_contains($ws, 'نقل') => 'bg-purple-100 text-purple-900 ring-1 ring-inset ring-purple-600/30',
-                        str_contains($ws, 'مؤجل') => 'bg-slate-200 text-slate-800 ring-1 ring-inset ring-slate-500/25',
-                        default => 'bg-slate-100 text-slate-800',
-                    };
+                    $statusBadge = \App\Models\EquipmentBreakdown::workshopStatusBadgeClasses($ws, $breakdown->repair_status);
                 @endphp
                 <tr class="border-b border-slate-300 even:bg-slate-50/90 hover:bg-amber-50/60 transition-colors">
                     <td class="whitespace-nowrap border-e border-slate-300 bg-slate-100/70 px-2.5 py-3 text-center text-xs font-extrabold text-slate-800 tabular-nums">

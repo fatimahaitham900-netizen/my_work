@@ -29,7 +29,7 @@ class FilterEquipmentBreakdownsRequest extends BaseModuleFilterRequest
             'workshop_status' => ['nullable', 'string', 'max:100'],
             'equipment_name' => ['nullable', 'string', 'max:120'],
             'brand' => ['nullable', 'string', 'max:120'],
-            'view_mode' => ['nullable', 'in:list,by_brand,by_equipment_name'],
+            'view_mode' => ['nullable', 'in:list,by_status,by_brand,by_equipment_name,with_drivers'],
             'category' => ['nullable', Rule::enum(BreakdownCategory::class)],
             'severity' => ['nullable', Rule::enum(BreakdownSeverity::class)],
             'repair_status' => ['nullable', Rule::enum(RepairStatus::class)],

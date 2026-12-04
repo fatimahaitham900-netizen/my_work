@@ -58,6 +58,7 @@ class EquipmentBreakdownController extends Controller
             'brandMatrix' => $this->service->buildWorkshopMatrix('brand'),
             'statusMatrix' => $this->service->buildWorkshopMatrix('workshop_status'),
             'equipmentMatrix' => $this->service->buildWorkshopMatrix('equipment_name'),
+            'driverLinkedBreakdowns' => $this->service->buildDriverLinkedBreakdowns(),
             'categories' => BreakdownCategory::cases(),
             'severities' => BreakdownSeverity::cases(),
             'repairStatuses' => RepairStatus::cases(),
@@ -279,6 +280,23 @@ class EquipmentBreakdownController extends Controller
                 ? 'توزيع المعدات المتعطلة حسب نوع المعدة والورش'
                 : 'توزيع المعدات المتعطلة حسب الموقف والورش والنسبة من الإجمالي',
             'matrix' => $this->service->buildWorkshopMatrix($dimension),
+        ]);
+    }
+
+    public function exportDriverLinked(): StreamedResponse
+    {
+        Gate::authorize('viewAny', EquipmentBreakdown::class);
+
+        return $this->service->exportDriverLinkedCsv();
+    }
+
+    public function printDriverLinked(): View
+    {
+        Gate::authorize('viewAny', EquipmentBreakdown::class);
+
+        return view('modules.equipment-breakdowns.print-drivers', [
+            'title' => 'تقرير المعدات المتوقفة المرتبطة بالسائقين وموقف الورش',
+            'rows' => $this->service->buildDriverLinkedBreakdowns(),
         ]);
     }
 }

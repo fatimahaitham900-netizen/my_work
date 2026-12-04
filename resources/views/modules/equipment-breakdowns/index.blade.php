@@ -130,7 +130,7 @@
         {{-- Daily Import Preview & Comparison Panel (يظهر عند وجود ملف مرفوع للمعاينة) --}}
         @include('modules.equipment-breakdowns._import_preview', ['preview' => $importPreview ?? null])
         {{-- View Mode Switcher Cards (طريقة العرض) --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <button
                 type="button"
                 @click="viewMode = 'list'"
@@ -197,6 +197,29 @@
                 <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center" :class="viewMode === 'by_equipment_name' ? 'bg-white/15 text-white' : 'bg-sky-100 text-sky-900'">
                     <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ count($equipmentMatrix['rows']) }}</p>
                     <p class="mt-1 text-[11px] font-extrabold" :class="viewMode === 'by_equipment_name' ? 'text-sky-100' : 'text-sky-800'">نوع</p>
+                </div>
+            </button>
+
+            <button
+                type="button"
+                @click="viewMode = 'with_drivers'"
+                :class="viewMode === 'with_drivers' ? 'border-purple-900 bg-purple-800 text-white shadow-lg ring-4 ring-purple-800/15' : 'border-purple-300 bg-purple-50/40 text-slate-900 shadow-xs hover:border-purple-800 hover:bg-purple-50 hover:shadow-md'"
+                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 text-start transition-all cursor-pointer"
+            >
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-colors" :class="viewMode === 'with_drivers' ? 'bg-white/15 text-white' : 'bg-purple-100 text-purple-800 group-hover:bg-purple-800 group-hover:text-white'">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-base sm:text-lg font-black leading-tight">الأعطال والسائقين (معدات بسائق)</p>
+                        <p class="mt-1 text-xs font-bold" :class="viewMode === 'with_drivers' ? 'text-purple-100' : 'text-purple-900/75'">المعدات المتوقفة ولها سائق ورد موقف الورش</p>
+                    </div>
+                </div>
+                <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center" :class="viewMode === 'with_drivers' ? 'bg-white/15 text-white' : 'bg-purple-100 text-purple-900'">
+                    <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ count($driverLinkedBreakdowns) }}</p>
+                    <p class="mt-1 text-[11px] font-extrabold" :class="viewMode === 'with_drivers' ? 'text-purple-100' : 'text-purple-800'">معدة بسائق</p>
                 </div>
             </button>
         </section>
@@ -555,6 +578,11 @@
                     </tfoot>
                 </table>
             </div>
+        </div>
+
+        {{-- View Mode 4: Stopped Equipment Linked With Drivers (شاشة عرض الأعطال المربوطة بالسائقين) --}}
+        <div x-show="viewMode === 'with_drivers'" x-cloak>
+            @include('modules.equipment-breakdowns._drivers_view', ['rows' => $driverLinkedBreakdowns])
         </div>
 
         {{-- Ruled Data Table --}}

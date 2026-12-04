@@ -138,6 +138,29 @@ class EquipmentBreakdown extends Model
     }
 
     /**
+     * Badge CSS classes for a workshop status / repair status label.
+     */
+    public static function workshopStatusBadgeClasses(?string $workshopStatus, ?RepairStatus $repairStatus = null): string
+    {
+        if ($repairStatus === RepairStatus::Repaired) {
+            return 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/30';
+        }
+
+        $ws = (string) ($workshopStatus ?? '');
+
+        return match (true) {
+            str_contains($ws, 'دعم مالي') => 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/30',
+            str_contains($ws, 'متوقف تسعير') => 'bg-orange-100 text-orange-900 ring-1 ring-inset ring-orange-600/30',
+            str_contains($ws, 'توريد قطع') => 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/30',
+            str_contains($ws, 'قيد') => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-600/30',
+            str_contains($ws, 'كشف') => 'bg-indigo-100 text-indigo-900 ring-1 ring-inset ring-indigo-600/30',
+            str_contains($ws, 'نقل') => 'bg-purple-100 text-purple-900 ring-1 ring-inset ring-purple-600/30',
+            str_contains($ws, 'مؤجل') => 'bg-slate-200 text-slate-800 ring-1 ring-inset ring-slate-500/25',
+            default => 'bg-slate-100 text-slate-800',
+        };
+    }
+
+    /**
      * @param  Builder<EquipmentBreakdown>  $query
      * @return Builder<EquipmentBreakdown>
      */

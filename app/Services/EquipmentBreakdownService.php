@@ -9,9 +9,11 @@ use App\Enums\BreakdownSeverity;
 use App\Enums\DriverStoppageStatus;
 use App\Enums\RepairStatus;
 use App\Models\BreakdownDriverStoppage;
+use App\Models\Driver;
 use App\Models\EquipmentBreakdown;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -464,6 +466,228 @@ class EquipmentBreakdownService
             rows: $rows,
             filters: ['matrix' => $rowColumn],
             sheetTitle: $title,
+        );
+    }
+
+    /**
+     * Build joined rows of stopped/broken equipment that have an assigned or stopped driver.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function buildDriverLinkedBreakdowns(): array
+    {
+        $breakdowns = EquipmentBreakdown::query()
+            ->active()
+            ->orderByRaw('CASE WHEN breakdown_date IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('breakdown_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($breakdowns->isEmpty()) {
+            return [];
+        }
+
+        $driversByCode = Driver::query()
+            ->where('staff_category', Driver::CATEGORY_DRIVER)
+            ->whereNotNull('equipment_code')
+            ->where('equipment_code', '!=', '')
+            ->get()
+            ->groupBy(static fn (Driver $driver): string => strtoupper(trim((string) $driver->equipment_code)));
+
+        $waitingStoppages = BreakdownDriverStoppage::query()
+            ->where('status', DriverStoppageStatus::Waiting->value)
+            ->get();
+
+        $stoppagesByBreakdownId = $waitingStoppages
+            ->whereNotNull('breakdown_id')
+            ->groupBy('breakdown_id');
+
+        $stoppagesByCode = $waitingStoppages
+            ->filter(static fn (BreakdownDriverStoppage $stoppage): bool => trim((string) $stoppage->equipment_code) !== '')
+            ->groupBy(static fn (BreakdownDriverStoppage $stoppage): string => strtoupper(trim((string) $stoppage->equipment_code)));
+
+        $rows = [];
+
+        foreach ($breakdowns as $breakdown) {
+            $code = trim((string) ($breakdown->equipment_code ?? ''));
+            $codeKey = strtoupper($code);
+
+            /** @var array<string, array{driver_name: string, employee_id: string, branch: string, fault: string, start_date: ?Carbon, stoppage_workshop_status: string, has_stoppage: bool, has_driver: bool}> $candidates */
+            $candidates = [];
+
+            $registerCandidate = static function (
+                string $driverName,
+                string $employeeId,
+                string $branch,
+                string $fault,
+                ?Carbon $startDate,
+                string $stoppageWorkshopStatus,
+                bool $isStoppage,
+            ) use (&$candidates): void {
+                $cleanName = trim($driverName);
+                $cleanEmp = trim($employeeId);
+                if ($cleanName === '' && $cleanEmp === '') {
+                    return;
+                }
+
+                $key = $cleanEmp !== ''
+                    ? 'emp:'.mb_strtolower($cleanEmp)
+                    : 'name:'.mb_strtolower($cleanName);
+
+                if (! isset($candidates[$key])) {
+                    $candidates[$key] = [
+                        'driver_name' => $cleanName,
+                        'employee_id' => $cleanEmp,
+                        'branch' => trim($branch),
+                        'fault' => trim($fault),
+                        'start_date' => $startDate,
+                        'stoppage_workshop_status' => trim($stoppageWorkshopStatus),
+                        'has_stoppage' => $isStoppage,
+                        'has_driver' => ! $isStoppage,
+                    ];
+
+                    return;
+                }
+
+                if ($candidates[$key]['driver_name'] === '' && $cleanName !== '') {
+                    $candidates[$key]['driver_name'] = $cleanName;
+                }
+                if ($candidates[$key]['employee_id'] === '' && $cleanEmp !== '') {
+                    $candidates[$key]['employee_id'] = $cleanEmp;
+                }
+                if ($candidates[$key]['branch'] === '' && trim($branch) !== '') {
+                    $candidates[$key]['branch'] = trim($branch);
+                }
+                if ($candidates[$key]['fault'] === '' && trim($fault) !== '') {
+                    $candidates[$key]['fault'] = trim($fault);
+                }
+                if ($candidates[$key]['start_date'] === null && $startDate !== null) {
+                    $candidates[$key]['start_date'] = $startDate;
+                }
+                if ($candidates[$key]['stoppage_workshop_status'] === '' && trim($stoppageWorkshopStatus) !== '') {
+                    $candidates[$key]['stoppage_workshop_status'] = trim($stoppageWorkshopStatus);
+                }
+                $candidates[$key]['has_stoppage'] = $candidates[$key]['has_stoppage'] || $isStoppage;
+                $candidates[$key]['has_driver'] = $candidates[$key]['has_driver'] || ! $isStoppage;
+            };
+
+            if ($codeKey !== '') {
+                foreach ($driversByCode->get($codeKey, collect()) as $driver) {
+                    $registerCandidate(
+                        driverName: (string) ($driver->driver_name ?? ''),
+                        employeeId: (string) ($driver->employee_id ?? ''),
+                        branch: (string) ($driver->branch ?? ''),
+                        fault: '',
+                        startDate: null,
+                        stoppageWorkshopStatus: '',
+                        isStoppage: false,
+                    );
+                }
+            }
+
+            $matchedStoppages = collect()
+                ->merge($stoppagesByBreakdownId->get($breakdown->id, collect()))
+                ->merge($codeKey !== '' ? $stoppagesByCode->get($codeKey, collect()) : collect())
+                ->unique('id');
+
+            foreach ($matchedStoppages as $stoppage) {
+                $registerCandidate(
+                    driverName: (string) ($stoppage->driver_name ?? ''),
+                    employeeId: (string) ($stoppage->employee_id ?? ''),
+                    branch: (string) ($stoppage->branch ?? ''),
+                    fault: (string) ($stoppage->fault_diagnosis ?? ''),
+                    startDate: $stoppage->stoppage_start_date,
+                    stoppageWorkshopStatus: (string) ($stoppage->workshop_status ?? ''),
+                    isStoppage: true,
+                );
+            }
+
+            foreach ($candidates as $candidate) {
+                $stopDate = $breakdown->breakdown_date ?? $candidate['start_date'];
+                $downtimeDays = $stopDate !== null
+                    ? max(0, (int) $stopDate->startOfDay()->diffInDays(today(), false))
+                    : 0;
+                $workshopResponse = trim((string) ($breakdown->workshop_status ?: $candidate['stoppage_workshop_status']));
+                if ($workshopResponse === '') {
+                    $workshopResponse = $breakdown->repair_status?->label() ?? '—';
+                }
+
+                $faultText = trim((string) ($breakdown->fault_description ?: $candidate['fault']));
+
+                $rows[] = [
+                    'breakdown_id' => $breakdown->id,
+                    'equipment_code' => $code !== '' ? $code : '—',
+                    'equipment_name' => trim((string) ($breakdown->equipment_name ?? '')) ?: '—',
+                    'brand' => trim((string) ($breakdown->brand ?? '')),
+                    'branch' => $candidate['branch'] !== '' ? $candidate['branch'] : '—',
+                    'workshop_name' => trim((string) ($breakdown->workshop_name ?? '')) ?: '—',
+                    'driver_name' => $candidate['driver_name'] !== '' ? $candidate['driver_name'] : '—',
+                    'employee_id' => $candidate['employee_id'] !== '' ? $candidate['employee_id'] : '—',
+                    'fault_description' => $faultText !== '' ? $faultText : '—',
+                    'breakdown_date' => $stopDate?->format('Y-m-d') ?? '',
+                    'breakdown_date_display' => $stopDate?->format('d/m/Y') ?? '—',
+                    'downtime_days' => $downtimeDays,
+                    'workshop_status' => $workshopResponse,
+                    'status_badge' => EquipmentBreakdown::workshopStatusBadgeClasses($workshopResponse, $breakdown->repair_status),
+                    'spare_parts_delay' => (bool) $breakdown->spare_parts_delay,
+                    'notes' => trim((string) ($breakdown->notes ?? '')),
+                    'has_stoppage' => $candidate['has_stoppage'],
+                    'has_driver' => $candidate['has_driver'],
+                ];
+            }
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $b['downtime_days'] <=> $a['downtime_days']
+            ?: strcmp((string) $a['equipment_code'], (string) $b['equipment_code']));
+
+        return $rows;
+    }
+
+    /**
+     * Export the driver-linked stopped equipment report as an Excel (.xlsx) workbook.
+     */
+    public function exportDriverLinkedCsv(): StreamedResponse
+    {
+        $records = $this->buildDriverLinkedBreakdowns();
+
+        $headers = [
+            'م',
+            'كود المعدة',
+            'نوع المعدة',
+            'الفرع',
+            'اسم السائق',
+            'الرقم الوظيفي',
+            'العطل',
+            'تاريخ التوقف',
+            'أيام التوقف',
+            'الورشة',
+            'رد موقف الورش',
+        ];
+
+        $rows = [];
+        foreach ($records as $index => $item) {
+            $rows[] = [
+                $index + 1,
+                $item['equipment_code'],
+                $item['equipment_name'],
+                $item['branch'],
+                $item['driver_name'],
+                $item['employee_id'],
+                $item['fault_description'],
+                $item['breakdown_date_display'],
+                $item['downtime_days'],
+                $item['workshop_name'],
+                $item['workshop_status'],
+            ];
+        }
+
+        return $this->csvExportService->stream(
+            filename: 'equipment-breakdowns-with-drivers-'.now()->format('Y-m-d').'.xlsx',
+            auditableClass: EquipmentBreakdown::class,
+            headers: $headers,
+            rows: $rows,
+            filters: ['view_mode' => 'with_drivers'],
+            sheetTitle: 'المعدات المتوقفة المرتبطة بالسائقين',
         );
     }
 
