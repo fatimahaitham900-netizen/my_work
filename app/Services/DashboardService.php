@@ -784,7 +784,7 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات',
+                        'label' => 'سيارات وباصات',
                         'value' => number_format($carRegExpiredInspections),
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSPECTION],
@@ -809,7 +809,7 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات',
+                        'label' => 'سيارات وباصات',
                         'value' => number_format($carRegExpiredRegistrations),
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => CarRegulatoryDocument::TYPE_REGISTRATION],
@@ -834,7 +834,7 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات',
+                        'label' => 'سيارات وباصات',
                         'value' => number_format($carRegExpiredOperatingCards),
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => 'كرت تشغيل'],
@@ -859,7 +859,7 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات',
+                        'label' => 'سيارات وباصات',
                         'value' => number_format($carRegExpiredInsurances),
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSURANCE],

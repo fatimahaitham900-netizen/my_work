@@ -146,7 +146,7 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
         ->assertSee('معدات متعطلة بالورش')
         ->assertSee('الأوراق النظامية')
         ->assertSee('معدات')
-        ->assertSee('سيارات')
+        ->assertSee('سيارات وباصات')
         ->assertSee('مخالفات وزارة النقل')
         ->assertSee('إجمالي المخالفات')
         ->assertSee('قيمة المخالفات (ر.س)')
