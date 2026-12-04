@@ -38,6 +38,11 @@
     $cardTheme = $headerThemeMap[$card['key'] ?? ''] ?? ['ring' => 'ring-slate-500/20', 'header' => 'border-b-2 border-slate-500 bg-gradient-to-l from-slate-950 via-slate-900 to-indigo-950', 'dot' => 'bg-emerald-400 ring-emerald-400/25'];
     $cellCount = count($card['cells'] ?? []);
     $isMultiCell = $cellCount > 1;
+    $cellGridColsClass = match (true) {
+        $cellCount === 3 => 'grid-cols-3',
+        $cellCount >= 2 => 'grid-cols-2',
+        default => 'grid-cols-1',
+    };
 @endphp
 
 <div class="{{ $cardSpanClass }} flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/80 shadow-lg shadow-slate-900/10 ring-1 {{ $cardTheme['ring'] }} transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xl">
@@ -51,7 +56,7 @@
     </a>
 
     {{-- Inner Styled Boxes --}}
-    <div class="grid flex-1 {{ $isMultiCell ? 'grid-cols-2' : 'grid-cols-1' }} gap-2 p-2 sm:gap-2.5 sm:p-2.5">
+    <div class="grid flex-1 {{ $cellGridColsClass }} gap-2 p-2 sm:gap-2.5 sm:p-2.5">
         @foreach ($card['cells'] as $cell)
             @php
                 $isCellEditable = ! empty($cell['editable']) || ! empty($card['editable']);
@@ -107,7 +112,7 @@
                                 }
                             }
                         }"
-                        class="relative flex flex-1 min-h-[72px] sm:min-h-[92px] w-full items-center justify-center px-2 sm:px-3 py-3"
+                        class="relative flex flex-1 min-h-[82px] sm:min-h-[96px] w-full items-center justify-center px-2 sm:px-3 pt-2 {{ auth()->user()?->canManageDeviations() ? 'pb-7' : 'pb-3' }}"
                     >
                         <div x-show="!editing" class="flex items-center justify-center gap-2 w-full">
                             <button
@@ -176,3 +181,4 @@
         @endforeach
     </div>
 </div>
+

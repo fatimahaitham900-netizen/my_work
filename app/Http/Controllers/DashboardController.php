@@ -49,6 +49,8 @@ class DashboardController extends Controller
             DashboardMetric::KEY_HIGH_OIL_CONSUMPTION => 'تزويد زيوت للمعدات الذي صرفها عالي',
             DashboardMetric::KEY_TOTAL_RENTAL_EQUIPMENT => 'إجمالي معدات الإيجار بالمشاريع',
             DashboardMetric::KEY_EQUIPMENT_INVESTIGATIONS => 'تحقيقات إدارة المعدات',
+            DashboardMetric::KEY_UNCLOSED_CAR_ACCIDENTS => 'حوادث سيارات لم تغلق',
+            DashboardMetric::KEY_UNCLOSED_EQUIPMENT_ACCIDENTS => 'حوادث معدات لم تغلق',
             DashboardMetric::KEY_MONTHLY_CERTIFICATE_DELAYS => 'التأخر في المستخلصات الشهرية',
             DashboardMetric::KEY_MONTH_12_TARGETS => 'مستهدفات المشاريع شهر 12',
             DashboardMetric::KEY_DEPARTMENT_PLAN => 'خطة إدارة المعدات',

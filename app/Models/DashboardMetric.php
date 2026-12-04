@@ -34,6 +34,10 @@ class DashboardMetric extends Model
 
     public const string KEY_EQUIPMENT_INVESTIGATIONS = 'equipment_department_investigations';
 
+    public const string KEY_UNCLOSED_CAR_ACCIDENTS = 'unclosed_car_accidents';
+
+    public const string KEY_UNCLOSED_EQUIPMENT_ACCIDENTS = 'unclosed_equipment_accidents';
+
     public const string KEY_MONTHLY_CERTIFICATE_DELAYS = 'monthly_payment_certificate_delays';
 
     public const string KEY_MONTH_12_TARGETS = 'project_targets_month_12';

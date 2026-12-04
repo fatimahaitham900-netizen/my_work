@@ -237,6 +237,16 @@ class DashboardService
             ? number_format((float) $equipmentInvestigationsRaw)
             : $equipmentInvestigationsRaw;
 
+        $unclosedCarAccidentsRaw = DashboardMetric::getValue(DashboardMetric::KEY_UNCLOSED_CAR_ACCIDENTS, '0');
+        $unclosedCarAccidentsDisplay = is_numeric($unclosedCarAccidentsRaw)
+            ? number_format((float) $unclosedCarAccidentsRaw)
+            : $unclosedCarAccidentsRaw;
+
+        $unclosedEquipmentAccidentsRaw = DashboardMetric::getValue(DashboardMetric::KEY_UNCLOSED_EQUIPMENT_ACCIDENTS, '0');
+        $unclosedEquipmentAccidentsDisplay = is_numeric($unclosedEquipmentAccidentsRaw)
+            ? number_format((float) $unclosedEquipmentAccidentsRaw)
+            : $unclosedEquipmentAccidentsRaw;
+
         $monthlyCertificateDelaysRaw = DashboardMetric::getValue(DashboardMetric::KEY_MONTHLY_CERTIFICATE_DELAYS, '0');
         $monthlyCertificateDelaysDisplay = is_numeric($monthlyCertificateDelaysRaw)
             ? number_format((float) $monthlyCertificateDelaysRaw)
@@ -504,27 +514,44 @@ class DashboardService
             ],
             [
                 'key' => 'accidents_and_insurance_status',
-                'title' => 'موقف الحوادث والتأمينات',
+                'title' => 'حوادث وتحقيقات لم تغلق',
                 'route' => 'accident-claims.index',
                 'span' => 'lg:col-span-3',
                 'four_cols' => true,
                 'compact_two' => true,
                 'cells' => [
                     [
-                        'label' => 'حوادث لم تغلق',
-                        'value' => number_format($unclosedAccidentsCount),
+                        'label' => 'سيارات',
+                        'value' => $unclosedCarAccidentsDisplay,
+                        'raw_value' => $unclosedCarAccidentsRaw,
+                        'editable' => true,
+                        'metric_key' => DashboardMetric::KEY_UNCLOSED_CAR_ACCIDENTS,
                         'color' => 'text-rose-600',
                         'tinted' => false,
                         'route' => 'accident-claims.index',
                         'params' => ['record_type' => AccidentClaim::TYPE_ACCIDENT],
                     ],
                     [
-                        'label' => 'مبالغ من التأمين غير مستردة',
-                        'value' => number_format($unrecoveredInsuranceAmount, 0),
-                        'color' => 'text-amber-600',
-                        'tinted' => true,
+                        'label' => 'معدات',
+                        'value' => $unclosedEquipmentAccidentsDisplay,
+                        'raw_value' => $unclosedEquipmentAccidentsRaw,
+                        'editable' => true,
+                        'metric_key' => DashboardMetric::KEY_UNCLOSED_EQUIPMENT_ACCIDENTS,
+                        'color' => 'text-blue-600',
+                        'tinted' => false,
                         'route' => 'accident-claims.index',
-                        'params' => ['record_type' => AccidentClaim::TYPE_INSURANCE_CLAIM],
+                        'params' => ['record_type' => AccidentClaim::TYPE_ACCIDENT],
+                    ],
+                    [
+                        'label' => 'تحقيقات',
+                        'value' => $equipmentInvestigationsDisplay,
+                        'raw_value' => $equipmentInvestigationsRaw,
+                        'editable' => true,
+                        'metric_key' => DashboardMetric::KEY_EQUIPMENT_INVESTIGATIONS,
+                        'color' => 'text-purple-700',
+                        'tinted' => false,
+                        'route' => 'accident-claims.index',
+                        'params' => [],
                     ],
                 ],
             ],

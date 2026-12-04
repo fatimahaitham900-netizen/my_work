@@ -128,8 +128,10 @@ it('displays unclosed accidents and unrecovered insurance amounts on the executi
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('موقف الحوادث والتأمينات')
-        ->assertSee('حوادث لم تغلق')
-        ->assertSee('مبالغ من التأمين غير مستردة')
-        ->assertSee('12,500');
+        ->assertSee('حوادث وتحقيقات لم تغلق')
+        ->assertSee('سيارات')
+        ->assertSee('معدات')
+        ->assertSee('تحقيقات')
+        ->assertDontSee('موقف الحوادث والتأمينات')
+        ->assertDontSee('مبالغ من التأمين غير مستردة');
 });
