@@ -45,7 +45,7 @@
                 .executive-violations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             }
             @media (min-width: 1024px) {
-                .executive-top-groups { grid-template-columns: minmax(0, 2.3fr) minmax(0, 3.2fr) minmax(0, 4.5fr); }
+                .executive-top-groups { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
                 .executive-kpi-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
                 .executive-kpi-card, .executive-kpi-card--mobile-full { grid-column: span 2 / span 2; }
                 .executive-kpi-card--four { grid-column: span 4 / span 4; }
@@ -66,7 +66,8 @@
                 ['bar' => 'bg-emerald-600', 'bg' => 'bg-emerald-50/60 hover:bg-white', 'header' => 'bg-emerald-50 text-emerald-950', 'border' => 'border-emerald-700'],
                 ['bar' => 'bg-amber-500', 'bg' => 'bg-amber-50/60 hover:bg-white', 'header' => 'bg-amber-50 text-amber-950', 'border' => 'border-amber-600'],
             ];
-            $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status', 'expired_regulatory_documents_status'];
+            $regulatoryCombinedStrip = $summary['regulatory_combined_strip'] ?? [];
+            $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status'];
             $bottomRowKeys = [
                 'equipment_department_investigations',
                 'monthly_payment_certificate_delays',
@@ -125,7 +126,52 @@
             </section>
         @endif
 
-        {{-- Compact Top Row: السائقين + الورش + الأوراق النظامية --}}
+        {{-- Second Executive Showcase: موقف الأوراق النظامية للمعدات والسيارات --}}
+        @if (count($regulatoryCombinedStrip) > 0)
+            <section aria-label="موقف الأوراق النظامية للمعدات والسيارات">
+                <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/75 shadow-lg shadow-slate-900/10 ring-1 ring-amber-500/25">
+                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-slate-900 to-indigo-950 px-4 py-2.5 sm:py-3 text-center text-white">
+                        <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400 ring-4 ring-amber-400/25"></span>
+                        <h2 class="text-base sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                            موقف الأوراق النظامية للمعدات والسيارات
+                        </h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2.5 p-2.5 sm:grid-cols-2 sm:gap-3 sm:p-3 lg:grid-cols-4">
+                        @foreach ($regulatoryCombinedStrip as $docGroup)
+                            <div class="flex flex-col overflow-hidden rounded-xl border-2 {{ $docGroup['border'] }} bg-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md">
+                                <span class="block h-1.5 w-full {{ $docGroup['bar'] }}"></span>
+                                <div class="flex min-h-[42px] items-center justify-center border-b-2 border-slate-900 {{ $docGroup['header'] }} px-2.5 py-2 text-center">
+                                    <span class="text-sm sm:text-base xl:text-lg font-black tracking-tight">
+                                        {{ $docGroup['title'] }}
+                                    </span>
+                                </div>
+
+                                <div class="grid flex-1 grid-cols-2 divide-x-reverse divide-x-2 divide-slate-300">
+                                    @foreach ($docGroup['sub_boxes'] as $subIdx => $sub)
+                                        <a
+                                            href="{{ route($sub['route'], $sub['params'] ?? []) }}"
+                                            class="group flex flex-col justify-between {{ $subIdx === 0 ? 'bg-white hover:bg-slate-50' : 'bg-sky-50/55 hover:bg-sky-100/60' }} transition-colors"
+                                        >
+                                            <div class="border-b border-slate-200 {{ $subIdx === 0 ? 'bg-slate-100/80 text-slate-900' : 'bg-sky-100/75 text-sky-950' }} px-2 py-1.5 text-center">
+                                                <span class="text-xs sm:text-sm font-black">{{ $sub['label'] }}</span>
+                                            </div>
+                                            <div class="flex min-h-[60px] sm:min-h-[74px] items-center justify-center px-2 py-2.5">
+                                                <span class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums {{ $docGroup['color'] }} group-hover:scale-105 transition-transform">
+                                                    {{ $sub['value'] }}
+                                                </span>
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        {{-- Compact Row: السائقين + الورش --}}
         @if (count($topGroupedCards) > 0)
             <section aria-label="ملخص السائقين والورش والأوراق النظامية">
                 <div class="executive-top-groups">

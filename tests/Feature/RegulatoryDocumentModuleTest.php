@@ -72,7 +72,7 @@ it('seeds all 293 expired regulatory documents across periodic inspection, opera
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('موقف الأوراق النظامية للمعدات')
+        ->assertSee('موقف الأوراق النظامية للمعدات والسيارات')
         ->assertSee('فحص دوري منتهي')
         ->assertSee('استمارات منتهية')
         ->assertSee('كروت تشغيل منتهية')

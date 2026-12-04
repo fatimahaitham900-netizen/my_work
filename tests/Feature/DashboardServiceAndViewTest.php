@@ -119,6 +119,11 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
         ->assertSeeInOrder([
             'الموقف العام للمعدات والسائقين وموظفي الورش',
             'إجمالي معدات الشركة',
+            'موقف الأوراق النظامية للمعدات والسيارات',
+            'فحص دوري منتهي',
+            'استمارات منتهية',
+            'كروت تشغيل منتهية',
+            'تأمين منتهي',
             'موقف السائقين المتوقفين',
         ])
         ->assertSee('معدات تحتاج إلى نقل ملكية')
@@ -134,15 +139,8 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
         ->assertSee('إجمالي الباصات المتعطلة')
         ->assertSee('معدات متعطلة بالورش')
         ->assertSee('الأوراق النظامية')
-        ->assertSee('موقف الأوراق النظامية للمعدات')
-        ->assertSee('فحص دوري منتهي')
-        ->assertSee('استمارات منتهية')
-        ->assertSee('كروت تشغيل منتهية')
-        ->assertSee('تأمين منتهي')
-        ->assertSee('موقف الأوراق النظامية للسيارات')
-        ->assertSee('فحص دوري منتهي')
-        ->assertSee('استمارات منتهية')
-        ->assertSee('تأمين منتهي')
+        ->assertSee('معدات')
+        ->assertSee('سيارات')
         ->assertSee('مخالفات وزارة النقل')
         ->assertSee('إجمالي المخالفات')
         ->assertSee('قيمة المخالفات (ر.س)')

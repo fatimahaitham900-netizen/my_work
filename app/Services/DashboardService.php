@@ -274,6 +274,7 @@ class DashboardService
             ->pluck('total_rows', 'document_type');
         $carRegExpiredInspections = (int) ($carRegCounts->get(CarRegulatoryDocument::TYPE_INSPECTION) ?? 0);
         $carRegExpiredRegistrations = (int) ($carRegCounts->get(CarRegulatoryDocument::TYPE_REGISTRATION) ?? 0);
+        $carRegExpiredOperatingCards = (int) ($carRegCounts->get('كرت تشغيل') ?? 0);
         $carRegExpiredInsurances = (int) ($carRegCounts->get(CarRegulatoryDocument::TYPE_INSURANCE) ?? 0);
         $carRegTotal = (int) $carRegCounts->sum();
 
@@ -453,93 +454,6 @@ class DashboardService
                 ],
             ],
             [
-                'key' => 'expired_regulatory_documents_status',
-                'title' => 'موقف الأوراق النظامية للمعدات',
-                'route' => 'regulatory-documents.index',
-                'span' => 'sm:col-span-2 lg:col-span-8',
-                'quad' => true,
-                'wide' => true,
-                'cells' => [
-                    [
-                        'label' => 'فحص دوري منتهي',
-                        'value' => number_format($expiredPeriodicInspections),
-                        'color' => 'text-rose-600',
-                        'tinted' => false,
-                        'route' => 'regulatory-documents.index',
-                        'params' => [
-                            'document_type' => 'فحص دوري',
-                            'compliance_status' => ComplianceStatus::Expired->value,
-                        ],
-                    ],
-                    [
-                        'label' => 'استمارات منتهية',
-                        'value' => number_format($expiredRegistrations),
-                        'color' => 'text-purple-700',
-                        'tinted' => false,
-                        'route' => 'regulatory-documents.index',
-                        'params' => [
-                            'document_type' => 'استمارة',
-                            'compliance_status' => ComplianceStatus::Expired->value,
-                        ],
-                    ],
-                    [
-                        'label' => 'كروت تشغيل منتهية',
-                        'value' => number_format($expiredOperatingCards),
-                        'color' => 'text-amber-600',
-                        'tinted' => false,
-                        'route' => 'regulatory-documents.index',
-                        'params' => [
-                            'document_type' => 'كرت تشغيل',
-                            'compliance_status' => ComplianceStatus::Expired->value,
-                        ],
-                    ],
-                    [
-                        'label' => 'تأمين منتهي',
-                        'value' => number_format($expiredInsurances),
-                        'color' => 'text-blue-600',
-                        'tinted' => false,
-                        'route' => 'regulatory-documents.index',
-                        'params' => [
-                            'document_type' => 'تأمين',
-                            'compliance_status' => ComplianceStatus::Expired->value,
-                        ],
-                    ],
-                ],
-            ],
-            [
-                'key' => 'cars_regulatory_documents_status',
-                'title' => 'موقف الأوراق النظامية للسيارات',
-                'route' => 'car-regulatory-documents.index',
-                'span' => 'lg:col-span-3',
-                'compact_two' => true,
-                'cells' => [
-                    [
-                        'label' => 'فحص دوري منتهي',
-                        'value' => number_format($carRegExpiredInspections),
-                        'color' => 'text-rose-600',
-                        'tinted' => false,
-                        'route' => 'car-regulatory-documents.index',
-                        'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSPECTION],
-                    ],
-                    [
-                        'label' => 'استمارات منتهية',
-                        'value' => number_format($carRegExpiredRegistrations),
-                        'color' => 'text-purple-700',
-                        'tinted' => false,
-                        'route' => 'car-regulatory-documents.index',
-                        'params' => ['document_type' => CarRegulatoryDocument::TYPE_REGISTRATION],
-                    ],
-                    [
-                        'label' => 'تأمين منتهي',
-                        'value' => number_format($carRegExpiredInsurances),
-                        'color' => 'text-blue-600',
-                        'tinted' => false,
-                        'route' => 'car-regulatory-documents.index',
-                        'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSURANCE],
-                    ],
-                ],
-            ],
-            [
                 'key' => 'total_project_rental_equipment',
                 'title' => 'إجمالي معدات الإيجار بالمشاريع',
                 'route' => 'rental-equipment.index',
@@ -593,6 +507,7 @@ class DashboardService
                 'title' => 'موقف الحوادث والتأمينات',
                 'route' => 'accident-claims.index',
                 'span' => 'lg:col-span-3',
+                'four_cols' => true,
                 'compact_two' => true,
                 'cells' => [
                     [
@@ -850,6 +765,109 @@ class DashboardService
             ],
         ];
 
+        $regulatoryCombinedStrip = [
+            [
+                'key' => 'periodic_inspection',
+                'title' => 'فحص دوري منتهي',
+                'bar' => 'bg-rose-600',
+                'border' => 'border-rose-700',
+                'header' => 'bg-rose-950 text-white',
+                'color' => 'text-rose-600',
+                'sub_boxes' => [
+                    [
+                        'label' => 'معدات',
+                        'value' => number_format($expiredPeriodicInspections),
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'فحص دوري',
+                            'compliance_status' => ComplianceStatus::Expired->value,
+                        ],
+                    ],
+                    [
+                        'label' => 'سيارات',
+                        'value' => number_format($carRegExpiredInspections),
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSPECTION],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'registrations',
+                'title' => 'استمارات منتهية',
+                'bar' => 'bg-purple-600',
+                'border' => 'border-purple-700',
+                'header' => 'bg-purple-950 text-white',
+                'color' => 'text-purple-700',
+                'sub_boxes' => [
+                    [
+                        'label' => 'معدات',
+                        'value' => number_format($expiredRegistrations),
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'استمارة',
+                            'compliance_status' => ComplianceStatus::Expired->value,
+                        ],
+                    ],
+                    [
+                        'label' => 'سيارات',
+                        'value' => number_format($carRegExpiredRegistrations),
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => ['document_type' => CarRegulatoryDocument::TYPE_REGISTRATION],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'operating_cards',
+                'title' => 'كروت تشغيل منتهية',
+                'bar' => 'bg-amber-500',
+                'border' => 'border-amber-600',
+                'header' => 'bg-amber-900 text-white',
+                'color' => 'text-amber-600',
+                'sub_boxes' => [
+                    [
+                        'label' => 'معدات',
+                        'value' => number_format($expiredOperatingCards),
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'كرت تشغيل',
+                            'compliance_status' => ComplianceStatus::Expired->value,
+                        ],
+                    ],
+                    [
+                        'label' => 'سيارات',
+                        'value' => number_format($carRegExpiredOperatingCards),
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => ['document_type' => 'كرت تشغيل'],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'insurances',
+                'title' => 'تأمين منتهي',
+                'bar' => 'bg-blue-600',
+                'border' => 'border-blue-700',
+                'header' => 'bg-blue-950 text-white',
+                'color' => 'text-blue-700',
+                'sub_boxes' => [
+                    [
+                        'label' => 'معدات',
+                        'value' => number_format($expiredInsurances),
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'تأمين',
+                            'compliance_status' => ComplianceStatus::Expired->value,
+                        ],
+                    ],
+                    [
+                        'label' => 'سيارات',
+                        'value' => number_format($carRegExpiredInsurances),
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSURANCE],
+                    ],
+                ],
+            ],
+        ];
+
         return [
             'generated_at' => now()->format('Y-m-d H:i'),
             'kpis' => [
@@ -862,6 +880,7 @@ class DashboardService
             'modules' => $modules,
             'executive_cards' => $executiveCards,
             'workforce_fleet_strip' => $workforceFleetStrip,
+            'regulatory_combined_strip' => $regulatoryCombinedStrip,
             'transport_violation_year_cards' => $transportViolationYearCards,
             'financial_support_summary' => $financialSupportSummary,
             'charts' => [

@@ -62,11 +62,11 @@ it('manages car regulatory documents tabs, scoped import/purge, and syncs live c
     expect(CarRegulatoryDocument::query()->where('car_code', 'C_000205')->firstOrFail()->days_remaining)
         ->toBe(-15);
 
-    // 4. Dashboard card "موقف الأوراق النظامية للسيارات" shows live counts (2, 1, 1) and deep links
+    // 4. Dashboard card "موقف الأوراق النظامية للمعدات والسيارات" shows live counts (2, 1, 1) and deep links
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('موقف الأوراق النظامية للسيارات')
+        ->assertSee('موقف الأوراق النظامية للمعدات والسيارات')
         ->assertSee(route('car-regulatory-documents.index', ['document_type' => 'فحص دوري']))
         ->assertSee(route('car-regulatory-documents.index', ['document_type' => 'استمارة']))
         ->assertSee(route('car-regulatory-documents.index', ['document_type' => 'تأمين']));

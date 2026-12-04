@@ -59,11 +59,16 @@ class User extends Authenticatable
             return false;
         }
 
-        if ($this->isAdmin() || $this->allowed_pages === null) {
+        if ($this->isAdmin() || ! array_key_exists('allowed_pages', $this->getAttributes())) {
             return true;
         }
 
-        return in_array($pageKey, $this->allowed_pages, true);
+        $allowedPages = $this->allowed_pages;
+        if ($allowedPages === null) {
+            return true;
+        }
+
+        return in_array($pageKey, $allowedPages, true);
     }
 
     /**
@@ -71,7 +76,7 @@ class User extends Authenticatable
      */
     public function allowedPageKeys(): array
     {
-        if ($this->isAdmin() || $this->allowed_pages === null) {
+        if ($this->isAdmin() || ! array_key_exists('allowed_pages', $this->getAttributes()) || $this->allowed_pages === null) {
             return SystemPages::keys();
         }
 
