@@ -44,7 +44,7 @@ final class SystemPages
                 'label' => 'سائقين متوقفين على أعطال',
                 'route' => 'breakdown-stoppages.index',
                 'pattern' => 'breakdown-stoppages.*',
-                'category' => 'التقارير',
+                'category' => 'السائقين والمعدات',
                 'icon' => 'stoppage',
             ],
             'unassigned_drivers' => [
@@ -52,7 +52,7 @@ final class SystemPages
                 'label' => 'سائقين بدون معدات',
                 'route' => 'unassigned-drivers.index',
                 'pattern' => 'unassigned-drivers.*',
-                'category' => 'التقارير',
+                'category' => 'السائقين والمعدات',
                 'icon' => 'unassigned',
             ],
             'equipment_breakdowns' => [
@@ -60,7 +60,7 @@ final class SystemPages
                 'label' => 'معدات متعطلة بالورش',
                 'route' => 'equipment-breakdowns.index',
                 'pattern' => 'equipment-breakdowns.*',
-                'category' => 'التقارير',
+                'category' => 'الورش',
                 'icon' => 'breakdown',
             ],
             'regulatory_documents' => [
@@ -92,7 +92,7 @@ final class SystemPages
                 'label' => 'نقل قطع غيار بدون تعميد الإدارة',
                 'route' => 'spare-part-transfers.index',
                 'pattern' => 'spare-part-transfers.*',
-                'category' => 'التقارير',
+                'category' => 'الورش',
                 'icon' => 'spare-parts',
             ],
             'car_breakdowns' => [
@@ -100,7 +100,7 @@ final class SystemPages
                 'label' => 'السيارات المتعطلة بالورش',
                 'route' => 'car-breakdowns.index',
                 'pattern' => 'car-breakdowns.*',
-                'category' => 'التقارير',
+                'category' => 'الورش',
                 'icon' => 'car-breakdown',
             ],
             'idle_project_equipment' => [
@@ -108,7 +108,7 @@ final class SystemPages
                 'label' => 'معدات بدون عمل فعلي بالمشاريع',
                 'route' => 'idle-project-equipment.index',
                 'pattern' => 'idle-project-equipment.*',
-                'category' => 'التقارير',
+                'category' => 'السائقين والمعدات',
                 'icon' => 'idle-equipment',
             ],
             'financial_support' => [
@@ -148,7 +148,7 @@ final class SystemPages
                 'label' => 'توزيعة المعدات',
                 'route' => 'equipment-distributions.index',
                 'pattern' => 'equipment-distributions.*',
-                'category' => 'التقارير',
+                'category' => 'السائقين والمعدات',
                 'icon' => 'equipment-distribution',
             ],
             'drivers' => [
@@ -156,7 +156,7 @@ final class SystemPages
                 'label' => 'السائقين والورش',
                 'route' => 'drivers.index',
                 'pattern' => 'drivers.*',
-                'category' => 'التقارير',
+                'category' => 'السائقين والمعدات',
                 'icon' => 'drivers',
             ],
             'accident_claims' => [
@@ -172,7 +172,7 @@ final class SystemPages
                 'label' => 'إصلاح المعدات والسيارات',
                 'route' => 'equipment-repairs.index',
                 'pattern' => 'equipment-repairs.*',
-                'category' => 'التقارير',
+                'category' => 'الورش',
                 'icon' => 'repair',
             ],
         ];
@@ -198,9 +198,54 @@ final class SystemPages
      */
     public static function reportPages(): array
     {
+        return self::pagesByCategory('التقارير');
+    }
+
+    /**
+     * @return list<array{
+     *     key: string,
+     *     label: string,
+     *     route: string,
+     *     pattern: string,
+     *     category: string,
+     *     icon: string
+     * }>
+     */
+    public static function workshopPages(): array
+    {
+        return self::pagesByCategory('الورش');
+    }
+
+    /**
+     * @return list<array{
+     *     key: string,
+     *     label: string,
+     *     route: string,
+     *     pattern: string,
+     *     category: string,
+     *     icon: string
+     * }>
+     */
+    public static function driversAndEquipmentPages(): array
+    {
+        return self::pagesByCategory('السائقين والمعدات');
+    }
+
+    /**
+     * @return list<array{
+     *     key: string,
+     *     label: string,
+     *     route: string,
+     *     pattern: string,
+     *     category: string,
+     *     icon: string
+     * }>
+     */
+    private static function pagesByCategory(string $category): array
+    {
         return array_values(array_filter(
             self::all(),
-            static fn (array $page): bool => $page['key'] !== 'dashboard',
+            static fn (array $page): bool => $page['category'] === $category,
         ));
     }
 }

@@ -79,6 +79,12 @@ class ModuleSpreadsheetImportService
             return ['imported' => 0, 'deleted' => 0];
         }
 
+        // For equipment-repairs, resolve multi-month vs single-month report_month accurately and preserve existing records
+        $isEquipmentRepairs = $module === 'equipment-repairs';
+        if ($isEquipmentRepairs) {
+            $recordsToInsert = $this->resolveEquipmentRepairMonthsAndRowNumbers($recordsToInsert, $context);
+        }
+
         // Automatically sort by highest stoppage/idle days descending when applicable, and re-number serial columns (1..N)
         $recordsToInsert = $this->sortAndRenumberImportedRecords($recordsToInsert);
 
@@ -88,9 +94,9 @@ class ModuleSpreadsheetImportService
         $tableSchema = $this->describeTableColumns($tableName);
 
         $importMode = strtolower(trim((string) ($context['import_mode'] ?? (app()->bound('request') ? request()->input('import_mode', 'replace') : 'replace'))));
-        $isAppendMode = $importMode === 'append';
+        $isAppendMode = $isEquipmentRepairs || $importMode === 'append';
 
-        return DB::transaction(function () use ($modelClass, $module, $recordsToInsert, $context, $tableSchema, $isAppendMode): array {
+        return DB::transaction(function () use ($modelClass, $module, $recordsToInsert, $context, $tableSchema, $isAppendMode, $isEquipmentRepairs): array {
             $deletedCount = 0;
 
             if (! $isAppendMode) {
@@ -113,9 +119,41 @@ class ModuleSpreadsheetImportService
                 $deletedCount = $deleteQuery->delete();
             }
 
+            $existingRepairKeys = [];
+            if ($isEquipmentRepairs) {
+                $targetMonths = array_values(array_unique(array_filter(array_column($recordsToInsert, 'report_month'))));
+                EquipmentRepair::query()
+                    ->when(! empty($targetMonths), static fn ($q) => $q->whereIn('report_month', $targetMonths))
+                    ->get(['report_month', 'equipment_code', 'reported_at', 'repair_report'])
+                    ->each(static function (EquipmentRepair $existing) use (&$existingRepairKeys): void {
+                        $key = self::equipmentRepairDedupKey(
+                            $existing->report_month,
+                            $existing->equipment_code,
+                            $existing->reported_at?->format('Y-m-d H:i:s'),
+                            $existing->repair_report,
+                        );
+                        $existingRepairKeys[$key] = true;
+                    });
+            }
+
+            $insertedCount = 0;
             foreach ($recordsToInsert as $attributes) {
+                if ($isEquipmentRepairs) {
+                    $key = self::equipmentRepairDedupKey(
+                        $attributes['report_month'] ?? null,
+                        $attributes['equipment_code'] ?? null,
+                        $attributes['reported_at'] ?? null,
+                        $attributes['repair_report'] ?? null,
+                    );
+                    if (isset($existingRepairKeys[$key])) {
+                        continue;
+                    }
+                    $existingRepairKeys[$key] = true;
+                }
+
                 $safeAttributes = $this->sanitizeAttributesForTable($attributes, $tableSchema);
                 $modelClass::query()->create($safeAttributes);
+                $insertedCount++;
             }
 
             if (in_array($module, ['drivers', 'equipment-distributions'], true)) {
@@ -129,7 +167,7 @@ class ModuleSpreadsheetImportService
             DashboardService::clearCache();
 
             return [
-                'imported' => count($recordsToInsert),
+                'imported' => $insertedCount,
                 'deleted' => $deletedCount,
             ];
         });
@@ -563,19 +601,21 @@ class ModuleSpreadsheetImportService
             'equipment-repairs' => [
                 'model' => EquipmentRepair::class,
                 'dictionary' => [
-                    'row_no' => ['م', 'الرقم', 'row_no'],
+                    'row_no' => ['الرقم', 'row_no'],
+                    'report_month' => ['الشهر', 'شهر التقرير', 'report_month', 'month'],
                     'branch' => ['الفرع', 'فرع', 'branch'],
                     'site_location' => ['الموقع', 'الورشة', 'المشروع', 'site_location', 'location'],
                     'equipment_code' => ['الكود', 'كود المعدة', 'كود السيارة', 'الرمز', 'equipment_code', 'code'],
-                    'reported_at' => ['تاريخ البلاغ', 'التاريخ', 'تاريخ الإصلاح', 'reported_at', 'date'],
+                    'reported_at' => ['تاريخ الإصلاح', 'تاريخ الاصلاح', 'تاريخ البلاغ', 'التاريخ', 'reported_at', 'date'],
                     'repair_cost' => ['تكلفة الاصلاح', 'تكلفة الإصلاح', 'التكلفة', 'المبلغ', 'repair_cost', 'cost'],
                     'repair_report' => ['تقرير الاصلاح', 'تقرير الإصلاح', 'التقرير', 'العطل', 'الوصف', 'repair_report', 'notes'],
                 ],
-                'dates' => ['reported_at'],
+                'dates' => [],
+                'datetimes' => ['reported_at'],
                 'integers' => ['row_no'],
                 'decimals' => ['repair_cost'],
-                'template_headers' => ['م', 'الفرع', 'الموقع', 'الكود', 'تاريخ البلاغ', 'تقرير الاصلاح'],
-                'template_sample' => ['1', 'فرع نجران', 'الورشة المركزية بنجران', 'TR_000075', '2026-10-01', 'تغيير قماشات وخراطة ديسكات'],
+                'template_headers' => ['م', 'الفرع', 'الموقع', 'الكود', 'تاريخ الإصلاح', 'تقرير الاصلاح'],
+                'template_sample' => ['1', 'فرع نجران', 'الورشة المركزية بنجران', 'TR_000075', '2026-10-01 08:30', 'تغيير قماشات وخراطة ديسكات'],
             ],
 
             default => throw new InvalidArgumentException("Unsupported import module: {$module}"),
@@ -718,6 +758,7 @@ class ModuleSpreadsheetImportService
         }
 
         $dateFields = $config['dates'] ?? [];
+        $datetimeFields = $config['datetimes'] ?? [];
         $decimalFields = $config['decimals'] ?? [];
         $intFields = $config['integers'] ?? [];
 
@@ -729,7 +770,9 @@ class ModuleSpreadsheetImportService
                 continue;
             }
 
-            if (in_array($key, $dateFields, true)) {
+            if (in_array($key, $datetimeFields, true)) {
+                $attributes[$key] = $this->parseDateTime($value);
+            } elseif (in_array($key, $dateFields, true)) {
                 $attributes[$key] = $this->parseDate($value);
             } elseif (in_array($key, $decimalFields, true)) {
                 $attributes[$key] = $this->parseDecimal($value);
@@ -934,12 +977,19 @@ class ModuleSpreadsheetImportService
             $attributes['estimated_cost'] = $attributes['estimated_cost'] ?? 0;
             $attributes['compensation_amount'] = $attributes['compensation_amount'] ?? 0;
         } elseif ($module === 'equipment-repairs') {
-            $attributes['repair_cost'] = $attributes['repair_cost'] ?? 0;
-            $attributes['report_month'] = $attributes['report_month'] ?? '2026-10';
+            $rawRowNo = trim((string) ($exactColumns['م'] ?? $exactColumns['#'] ?? ''));
+            if (empty($attributes['row_no']) && ctype_digit($rawRowNo)) {
+                $attributes['row_no'] = (int) $rawRowNo;
+            }
+            if (! empty($attributes['equipment_code'])) {
+                $attributes['equipment_code'] = strtoupper(trim((string) $attributes['equipment_code']));
+            }
+            $attributes['repair_cost'] = 0;
+            $attributes['report_month'] = EquipmentRepair::normalizeReportMonth($attributes['report_month'] ?? null);
             $attributes['fault_category'] = EquipmentRepair::classifyFault($attributes['repair_report'] ?? null);
         }
 
-        if (! empty($exactHeaderMap)) {
+        if ($module !== 'equipment-repairs' && ! empty($exactHeaderMap)) {
             $attributes['extra_columns'] = [
                 ExtraColumns::EXACT_KEY => $exactColumns,
             ];
@@ -1265,24 +1315,66 @@ class ModuleSpreadsheetImportService
 
     protected function parseDate(string $value): ?string
     {
+        $dt = $this->parseDateTime($value);
+
+        return $dt !== null ? substr($dt, 0, 10) : null;
+    }
+
+    protected function parseDateTime(string $value): ?string
+    {
         $trimmed = trim($value);
         if ($trimmed === '' || $trimmed === '—' || $trimmed === '-') {
             return null;
         }
 
-        if (is_numeric($trimmed) && (int) $trimmed > 20000 && (int) $trimmed < 65000) {
+        // Convert Arabic/Eastern numerals if present
+        $trimmed = strtr($trimmed, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        ]);
+
+        if (is_numeric($trimmed) && (float) $trimmed > 20000 && (float) $trimmed < 65000) {
             try {
-                return Carbon::create(1899, 12, 30)?->addDays((int) $trimmed)->format('Y-m-d');
+                $serial = (float) $trimmed;
+                $days = (int) floor($serial);
+                $seconds = (int) round(($serial - $days) * 86400);
+
+                return Carbon::create(1899, 12, 30)?->addDays($days)->addSeconds($seconds)->format('Y-m-d H:i:s');
             } catch (\Throwable) {
                 // fallback
             }
         }
 
-        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d', 'm/d/Y', 'Y.m.d', 'd.m.Y'] as $fmt) {
+        // Handle Arabic morning/evening indicators (DD/MM/YYYY [H:i[:s]] ص/م)
+        $hasArabicMeridiem = str_contains($trimmed, 'ص') || str_contains($trimmed, 'م');
+        if ($hasArabicMeridiem) {
+            $isPm = str_contains($trimmed, 'م');
+            $isAm = str_contains($trimmed, 'ص');
+            $clean = trim(str_replace(['ص', 'م'], '', $trimmed));
+
+            foreach (['d/m/Y H:i:s', 'd/m/Y G:i:s', 'd/m/Y H:i', 'd/m/Y G:i', 'd-m-Y H:i:s', 'd-m-Y H:i', 'Y-m-d H:i:s', 'Y-m-d H:i', 'd/m/Y', 'Y-m-d'] as $fmt) {
+                try {
+                    $d = Carbon::createFromFormat($fmt, $clean);
+                    if ($d instanceof Carbon) {
+                        if ($isPm && $d->hour < 12) {
+                            $d->addHours(12);
+                        } elseif ($isAm && $d->hour === 12) {
+                            $d->subHours(12);
+                        }
+
+                        return $d->format('Y-m-d H:i:s');
+                    }
+                } catch (\Throwable) {
+                    continue;
+                }
+            }
+        }
+
+        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d', 'd/m/Y H:i:s', 'd/m/Y H:i', 'd/m/Y', 'd-m-Y H:i:s', 'd-m-Y H:i', 'd-m-Y', 'Y/m/d H:i:s', 'Y/m/d H:i', 'Y/m/d', 'm/d/Y', 'Y.m.d', 'd.m.Y'] as $fmt) {
             try {
                 $d = Carbon::createFromFormat($fmt, $trimmed);
                 if ($d instanceof DateTimeInterface) {
-                    return $d->format('Y-m-d');
+                    return $d->format('Y-m-d H:i:s');
                 }
             } catch (\Throwable) {
                 continue;
@@ -1291,13 +1383,92 @@ class ModuleSpreadsheetImportService
 
         try {
             if (preg_match('/\d{4}[-\/]\d{1,2}[-\/]\d{1,2}/', $trimmed) || preg_match('/\d{1,2}[-\/]\d{1,2}[-\/]\d{4}/', $trimmed)) {
-                return Carbon::parse($trimmed)->format('Y-m-d');
+                return Carbon::parse($trimmed)->format('Y-m-d H:i:s');
             }
         } catch (\Throwable) {
             // ignore
         }
 
         return null;
+    }
+
+    /**
+     * Resolve accurate report_month values (preserving combined multi-month sheets vs single-month closing sheets)
+     * and ensure deterministic sequential row_no per month when omitted.
+     *
+     * @param  list<array<string, mixed>>  $records
+     * @param  array<string, mixed>  $context
+     * @return list<array<string, mixed>>
+     */
+    protected function resolveEquipmentRepairMonthsAndRowNumbers(array $records, array $context): array
+    {
+        $explicitContextMonth = EquipmentRepair::normalizeReportMonth($context['report_month'] ?? null);
+
+        $datedMonthCounts = [];
+        $totalDated = 0;
+        foreach ($records as $row) {
+            if (! empty($row['report_month'])) {
+                continue;
+            }
+            $reportedAt = trim((string) ($row['reported_at'] ?? ''));
+            if (preg_match('/^(\d{4}-\d{2})/', $reportedAt, $m) === 1) {
+                $ym = $m[1];
+                $datedMonthCounts[$ym] = ($datedMonthCounts[$ym] ?? 0) + 1;
+                $totalDated++;
+            }
+        }
+
+        $closingSheetMonth = null;
+        if ($explicitContextMonth === null && $totalDated > 0) {
+            arsort($datedMonthCounts);
+            $dominantMonth = (string) array_key_first($datedMonthCounts);
+            $dominantCount = $datedMonthCounts[$dominantMonth] ?? 0;
+
+            // Single monthly closing report sheets (e.g. Sep 409/468 = 87%, Oct ~90%, Nov ~90%) keep one closing month;
+            // multi-month combined sheets (no single month >= 60%) assign each row to its own reported_at Y-m.
+            if (($dominantCount / $totalDated) >= 0.60) {
+                $closingSheetMonth = $dominantMonth;
+            }
+        }
+
+        $latestDatedMonth = ! empty($datedMonthCounts) ? max(array_keys($datedMonthCounts)) : null;
+        $seqByMonth = [];
+
+        foreach ($records as $index => $row) {
+            if (empty($row['report_month'])) {
+                if ($explicitContextMonth !== null) {
+                    $row['report_month'] = $explicitContextMonth;
+                } elseif ($closingSheetMonth !== null) {
+                    $row['report_month'] = $closingSheetMonth;
+                } else {
+                    $reportedAt = trim((string) ($row['reported_at'] ?? ''));
+                    $row['report_month'] = preg_match('/^(\d{4}-\d{2})/', $reportedAt, $m) === 1
+                        ? $m[1]
+                        : ($latestDatedMonth ?? now()->format('Y-m'));
+                }
+            }
+
+            $monthKey = (string) $row['report_month'];
+            $seqByMonth[$monthKey] = ($seqByMonth[$monthKey] ?? 0) + 1;
+
+            if (empty($row['row_no'])) {
+                $row['row_no'] = $seqByMonth[$monthKey];
+            }
+
+            $records[$index] = $row;
+        }
+
+        return $records;
+    }
+
+    private static function equipmentRepairDedupKey(?string $month, ?string $code, ?string $reportedAt, ?string $report): string
+    {
+        return implode('||', [
+            trim((string) $month),
+            strtoupper(trim((string) $code)),
+            trim((string) $reportedAt),
+            trim((string) $report),
+        ]);
     }
 
     protected function parseDecimal(string $value): ?float

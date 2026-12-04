@@ -121,8 +121,9 @@ class EquipmentRepair extends Model
             'GN', 'GNT' => 'مولد كهرباء',
             'CR' => 'كرين / رافعة',
             'AR' => 'دكاكة أسفلت',
-            'AP' => 'فرادة أسفلت',
+            'AP', 'APT' => 'فرادة أسفلت',
             'LT' => 'لوابد / شاحنة خفيفة',
+            'LE' => 'معدة موقع / خفيفة',
             'TE', 'MT' => 'مقطورة / معدة موقع',
             'SC', 'SCT' => 'سكريبر',
             'FK' => 'رافعة شوكية',
@@ -139,15 +140,80 @@ class EquipmentRepair extends Model
         };
     }
 
+    /** @var array<int, string> */
+    private const array ARABIC_MONTHS = [
+        1 => 'يناير',
+        2 => 'فبراير',
+        3 => 'مارس',
+        4 => 'أبريل',
+        5 => 'مايو',
+        6 => 'يونيو',
+        7 => 'يوليو',
+        8 => 'أغسطس',
+        9 => 'سبتمبر',
+        10 => 'أكتوبر',
+        11 => 'نوفمبر',
+        12 => 'ديسمبر',
+    ];
+
     public static function monthLabel(?string $reportMonth): string
     {
-        return match (trim((string) $reportMonth)) {
-            '2026-10' => 'أكتوبر 2026',
-            '2026-11' => 'نوفمبر 2026',
-            '2026-12' => 'ديسمبر 2026',
-            '' => 'غير محدد',
-            default => (string) $reportMonth,
-        };
+        $trimmed = trim((string) $reportMonth);
+        if ($trimmed === '') {
+            return 'غير محدد';
+        }
+
+        if (preg_match('/^(\d{4})-(\d{2})$/', $trimmed, $m) === 1) {
+            $monthNum = (int) $m[2];
+            $name = self::ARABIC_MONTHS[$monthNum] ?? null;
+
+            return $name !== null ? "{$name} {$m[1]}" : $trimmed;
+        }
+
+        return $trimmed;
+    }
+
+    public static function shortMonthLabel(?string $reportMonth): string
+    {
+        $trimmed = trim((string) $reportMonth);
+        if (preg_match('/^\d{4}-(\d{2})$/', $trimmed, $m) === 1) {
+            return 'شهر '.(int) $m[1];
+        }
+
+        return self::monthLabel($trimmed);
+    }
+
+    public static function normalizeReportMonth(?string $raw, int $fallbackYear = 2026): ?string
+    {
+        $text = trim((string) $raw);
+        if ($text === '') {
+            return null;
+        }
+
+        if (preg_match('/^(\d{4})[-\/](\d{1,2})$/', $text, $m) === 1) {
+            $monthNum = (int) $m[2];
+            if ($monthNum >= 1 && $monthNum <= 12) {
+                return sprintf('%s-%02d', $m[1], $monthNum);
+            }
+        }
+
+        if (preg_match('/^(?:شهر\s*)?(\d{1,2})(?:\s*[-\/]\s*(\d{4}))?$/u', $text, $m) === 1) {
+            $monthNum = (int) $m[1];
+            $year = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : $fallbackYear;
+            if ($monthNum >= 1 && $monthNum <= 12) {
+                return sprintf('%04d-%02d', $year, $monthNum);
+            }
+        }
+
+        foreach (self::ARABIC_MONTHS as $num => $name) {
+            if (str_contains($text, $name)) {
+                $year = preg_match('/(\d{4})/', $text, $ym) === 1 ? (int) $ym[1] : $fallbackYear;
+
+                return sprintf('%04d-%02d', $year, $num);
+            }
+        }
+
+        return null;
     }
 
     /**

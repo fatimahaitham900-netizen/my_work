@@ -27,6 +27,8 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('990')
         ->assertSee('أكتوبر 2026')
         ->assertSee('نوفمبر 2026')
+        ->assertSee('تاريخ الإصلاح')
+        ->assertDontSee('تاريخ البلاغ')
         ->assertDontSee('تكلفة الإصلاح');
 
     $this->actingAs($admin)
@@ -49,7 +51,7 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('7×')
         ->assertSee('EXT-00008');
 
-    $this->actingAs($admin)
+    $topResponse = $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['view' => 'top_equipment']))
         ->assertOk()
         ->assertSee('TR_000047')
@@ -60,13 +62,16 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertDontSee('إجمالي التكلفة')
         ->assertDontSee('متوسط الإصلاح');
 
+    $topHtml = $topResponse->getContent();
+    expect(strpos($topHtml, '2026-10-07'))->toBeLessThan(strpos($topHtml, '2026-11-23'));
+
     // 3. Recurring faults view
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['view' => 'recurring_faults']))
         ->assertOk()
         ->assertSee('تكرار إصلاح المعدات والسيارات حسب الورشة')
-        ->assertSee('مرات الإصلاح (شهر 10)')
-        ->assertSee('مرات الإصلاح (شهر 11)')
+        ->assertSee('شهر 10')
+        ->assertSee('شهر 11')
         ->assertSee('EXT-00008')
         ->assertSee('إطارات وبنشر')
         ->assertSee('هيدروليك وليات ومعدات حفر')
@@ -96,7 +101,7 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('كود المعدة')
         ->assertSee('النوع')
         ->assertSee('الفرع')
-        ->assertSee('ملخص الأعمال المسجلة (من شهر 10 إلى شهر 11)')
+        ->assertSee('ملخص الأعمال المسجلة (مرتبة زمنياً حسب الأشهر)')
         ->assertSee('WL_000003')
         ->assertSee('WL_000008');
 
@@ -163,17 +168,32 @@ it('enforces rbac permissions and supports json crud and spreadsheet import/purg
         ->deleteJson(route('equipment-repairs.destroy', $repair))
         ->assertForbidden();
 
-    // Scoped import
+    // Non-destructive import: existing records remain intact, Arabic DD/MM/YYYY ص/م timestamps parse accurately, and months order chronologically
     $csv = "\xEF\xBB\xBF"
         ."م,الفرع,الموقع,الكود,تاريخ البلاغ,تقرير الاصلاح\n"
-        ."1,فرع حائل,مشروع شبكات حائل,WL_000099,2026-10-15,كبس لي هيدروليك\n";
+        ."1,فرع حائل,مشروع شبكات حائل,WL_000099,30/09/2026 02:44:02 م,كبس لي هيدروليك\n"
+        ."2,فرع نجران,الورشة المركزية بنجران,CR_000004,30/09/2026 07:26:04 ص,تغيير كفر امامي\n";
 
     $this->actingAs($admin)
         ->post(route('equipment-repairs.import.direct'), [
-            'file' => UploadedFile::fake()->createWithContent('repairs.csv', $csv),
+            'file' => UploadedFile::fake()->createWithContent('repairs-sep.csv', $csv),
         ])
         ->assertRedirect(route('equipment-repairs.index'));
 
-    expect(EquipmentRepair::query()->count())->toBe(1)
-        ->and(EquipmentRepair::query()->first()->fault_category)->toBe('هيدروليك وليات ومعدات حفر');
+    $importedWl = EquipmentRepair::query()->where('equipment_code', 'WL_000099')->first();
+    expect(EquipmentRepair::query()->count())->toBe(4)
+        ->and($importedWl)->not->toBeNull()
+        ->and($importedWl->report_month)->toBe('2026-09')
+        ->and($importedWl->reported_at?->format('Y-m-d H:i:s'))->toBe('2026-09-30 14:44:02')
+        ->and($importedWl->extra_columns)->toBeNull()
+        ->and($importedWl->fault_category)->toBe('هيدروليك وليات ومعدات حفر');
+
+    // Re-importing same file skips exact duplicates cleanly without deleting anything
+    $this->actingAs($admin)
+        ->post(route('equipment-repairs.import.direct'), [
+            'file' => UploadedFile::fake()->createWithContent('repairs-sep.csv', $csv),
+        ])
+        ->assertRedirect(route('equipment-repairs.index'));
+
+    expect(EquipmentRepair::query()->count())->toBe(4);
 });

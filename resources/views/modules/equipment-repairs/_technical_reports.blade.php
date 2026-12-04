@@ -20,7 +20,7 @@
     @php
         $periodLabel = ! empty($filters['report_month'])
             ? \App\Models\EquipmentRepair::monthLabel((string) $filters['report_month'])
-            : 'أكتوبر + نوفمبر 2026';
+            : 'جميع الأشهر المسجلة';
     @endphp
     {{-- Technical Report Header & Print Action --}}
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-950 bg-slate-950 px-5 py-4 text-white">

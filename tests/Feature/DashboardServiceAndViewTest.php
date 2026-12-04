@@ -10,6 +10,7 @@ use App\Models\RegulatoryDocument;
 use App\Models\UnassignedDriver;
 use App\Models\User;
 use App\Services\DashboardService;
+use App\Support\SystemPages;
 use Illuminate\Support\Facades\Cache;
 
 it('aggregates kpis, module counts, charts, and critical feed accurately', function (): void {
@@ -267,4 +268,41 @@ it('displays thursday as the last updated date in ticker when today is saturday 
     } finally {
         Carbon\Carbon::setTestNow();
     }
+});
+
+it('groups workshop pages inside a collapsible الورش sidebar menu separate from التقارير', function (): void {
+    $user = User::factory()->admin()->create();
+
+    $workshopKeys = array_column(SystemPages::workshopPages(), 'key');
+    expect($workshopKeys)->toBe([
+        'equipment_breakdowns',
+        'spare_part_transfers',
+        'car_breakdowns',
+        'equipment_repairs',
+    ]);
+
+    $driverEquipmentKeys = array_column(SystemPages::driversAndEquipmentPages(), 'key');
+    expect($driverEquipmentKeys)->toBe([
+        'breakdown_driver_stoppages',
+        'unassigned_drivers',
+        'idle_project_equipment',
+        'equipment_distributions',
+        'drivers',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('الورش')
+        ->assertSee('السائقين والمعدات')
+        ->assertSee('التقارير')
+        ->assertSee('معدات متعطلة بالورش')
+        ->assertSee('نقل قطع غيار بدون تعميد الإدارة')
+        ->assertSee('السيارات المتعطلة بالورش')
+        ->assertSee('إصلاح المعدات والسيارات')
+        ->assertSee('سائقين متوقفين على أعطال')
+        ->assertSee('سائقين بدون معدات')
+        ->assertSee('معدات بدون عمل فعلي بالمشاريع')
+        ->assertSee('توزيعة المعدات')
+        ->assertSee('السائقين والورش');
 });

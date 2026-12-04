@@ -35,6 +35,16 @@ class EquipmentRepairController extends Controller
         return EquipmentRepair::class;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    protected function importContext(Request $request): array
+    {
+        return [
+            'report_month' => $request->input('report_month'),
+        ];
+    }
+
     public function index(FilterEquipmentRepairsRequest $request): View|JsonResponse
     {
         $filters = $request->filters();

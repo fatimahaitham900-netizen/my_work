@@ -58,7 +58,7 @@ trait HandlesModuleSpreadsheetImport
 
             $message = $result['deleted'] > 0
                 ? sprintf('تم إسقاط وتحديث البيانات بنجاح: تم إدراج %d سجل جديد وحذف %d سجل قديم.', $result['imported'], $result['deleted'])
-                : sprintf('تم إسقاط البيانات على الجدول بنجاح: تم إدراج %d سجل.', $result['imported']);
+                : sprintf('تم استيراد وإضافة %d سجل بنجاح مع الحفاظ الكامل على السجلات السابقة.', $result['imported']);
 
             return redirect()
                 ->route("{$module}.index", $routeParams)

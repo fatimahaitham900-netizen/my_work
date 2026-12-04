@@ -94,8 +94,17 @@
                             <td class="min-w-80 max-w-xl px-4 py-3 text-start">
                                 <ul class="divide-y divide-slate-100 text-xs font-bold text-slate-800">
                                     @foreach ($row['recent_reports'] as $rep)
+                                        @php
+                                            $dateBadgeClass = match ($rep['report_month'] ?? '') {
+                                                '2026-09' => 'bg-emerald-100 text-emerald-950',
+                                                '2026-10' => 'bg-amber-100 text-amber-950',
+                                                '2026-11' => 'bg-sky-100 text-sky-950',
+                                                '2026-12' => 'bg-indigo-100 text-indigo-950',
+                                                default => 'bg-slate-200 text-slate-800',
+                                            };
+                                        @endphp
                                         <li class="flex items-start gap-2 py-1 first:pt-0 last:pb-0 leading-snug">
-                                            <span class="mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums {{ ($rep['report_month'] ?? '') === '2026-10' ? 'bg-amber-100 text-amber-950' : 'bg-sky-100 text-sky-950' }}">{{ $rep['date'] }}</span>
+                                            <span class="mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums {{ $dateBadgeClass }}">{{ $rep['date'] }}</span>
                                             <span>{{ $rep['report'] }}</span>
                                         </li>
                                     @endforeach

@@ -2,7 +2,7 @@
 
 @section('title', 'إصلاح المعدات والسيارات')
 @section('page_title', 'إصلاح المعدات والسيارات')
-@section('page_subtitle', 'سجل إصلاحات المعدات والسيارات (أكتوبر ونوفمبر 2026) والمعدات الأكثر عطلاً والأعطال المتكررة والتقارير الفنية')
+@section('page_subtitle', 'سجل إصلاحات المعدات والسيارات لجميع الأشهر والمعدات الأكثر عطلاً والأعطال المتكررة والتقارير الفنية وإصلاح الأعطال الثقيلة')
 
 @section('content')
     @php
@@ -69,7 +69,7 @@
                     </span>
                     <div class="min-w-0">
                         <p class="text-base font-black leading-tight">سجل الإصلاحات الكامل</p>
-                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'list' ? 'text-slate-300' : 'text-slate-500' }}">كشف أكتوبر ونوفمبر الشامل</p>
+                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'list' ? 'text-slate-300' : 'text-slate-500' }}">كشف جميع الأشهر الشامل</p>
                     </div>
                 </div>
                 <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'list' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-950' }}">
@@ -276,13 +276,13 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">الشهر</label>
                     <select x-model="form.report_month" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold focus:border-slate-900 focus:outline-none">
-                        <option value="2026-10">أكتوبر 2026</option>
-                        <option value="2026-11">نوفمبر 2026</option>
-                        <option value="2026-12">ديسمبر 2026</option>
+                        @foreach (collect(['2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])->merge($options['report_months'] ?? [])->unique()->sort()->values() as $monthOpt)
+                            <option value="{{ $monthOpt }}">{{ \App\Models\EquipmentRepair::monthLabel($monthOpt) }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ البلاغ</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الإصلاح</label>
                     <input type="datetime-local" x-model="form.reported_at" class="block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
                 </div>
                 <div class="sm:col-span-2">

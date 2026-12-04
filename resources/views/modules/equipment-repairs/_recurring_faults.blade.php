@@ -1,26 +1,44 @@
 @php
+    $months = $recurringFaults['months'] ?? [];
     $categories = $recurringFaults['categories'] ?? [];
     $repeatedEquipmentMonths = $recurringFaults['repeated_equipment_months'] ?? [];
     $repeatedSameFault = $recurringFaults['repeated_equipment_categories'] ?? [];
     $totalRepairs = (int) ($recurringFaults['total_repairs'] ?? 0);
     $activeFilters = array_filter($filters ?? [], static fn (mixed $v): bool => $v !== null && $v !== '');
-    $eqOctTotal = array_sum(array_column($repeatedEquipmentMonths, 'oct_count'));
-    $eqNovTotal = array_sum(array_column($repeatedEquipmentMonths, 'nov_count'));
+
+    $monthPalette = [
+        '09' => ['th' => 'border-emerald-500 bg-emerald-950/60 text-emerald-200', 'td' => 'bg-emerald-50/35 text-emerald-900', 'pill' => 'bg-emerald-100 text-emerald-950 ring-emerald-600/30', 'foot' => 'bg-emerald-900/70'],
+        '10' => ['th' => 'border-amber-500 bg-amber-950/60 text-amber-200', 'td' => 'bg-amber-50/35 text-amber-900', 'pill' => 'bg-amber-100 text-amber-950 ring-amber-600/30', 'foot' => 'bg-amber-900/70'],
+        '11' => ['th' => 'border-sky-500 bg-sky-950/60 text-sky-200', 'td' => 'bg-sky-50/35 text-sky-900', 'pill' => 'bg-sky-100 text-sky-950 ring-sky-600/30', 'foot' => 'bg-sky-900/70'],
+        '12' => ['th' => 'border-indigo-500 bg-indigo-950/60 text-indigo-200', 'td' => 'bg-indigo-50/35 text-indigo-900', 'pill' => 'bg-indigo-100 text-indigo-950 ring-indigo-600/30', 'foot' => 'bg-indigo-900/70'],
+    ];
+    $defaultPalette = ['th' => 'border-slate-500 bg-slate-800/60 text-slate-200', 'td' => 'bg-slate-50/40 text-slate-900', 'pill' => 'bg-slate-200 text-slate-900 ring-slate-500/30', 'foot' => 'bg-slate-800/70'];
+
+    $paletteFor = static function (string $month) use ($monthPalette, $defaultPalette): array {
+        $mm = substr($month, 5, 2);
+
+        return $monthPalette[$mm] ?? $defaultPalette;
+    };
+
+    $eqMonthTotals = [];
+    $catMonthTotals = [];
+    foreach ($months as $month) {
+        $eqMonthTotals[$month] = array_sum(array_map(static fn (array $r): int => (int) ($r['month_counts'][$month] ?? 0), $repeatedEquipmentMonths));
+        $catMonthTotals[$month] = array_sum(array_map(static fn (array $c): int => (int) ($c['month_counts'][$month] ?? 0), $categories));
+    }
     $eqAllTotal = array_sum(array_column($repeatedEquipmentMonths, 'total_count'));
-    $catOctTotal = array_sum(array_column($categories, 'oct_count'));
-    $catNovTotal = array_sum(array_column($categories, 'nov_count'));
 @endphp
 
 <div class="space-y-6 p-4 sm:p-6">
-    {{-- 1. Equipment & Workshop Monthly Comparison (Month 10 vs Month 11) --}}
+    {{-- 1. Equipment & Workshop Monthly Comparison Across All Present Months --}}
     <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-white shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-5 py-3.5 text-white">
             <div>
                 <h3 class="text-base sm:text-lg font-black">
-                    تكرار إصلاح المعدات والسيارات حسب الورشة — مقارنة شهر 10 وشهر 11 ({{ count($repeatedEquipmentMonths) }} معدة متكررة)
+                    تكرار إصلاح المعدات والسيارات حسب الورشة — مقارنة الأشهر ({{ count($repeatedEquipmentMonths) }} معدة متكررة)
                 </h3>
                 <p class="mt-0.5 text-xs font-bold text-slate-300">
-                    يعرض كود المعدة والورشة/الموقع وعدد مرات إصلاحها في شهر أكتوبر (10) وشهر نوفمبر (11)
+                    يعرض كود المعدة والورشة/الموقع وعدد مرات إصلاحها مرتبة زمنياً حسب كل شهر مسجل
                 </p>
             </div>
             <a
@@ -41,8 +59,12 @@
                         <th scope="col" class="w-12 border-b-2 border-e border-slate-700 px-3 py-3.5 text-center">م</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">كود المعدة والنوع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-start">الورشة / الموقع والفرع</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-amber-500 bg-amber-950/60 px-4 py-3.5 text-center text-amber-200">مرات الإصلاح (شهر 10)</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-sky-500 bg-sky-950/60 px-4 py-3.5 text-center text-sky-200">مرات الإصلاح (شهر 11)</th>
+                        @foreach ($months as $month)
+                            @php $pal = $paletteFor($month); @endphp
+                            <th scope="col" class="whitespace-nowrap border-b-2 border-e px-4 py-3.5 text-center {{ $pal['th'] }}">
+                                {{ \App\Models\EquipmentRepair::shortMonthLabel($month) }}
+                            </th>
+                        @endforeach
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-rose-500 bg-rose-950/60 px-4 py-3.5 text-center text-rose-200">الإجمالي</th>
                         <th scope="col" class="min-w-60 border-b-2 border-slate-700 px-4 py-3.5 text-start">أبرز الأعطال المتكررة</th>
                     </tr>
@@ -67,16 +89,17 @@
                                 <p class="text-xs font-black text-slate-900">{{ $item['workshop'] }}</p>
                                 <p class="mt-0.5 text-[11px] font-bold text-slate-500">{{ $item['branch'] }}</p>
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-amber-50/35 px-4 py-3 text-center tabular-nums">
-                                <span class="inline-flex min-w-9 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-black {{ $item['oct_count'] > 0 ? 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/30' : 'bg-slate-100 text-slate-400' }}">
-                                    {{ $item['oct_count'] }}
-                                </span>
-                            </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-sky-50/35 px-4 py-3 text-center tabular-nums">
-                                <span class="inline-flex min-w-9 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-black {{ $item['nov_count'] > 0 ? 'bg-sky-100 text-sky-950 ring-1 ring-inset ring-sky-600/30' : 'bg-slate-100 text-slate-400' }}">
-                                    {{ $item['nov_count'] }}
-                                </span>
-                            </td>
+                            @foreach ($months as $month)
+                                @php
+                                    $pal = $paletteFor($month);
+                                    $cnt = (int) ($item['month_counts'][$month] ?? 0);
+                                @endphp
+                                <td class="whitespace-nowrap border-e border-slate-200 px-4 py-3 text-center tabular-nums {{ $pal['td'] }}">
+                                    <span class="inline-flex min-w-9 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-black {{ $cnt > 0 ? $pal['pill'].' ring-1 ring-inset' : 'bg-slate-100 text-slate-400' }}">
+                                        {{ $cnt }}
+                                    </span>
+                                </td>
+                            @endforeach
                             <td class="whitespace-nowrap border-e border-slate-200 bg-rose-50/35 px-4 py-3 text-center tabular-nums">
                                 <span class="inline-flex min-w-10 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-black {{ $item['total_count'] >= 4 ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white' }}">
                                     {{ $item['total_count'] }}×
@@ -88,7 +111,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-12 text-center text-sm font-bold text-slate-500">لا توجد معدات متكررة الأعطال ضمن الفلتر الحالي</td>
+                            <td colspan="{{ 5 + count($months) }}" class="px-6 py-12 text-center text-sm font-bold text-slate-500">لا توجد معدات متكررة الأعطال ضمن الفلتر الحالي</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -96,8 +119,10 @@
                     <tfoot class="sticky bottom-0 bg-slate-950 text-sm font-black text-white">
                         <tr>
                             <td colspan="3" class="border-e border-slate-700 px-4 py-3 text-center">إجمالي بلاغات المعدات المتكررة</td>
-                            <td class="border-e border-slate-700 bg-amber-900/70 px-4 py-3 text-center tabular-nums">{{ number_format($eqOctTotal) }}</td>
-                            <td class="border-e border-slate-700 bg-sky-900/70 px-4 py-3 text-center tabular-nums">{{ number_format($eqNovTotal) }}</td>
+                            @foreach ($months as $month)
+                                @php $pal = $paletteFor($month); @endphp
+                                <td class="border-e border-slate-700 px-4 py-3 text-center tabular-nums {{ $pal['foot'] }}">{{ number_format($eqMonthTotals[$month] ?? 0) }}</td>
+                            @endforeach
                             <td class="border-e border-slate-700 bg-rose-900/70 px-4 py-3 text-center tabular-nums">{{ number_format($eqAllTotal) }}</td>
                             <td class="px-4 py-3 text-center">—</td>
                         </tr>
@@ -136,8 +161,12 @@
                         <th scope="col" class="w-12 border-b-2 border-e border-slate-700 px-3 py-3.5 text-center">م</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-start">تصنيف العطل</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">عدد البلاغات</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-amber-500 bg-amber-950/60 px-4 py-3.5 text-center text-amber-200">شهر 10</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-sky-500 bg-sky-950/60 px-4 py-3.5 text-center text-sky-200">شهر 11</th>
+                        @foreach ($months as $month)
+                            @php $pal = $paletteFor($month); @endphp
+                            <th scope="col" class="whitespace-nowrap border-b-2 border-e px-4 py-3.5 text-center {{ $pal['th'] }}">
+                                {{ \App\Models\EquipmentRepair::shortMonthLabel($month) }}
+                            </th>
+                        @endforeach
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">النسبة %</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">المعدات المتأثرة</th>
                         <th scope="col" class="min-w-56 border-b-2 border-slate-700 px-4 py-3.5 text-start">أبرز الفروع والمعدات المتأثرة</th>
@@ -162,12 +191,12 @@
                                     {{ number_format((int) $cat['count']) }}
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-amber-50/35 px-4 py-3 text-center text-xs font-black text-amber-900 tabular-nums">
-                                {{ number_format((int) ($cat['oct_count'] ?? 0)) }}
-                            </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-sky-50/35 px-4 py-3 text-center text-xs font-black text-sky-900 tabular-nums">
-                                {{ number_format((int) ($cat['nov_count'] ?? 0)) }}
-                            </td>
+                            @foreach ($months as $month)
+                                @php $pal = $paletteFor($month); @endphp
+                                <td class="whitespace-nowrap border-e border-slate-200 px-4 py-3 text-center text-xs font-black tabular-nums {{ $pal['td'] }}">
+                                    {{ number_format((int) ($cat['month_counts'][$month] ?? 0)) }}
+                                </td>
+                            @endforeach
                             <td class="whitespace-nowrap border-e border-slate-200 px-4 py-3 text-center tabular-nums">
                                 <div class="flex flex-col items-center gap-1 min-w-20">
                                     <span class="text-xs font-black text-slate-900">{{ number_format((float) $cat['count_pct'], 1) }}%</span>
@@ -194,8 +223,10 @@
                     <tr>
                         <td colspan="2" class="border-e border-slate-700 px-4 py-3.5 text-center">الإجمالي العام</td>
                         <td class="border-e border-slate-700 px-4 py-3.5 text-center tabular-nums">{{ number_format($totalRepairs) }}</td>
-                        <td class="border-e border-slate-700 bg-amber-900/70 px-4 py-3.5 text-center tabular-nums">{{ number_format($catOctTotal) }}</td>
-                        <td class="border-e border-slate-700 bg-sky-900/70 px-4 py-3.5 text-center tabular-nums">{{ number_format($catNovTotal) }}</td>
+                        @foreach ($months as $month)
+                            @php $pal = $paletteFor($month); @endphp
+                            <td class="border-e border-slate-700 px-4 py-3.5 text-center tabular-nums {{ $pal['foot'] }}">{{ number_format($catMonthTotals[$month] ?? 0) }}</td>
+                        @endforeach
                         <td class="border-e border-slate-700 px-4 py-3.5 text-center tabular-nums">100%</td>
                         <td class="border-e border-slate-700 px-4 py-3.5 text-center">—</td>
                         <td class="px-4 py-3.5 text-center">—</td>
@@ -212,7 +243,7 @@
                 معدات وسيارات تكرر فيها نفس نوع العطل مرتين فأكثر ({{ count($repeatedSameFault) }} حالة)
             </h3>
             <p class="mt-0.5 text-xs font-bold text-rose-200">
-                حالات تستدعي الفحص الجذري لأن نفس العطل تكرر على نفس المعدة مع تفصيل الورشة وعدد مرات التكرار في شهر 10 وشهر 11
+                حالات تستدعي الفحص الجذري لأن نفس العطل تكرر على نفس المعدة مع تفصيل الورشة وعدد مرات التكرار لكل شهر
             </p>
         </div>
 
@@ -224,8 +255,12 @@
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">الكود والنوع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-start">الورشة والفرع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">العطل المتكرر</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-amber-500 bg-amber-950/60 px-3 py-3 text-center text-amber-200">شهر 10</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-sky-500 bg-sky-950/60 px-3 py-3 text-center text-sky-200">شهر 11</th>
+                        @foreach ($months as $month)
+                            @php $pal = $paletteFor($month); @endphp
+                            <th scope="col" class="whitespace-nowrap border-b-2 border-e px-3 py-3 text-center {{ $pal['th'] }}">
+                                {{ \App\Models\EquipmentRepair::shortMonthLabel($month) }}
+                            </th>
+                        @endforeach
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3 text-center">التكرار</th>
                         <th scope="col" class="min-w-64 border-b-2 border-slate-700 px-4 py-3 text-start">تفاصيل البلاغات المتكررة</th>
                     </tr>
@@ -255,12 +290,12 @@
                                     {{ $item['fault_category'] }}
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-amber-50/35 px-3 py-2.5 text-center text-xs font-black text-amber-900 tabular-nums">
-                                {{ $item['oct_count'] }}
-                            </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 bg-sky-50/35 px-3 py-2.5 text-center text-xs font-black text-sky-900 tabular-nums">
-                                {{ $item['nov_count'] }}
-                            </td>
+                            @foreach ($months as $month)
+                                @php $pal = $paletteFor($month); @endphp
+                                <td class="whitespace-nowrap border-e border-slate-200 px-3 py-2.5 text-center text-xs font-black tabular-nums {{ $pal['td'] }}">
+                                    {{ (int) ($item['month_counts'][$month] ?? 0) }}
+                                </td>
+                            @endforeach
                             <td class="whitespace-nowrap border-e border-slate-200 px-4 py-2.5 text-center tabular-nums">
                                 <span class="inline-flex min-w-9 items-center justify-center rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-black text-white">
                                     {{ $item['occurrences'] }}×
@@ -272,7 +307,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-10 text-center text-sm font-bold text-slate-500">لا توجد حالات تكرار لنفس العطل ضمن الفلتر الحالي</td>
+                            <td colspan="{{ 6 + count($months) }}" class="px-6 py-10 text-center text-sm font-bold text-slate-500">لا توجد حالات تكرار لنفس العطل ضمن الفلتر الحالي</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -280,4 +315,3 @@
         </div>
     </div>
 </div>
-

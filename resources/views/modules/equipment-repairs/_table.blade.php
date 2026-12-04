@@ -1,12 +1,8 @@
 @php
-    $exactHeaders = \App\Support\ExtraColumns::exactHeaders($records);
     $extraHeaders = \App\Support\ExtraColumns::headers($records);
 @endphp
 
-@if ($exactHeaders !== [])
-    <x-module.exact-table :records="$records" :headers="$exactHeaders" empty-message="لا توجد سجلات إصلاح مسجلة حالياً" />
-@else
-    <div class="overflow-x-auto max-h-[75vh]">
+<div class="overflow-x-auto max-h-[75vh]">
         <table class="min-w-full border-collapse text-sm">
             <thead class="sticky top-0 z-10 bg-slate-950 text-xs sm:text-[13px] font-black text-white shadow-sm">
                 <tr>
@@ -14,7 +10,7 @@
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الفرع</th>
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-start">الموقع</th>
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الكود</th>
-                    <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">تاريخ البلاغ</th>
+                    <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">تاريخ الإصلاح</th>
                     <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">تصنيف العطل</th>
                     <th scope="col" class="min-w-64 border-b-2 border-e border-slate-700 px-4 py-3.5 text-start">تقرير الإصلاح</th>
                     @if (auth()->user()?->canManageDeviations() || auth()->user()?->canDeleteDeviations())
@@ -60,7 +56,17 @@
                                 <p class="text-[10px] font-bold text-slate-500">{{ $item->reported_at->format('H:i') }}</p>
                             @endif
                             @if ($item->report_month)
-                                <span class="mt-0.5 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                @php
+                                    $mm = substr((string) $item->report_month, 5, 2);
+                                    $monthPill = match ($mm) {
+                                        '09' => 'bg-emerald-100 text-emerald-900',
+                                        '10' => 'bg-amber-100 text-amber-950',
+                                        '11' => 'bg-sky-100 text-sky-900',
+                                        '12' => 'bg-indigo-100 text-indigo-900',
+                                        default => 'bg-slate-100 text-slate-700',
+                                    };
+                                @endphp
+                                <span class="mt-0.5 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold {{ $monthPill }}">
                                     {{ \App\Models\EquipmentRepair::monthLabel($item->report_month) }}
                                 </span>
                             @endif
@@ -115,5 +121,4 @@
     </div>
 
     <x-module.pagination :paginator="$records" />
-@endif
 

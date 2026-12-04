@@ -3,15 +3,16 @@
     $summary = $heavyFaults['summary'] ?? [
         'units_count' => 0,
         'records_count' => 0,
-        'oct_count' => 0,
-        'nov_count' => 0,
+        'months' => [],
+        'month_counts' => [],
     ];
+    $months = $summary['months'] ?? [];
     $activeFilters = array_filter($filters ?? [], static fn (mixed $v): bool => $v !== null && $v !== '');
 @endphp
 
 <div class="space-y-5 p-4 sm:p-6">
     {{-- Summary KPIs --}}
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div class="rounded-2xl border-2 border-slate-900 bg-white p-4 text-center shadow-xs">
             <p class="text-xs font-black text-slate-600">إجمالي المعدات والسيارات</p>
             <p class="mt-1 text-2xl sm:text-3xl font-black text-slate-950 tabular-nums">{{ number_format((int) $summary['units_count']) }}</p>
@@ -20,14 +21,21 @@
             <p class="text-xs font-black text-indigo-900">إجمالي الأعمال الثقيلة والعمرات</p>
             <p class="mt-1 text-2xl sm:text-3xl font-black text-indigo-800 tabular-nums">{{ number_format((int) $summary['records_count']) }}</p>
         </div>
-        <div class="rounded-2xl border-2 border-amber-600 bg-amber-50/75 p-4 text-center shadow-xs">
-            <p class="text-xs font-black text-amber-900">أعمال شهر 10 (أكتوبر)</p>
-            <p class="mt-1 text-2xl sm:text-3xl font-black text-amber-800 tabular-nums">{{ number_format((int) $summary['oct_count']) }}</p>
-        </div>
-        <div class="rounded-2xl border-2 border-sky-700 bg-sky-50/75 p-4 text-center shadow-xs">
-            <p class="text-xs font-black text-sky-900">أعمال شهر 11 (نوفمبر)</p>
-            <p class="mt-1 text-2xl sm:text-3xl font-black text-sky-800 tabular-nums">{{ number_format((int) $summary['nov_count']) }}</p>
-        </div>
+        @foreach ($months as $month)
+            @php
+                $mm = substr((string) $month, 5, 2);
+                $cardStyle = match ($mm) {
+                    '09' => 'border-emerald-700 bg-emerald-50/75 text-emerald-800',
+                    '10' => 'border-amber-600 bg-amber-50/75 text-amber-800',
+                    '11' => 'border-sky-700 bg-sky-50/75 text-sky-800',
+                    default => 'border-slate-600 bg-slate-50 text-slate-800',
+                };
+            @endphp
+            <div class="rounded-2xl border-2 p-4 text-center shadow-xs {{ $cardStyle }}">
+                <p class="text-xs font-black">أعمال {{ \App\Models\EquipmentRepair::monthLabel($month) }}</p>
+                <p class="mt-1 text-2xl sm:text-3xl font-black tabular-nums">{{ number_format((int) ($summary['month_counts'][$month] ?? 0)) }}</p>
+            </div>
+        @endforeach
     </div>
 
     {{-- Heavy Overhauls Table --}}
@@ -38,7 +46,7 @@
                     إصلاح الأعطال الثقيلة — العمرات وتوضيب المكائن والجيرات
                 </h3>
                 <p class="mt-0.5 text-xs font-bold text-slate-300">
-                    مرتبة زمنياً من شهر 10 (أكتوبر) ثم شهر 11 (نوفمبر) مع إظهار كود المعدة والنوع والفرع وملخص الأعمال المسجلة
+                    مرتبة زمنياً حسب تسلسل الأشهر المسجلة مع إظهار كود المعدة والنوع والفرع وملخص الأعمال المسجلة
                 </p>
             </div>
             <a
@@ -60,7 +68,7 @@
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">كود المعدة</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">النوع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الفرع</th>
-                        <th scope="col" class="min-w-80 border-b-2 border-slate-700 px-4 py-3.5 text-start">ملخص الأعمال المسجلة (من شهر 10 إلى شهر 11)</th>
+                        <th scope="col" class="min-w-80 border-b-2 border-slate-700 px-4 py-3.5 text-start">ملخص الأعمال المسجلة (مرتبة زمنياً حسب الأشهر)</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-slate-200">
@@ -90,8 +98,18 @@
                             <td class="min-w-80 max-w-2xl px-4 py-3 text-start">
                                 <ul class="divide-y divide-slate-100 text-xs font-bold text-slate-900">
                                     @foreach ($row['works'] as $work)
+                                        @php
+                                            $mm = substr((string) ($work['report_month'] ?? ''), 5, 2);
+                                            $monthPill = match ($mm) {
+                                                '09' => 'bg-emerald-100 text-emerald-950 ring-1 ring-inset ring-emerald-600/25',
+                                                '10' => 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/25',
+                                                '11' => 'bg-sky-100 text-sky-950 ring-1 ring-inset ring-sky-600/25',
+                                                '12' => 'bg-indigo-100 text-indigo-950 ring-1 ring-inset ring-indigo-600/25',
+                                                default => 'bg-slate-100 text-slate-900 ring-1 ring-inset ring-slate-400/25',
+                                            };
+                                        @endphp
                                         <li class="flex flex-wrap items-start gap-2 py-1.5 first:pt-0 last:pb-0 leading-relaxed">
-                                            <span class="shrink-0 rounded px-2 py-0.5 text-[10px] font-black tabular-nums {{ $work['report_month'] === '2026-10' ? 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/25' : 'bg-sky-100 text-sky-950 ring-1 ring-inset ring-sky-600/25' }}">
+                                            <span class="shrink-0 rounded px-2 py-0.5 text-[10px] font-black tabular-nums {{ $monthPill }}">
                                                 {{ $work['month_label'] }}@if ($work['date'] !== '—') • {{ $work['date'] }}@endif
                                             </span>
                                             <span class="shrink-0 rounded bg-rose-50 px-2 py-0.5 text-[10px] font-black text-rose-800 ring-1 ring-inset ring-rose-600/20">
@@ -113,4 +131,3 @@
         </div>
     </div>
 </div>
-

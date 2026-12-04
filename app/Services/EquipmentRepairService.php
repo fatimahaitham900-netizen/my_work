@@ -67,11 +67,11 @@ class EquipmentRepairService
         }
 
         return $query
-            ->orderByDesc('report_month')
+            ->orderBy('report_month', 'asc')
             ->orderByRaw('CASE WHEN row_no IS NULL THEN 1 ELSE 0 END ASC')
             ->orderBy('row_no', 'asc')
-            ->orderByDesc('reported_at')
-            ->orderByDesc('id');
+            ->orderBy('reported_at', 'asc')
+            ->orderBy('id', 'asc');
     }
 
     /**
@@ -145,7 +145,7 @@ class EquipmentRepairService
             ->whereNotNull('report_month')
             ->where('report_month', '!=', '')
             ->distinct()
-            ->orderByDesc('report_month')
+            ->orderBy('report_month')
             ->pluck('report_month')
             ->all();
 
@@ -195,7 +195,9 @@ class EquipmentRepairService
             $latestReportAt = $items->pluck('reported_at')->filter()->sortDesc()->first();
 
             $reportsList = $items
-                ->sortByDesc('reported_at')
+                ->sort(static fn (EquipmentRepair $a, EquipmentRepair $b): int => ($a->reported_at?->timestamp ?? PHP_INT_MAX) <=> ($b->reported_at?->timestamp ?? PHP_INT_MAX)
+                    ?: strcmp((string) $a->report_month, (string) $b->report_month)
+                    ?: $a->id <=> $b->id)
                 ->map(static fn (EquipmentRepair $r): array => [
                     'date' => $r->reported_at?->format('Y-m-d') ?? '—',
                     'report_month' => $r->report_month,
@@ -241,10 +243,11 @@ class EquipmentRepairService
     }
 
     /**
-     * Group recurring fault categories and repeated fault patterns.
+     * Group recurring fault categories and repeated fault patterns across all present months in chronological order.
      *
      * @param  array<string, mixed>  $filters
      * @return array{
+     *     months: list<string>,
      *     categories: list<array<string, mixed>>,
      *     repeated_equipment_months: list<array<string, mixed>>,
      *     repeated_equipment_categories: list<array<string, mixed>>,
@@ -257,13 +260,29 @@ class EquipmentRepairService
         $records = $this->filteredQuery($filters)->get();
         $totalRepairs = $records->count();
         $totalCost = (float) $records->sum('repair_cost');
+        $months = $records->pluck('report_month')
+            ->filter(static fn (?string $m): bool => trim((string) $m) !== '')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $buildMonthCounts = static function (Collection $items) use ($months): array {
+            $counts = [];
+            foreach ($months as $month) {
+                $counts[$month] = $items->where('report_month', $month)->count();
+            }
+
+            return $counts;
+        };
 
         $categories = [];
         foreach ($records->groupBy(static fn (EquipmentRepair $r): string => $r->fault_category ?: 'غير محدد') as $category => $items) {
             /** @var Collection<int, EquipmentRepair> $items */
             $count = $items->count();
-            $octCount = $items->where('report_month', '2026-10')->count();
-            $novCount = $items->where('report_month', '2026-11')->count();
+            $monthCounts = $buildMonthCounts($items);
+            $octCount = $monthCounts['2026-10'] ?? 0;
+            $novCount = $monthCounts['2026-11'] ?? 0;
             $catCost = (float) $items->sum('repair_cost');
             $uniqueUnits = $items->pluck('equipment_code')
                 ->map(static fn (?string $c): string => strtoupper(trim((string) $c)))
@@ -292,6 +311,7 @@ class EquipmentRepairService
             $categories[] = [
                 'category' => $category,
                 'count' => $count,
+                'month_counts' => $monthCounts,
                 'oct_count' => $octCount,
                 'nov_count' => $novCount,
                 'count_pct' => $totalRepairs > 0 ? round(($count / $totalRepairs) * 100, 1) : 0.0,
@@ -310,7 +330,7 @@ class EquipmentRepairService
         $actual = $records->where('fault_category', '!=', self::ADMIN_CATEGORY)
             ->filter(static fn (EquipmentRepair $r): bool => trim((string) $r->equipment_code) !== '');
 
-        // Per-equipment monthly repair comparison (October vs November) with workshop & fault summary
+        // Per-equipment monthly repair comparison across all months in chronological order
         $repeatedEquipmentMonths = [];
         foreach ($actual->groupBy(static fn (EquipmentRepair $r): string => strtoupper(trim((string) $r->equipment_code))) as $eqCode => $items) {
             /** @var Collection<int, EquipmentRepair> $items */
@@ -318,6 +338,7 @@ class EquipmentRepairService
                 continue;
             }
 
+            $monthCounts = $buildMonthCounts($items);
             $branches = $items->pluck('branch')->filter()->unique()->values()->all();
             $workshops = $items->pluck('site_location')->filter()->unique()->values()->all();
             $faultCounts = $items->pluck('fault_category')
@@ -333,8 +354,9 @@ class EquipmentRepairService
                 'vehicle_type' => EquipmentRepair::inferVehicleType($eqCode),
                 'branch' => implode(' / ', $branches) ?: '—',
                 'workshop' => implode(' / ', $workshops) ?: '—',
-                'oct_count' => $items->where('report_month', '2026-10')->count(),
-                'nov_count' => $items->where('report_month', '2026-11')->count(),
+                'month_counts' => $monthCounts,
+                'oct_count' => $monthCounts['2026-10'] ?? 0,
+                'nov_count' => $monthCounts['2026-11'] ?? 0,
                 'total_count' => $items->count(),
                 'top_faults' => implode(' • ', array_slice($faultCounts, 0, 3)),
             ];
@@ -352,10 +374,11 @@ class EquipmentRepairService
                 continue;
             }
             [$eqCode, $faultCat] = explode('||', $compositeKey, 2);
+            $monthCounts = $buildMonthCounts($items);
             $branches = $items->pluck('branch')->filter()->unique()->values()->all();
             $workshops = $items->pluck('site_location')->filter()->unique()->values()->all();
-            $details = $items->sortByDesc('reported_at')
-                ->map(static fn (EquipmentRepair $r): string => sprintf('[%s] %s', $r->reported_at?->format('Y-m-d') ?? '—', $r->repair_report ?: '—'))
+            $details = $items->sortBy('report_month')->sortBy('reported_at')
+                ->map(static fn (EquipmentRepair $r): string => sprintf('[%s] %s', $r->reported_at?->format('Y-m-d') ?? EquipmentRepair::monthLabel($r->report_month), $r->repair_report ?: '—'))
                 ->implode(' • ');
 
             $repeatedSameFault[] = [
@@ -364,8 +387,9 @@ class EquipmentRepairService
                 'branch' => implode(' / ', $branches) ?: '—',
                 'workshop' => implode(' / ', $workshops) ?: '—',
                 'fault_category' => $faultCat,
-                'oct_count' => $items->where('report_month', '2026-10')->count(),
-                'nov_count' => $items->where('report_month', '2026-11')->count(),
+                'month_counts' => $monthCounts,
+                'oct_count' => $monthCounts['2026-10'] ?? 0,
+                'nov_count' => $monthCounts['2026-11'] ?? 0,
                 'occurrences' => $items->count(),
                 'total_cost' => (float) $items->sum('repair_cost'),
                 'details' => $details,
@@ -375,6 +399,7 @@ class EquipmentRepairService
         usort($repeatedSameFault, static fn (array $a, array $b): int => $b['occurrences'] <=> $a['occurrences'] ?: $b['nov_count'] <=> $a['nov_count']);
 
         return [
+            'months' => $months,
             'categories' => $categories,
             'repeated_equipment_months' => $repeatedEquipmentMonths,
             'repeated_equipment_categories' => $repeatedSameFault,
@@ -560,7 +585,7 @@ class EquipmentRepairService
                 ['label' => 'الموقع', 'value' => $record->site_location ?: '—'],
                 ['label' => 'الكود', 'value' => $record->equipment_code ?: '—'],
                 ['label' => 'نوع المعدة', 'value' => EquipmentRepair::inferVehicleType($record->equipment_code)],
-                ['label' => 'تاريخ البلاغ', 'value' => $record->reported_at?->format('Y-m-d H:i') ?? '—'],
+                ['label' => 'تاريخ الإصلاح', 'value' => $record->reported_at?->format('Y-m-d H:i') ?? '—'],
                 ['label' => 'تصنيف العطل', 'value' => $record->fault_category ?: '—'],
                 ['label' => 'تقرير الإصلاح', 'value' => $record->repair_report ?: '—', 'full' => true],
             ],
@@ -606,7 +631,7 @@ class EquipmentRepairService
             'الموقع',
             'الكود',
             'نوع المعدة',
-            'تاريخ البلاغ',
+            'تاريخ الإصلاح',
             'تصنيف العطل',
             'تقرير الإصلاح',
         ];
@@ -694,43 +719,45 @@ class EquipmentRepairService
     public function exportRecurringFaultsExcel(array $filters = []): StreamedResponse
     {
         $data = $this->recurringFaultsAnalytics($filters);
+        $months = $data['months'];
         $section = (string) ($filters['section'] ?? 'categories');
 
         if ($section === 'equipment') {
-            $headers = [
-                'م',
-                'كود المعدة',
-                'النوع',
-                'الورشة / الموقع',
-                'الفرع',
-                'مرات الإصلاح (شهر 10)',
-                'مرات الإصلاح (شهر 11)',
-                'الإجمالي',
-                'أبرز الأعطال المتكررة',
-            ];
+            $headers = array_merge(
+                ['م', 'كود المعدة', 'النوع', 'الورشة / الموقع', 'الفرع'],
+                array_map(static fn (string $m): string => EquipmentRepair::shortMonthLabel($m), $months),
+                ['الإجمالي', 'أبرز الأعطال المتكررة'],
+            );
 
             $rows = [];
-            $octSum = 0;
-            $novSum = 0;
+            $monthTotals = array_fill_keys($months, 0);
             $totalSum = 0;
             foreach ($data['repeated_equipment_months'] as $index => $item) {
-                $rows[] = [
+                $row = [
                     $index + 1,
                     $item['equipment_code'],
                     $item['vehicle_type'],
                     $item['workshop'],
                     $item['branch'],
-                    (int) $item['oct_count'],
-                    (int) $item['nov_count'],
-                    (int) $item['total_count'],
-                    $item['top_faults'],
                 ];
-                $octSum += (int) $item['oct_count'];
-                $novSum += (int) $item['nov_count'];
+                foreach ($months as $month) {
+                    $cnt = (int) ($item['month_counts'][$month] ?? 0);
+                    $row[] = $cnt;
+                    $monthTotals[$month] += $cnt;
+                }
+                $row[] = (int) $item['total_count'];
+                $row[] = $item['top_faults'];
+                $rows[] = $row;
                 $totalSum += (int) $item['total_count'];
             }
 
-            $rows[] = ['', 'الإجمالي العام', '', '', '', $octSum, $novSum, $totalSum, ''];
+            $footer = ['', 'الإجمالي العام', '', '', ''];
+            foreach ($months as $month) {
+                $footer[] = $monthTotals[$month];
+            }
+            $footer[] = $totalSum;
+            $footer[] = '';
+            $rows[] = $footer;
 
             return $this->csvExportService->stream(
                 filename: 'recurring-equipment-months-'.now()->format('Y-m-d').'.xlsx',
@@ -738,40 +765,43 @@ class EquipmentRepairService
                 headers: $headers,
                 rows: $rows,
                 filters: $filters,
-                sheetTitle: 'تكرار إصلاح المعدات (شهر 10 و11)',
+                sheetTitle: 'تكرار إصلاح المعدات حسب الشهور',
             );
         }
 
-        $headers = [
-            'م',
-            'تصنيف العطل المتكرر',
-            'عدد البلاغات',
-            'شهر 10',
-            'شهر 11',
-            'النسبة من الإجمالي %',
-            'عدد المعدات المتأثرة',
-            'أبرز الفروع',
-        ];
+        $headers = array_merge(
+            ['م', 'تصنيف العطل المتكرر', 'عدد البلاغات'],
+            array_map(static fn (string $m): string => EquipmentRepair::shortMonthLabel($m), $months),
+            ['النسبة من الإجمالي %', 'عدد المعدات المتأثرة', 'أبرز الفروع'],
+        );
 
         $rows = [];
-        $octSum = 0;
-        $novSum = 0;
+        $monthTotals = array_fill_keys($months, 0);
         foreach ($data['categories'] as $index => $cat) {
-            $rows[] = [
+            $row = [
                 $index + 1,
                 $cat['category'],
                 (int) $cat['count'],
-                (int) $cat['oct_count'],
-                (int) $cat['nov_count'],
-                $cat['count_pct'].'%',
-                (int) $cat['unique_units'],
-                implode('، ', $cat['top_branches']),
             ];
-            $octSum += (int) $cat['oct_count'];
-            $novSum += (int) $cat['nov_count'];
+            foreach ($months as $month) {
+                $cnt = (int) ($cat['month_counts'][$month] ?? 0);
+                $row[] = $cnt;
+                $monthTotals[$month] += $cnt;
+            }
+            $row[] = $cat['count_pct'].'%';
+            $row[] = (int) $cat['unique_units'];
+            $row[] = implode('، ', $cat['top_branches']);
+            $rows[] = $row;
         }
 
-        $rows[] = ['', 'الإجمالي العام', (int) $data['total_repairs'], $octSum, $novSum, '100%', '', ''];
+        $footer = ['', 'الإجمالي العام', (int) $data['total_repairs']];
+        foreach ($months as $month) {
+            $footer[] = $monthTotals[$month];
+        }
+        $footer[] = '100%';
+        $footer[] = '';
+        $footer[] = '';
+        $rows[] = $footer;
 
         return $this->csvExportService->stream(
             filename: 'recurring-faults-'.now()->format('Y-m-d').'.xlsx',
@@ -785,10 +815,10 @@ class EquipmentRepairService
 
     /**
      * Build heavy faults & overhaul records (engine/gearbox rebuilds), grouped by equipment
-     * and sorted chronologically starting with Month 10 (October) followed by Month 11 (November).
+     * and sorted chronologically across all recorded months (earliest month to latest month).
      *
      * @param  array<string, mixed>  $filters
-     * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
+     * @return array{rows: list<array<string, mixed>>, summary: array<string, mixed>}
      */
     public function heavyFaultsAnalytics(array $filters = []): array
     {
@@ -803,17 +833,21 @@ class EquipmentRepairService
             ->where('equipment_code', '!=', '')
             ->get();
 
-        $monthRank = static fn (?string $month): int => match ($month) {
-            '2026-10' => 1,
-            '2026-11' => 2,
-            '2026-12' => 3,
-            default => 4,
-        };
+        $months = $records->pluck('report_month')
+            ->filter(static fn (?string $m): bool => trim((string) $m) !== '')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $monthSortKey = static fn (?string $month): string => preg_match('/^\d{4}-\d{2}$/', trim((string) $month)) === 1
+            ? trim((string) $month)
+            : '9999-99';
 
         $rows = [];
         foreach ($records->groupBy(static fn (EquipmentRepair $r): string => strtoupper(trim((string) $r->equipment_code))) as $code => $items) {
             /** @var Collection<int, EquipmentRepair> $items */
-            $sortedItems = $items->sort(static fn (EquipmentRepair $a, EquipmentRepair $b): int => $monthRank($a->report_month) <=> $monthRank($b->report_month)
+            $sortedItems = $items->sort(static fn (EquipmentRepair $a, EquipmentRepair $b): int => strcmp($monthSortKey($a->report_month), $monthSortKey($b->report_month))
                 ?: ($a->reported_at?->timestamp ?? PHP_INT_MAX) <=> ($b->reported_at?->timestamp ?? PHP_INT_MAX)
                 ?: $a->id <=> $b->id)->values();
 
@@ -822,8 +856,13 @@ class EquipmentRepairService
             $branches = $sortedItems->pluck('branch')->filter()->unique()->values()->all();
             $locations = $sortedItems->pluck('site_location')->filter()->unique()->values()->all();
 
+            $monthCounts = [];
+            foreach ($months as $month) {
+                $monthCounts[$month] = $sortedItems->where('report_month', $month)->count();
+            }
+
             $works = $sortedItems->map(static fn (EquipmentRepair $r): array => [
-                'report_month' => (string) ($r->report_month ?: '2026-10'),
+                'report_month' => (string) ($r->report_month ?: ''),
                 'month_label' => EquipmentRepair::monthLabel($r->report_month),
                 'date' => $r->reported_at?->format('Y-m-d') ?? '—',
                 'category' => HeavyOverhaulService::classifyHeavyFault($r->repair_report),
@@ -835,26 +874,34 @@ class EquipmentRepairService
                 'vehicle_type' => EquipmentRepair::inferVehicleType($code),
                 'branch' => implode(' / ', $branches) ?: '—',
                 'site_location' => implode(' / ', $locations) ?: '—',
-                'oct_count' => $sortedItems->where('report_month', '2026-10')->count(),
-                'nov_count' => $sortedItems->where('report_month', '2026-11')->count(),
+                'month_counts' => $monthCounts,
+                'oct_count' => $monthCounts['2026-10'] ?? 0,
+                'nov_count' => $monthCounts['2026-11'] ?? 0,
                 'total_count' => $sortedItems->count(),
-                'first_month_rank' => $monthRank($first->report_month),
+                'first_month_key' => $monthSortKey($first->report_month),
                 'first_timestamp' => $first->reported_at?->timestamp ?? PHP_INT_MAX,
                 'works' => $works,
             ];
         }
 
-        usort($rows, static fn (array $a, array $b): int => $a['first_month_rank'] <=> $b['first_month_rank']
+        usort($rows, static fn (array $a, array $b): int => strcmp($a['first_month_key'], $b['first_month_key'])
             ?: $a['first_timestamp'] <=> $b['first_timestamp']
             ?: strcmp($a['equipment_code'], $b['equipment_code']));
+
+        $summaryMonthCounts = [];
+        foreach ($months as $month) {
+            $summaryMonthCounts[$month] = $records->where('report_month', $month)->count();
+        }
 
         return [
             'rows' => $rows,
             'summary' => [
                 'units_count' => count($rows),
                 'records_count' => $records->count(),
-                'oct_count' => $records->where('report_month', '2026-10')->count(),
-                'nov_count' => $records->where('report_month', '2026-11')->count(),
+                'months' => $months,
+                'month_counts' => $summaryMonthCounts,
+                'oct_count' => $summaryMonthCounts['2026-10'] ?? 0,
+                'nov_count' => $summaryMonthCounts['2026-11'] ?? 0,
             ],
         ];
     }
@@ -865,21 +912,15 @@ class EquipmentRepairService
     public function exportHeavyFaultsExcel(array $filters = []): StreamedResponse
     {
         $data = $this->heavyFaultsAnalytics($filters);
-        $headers = [
-            'م',
-            'كود المعدة',
-            'النوع',
-            'الفرع',
-            'الموقع / الورشة',
-            'شهر 10',
-            'شهر 11',
-            'الإجمالي',
-            'ملخص الأعمال المسجلة (من شهر 10 إلى شهر 11)',
-        ];
+        $months = $data['summary']['months'] ?? [];
+        $headers = array_merge(
+            ['م', 'كود المعدة', 'النوع', 'الفرع', 'الموقع / الورشة'],
+            array_map(static fn (string $m): string => EquipmentRepair::shortMonthLabel($m), $months),
+            ['الإجمالي', 'ملخص الأعمال المسجلة (مرتبة زمنياً حسب الأشهر)'],
+        );
 
         $rows = [];
-        $octSum = 0;
-        $novSum = 0;
+        $monthTotals = array_fill_keys($months, 0);
         $totalSum = 0;
         foreach ($data['rows'] as $index => $row) {
             $summaryText = array_map(
@@ -887,23 +928,31 @@ class EquipmentRepairService
                 $row['works'],
             );
 
-            $rows[] = [
+            $excelRow = [
                 $index + 1,
                 $row['equipment_code'],
                 $row['vehicle_type'],
                 $row['branch'],
                 $row['site_location'],
-                (int) $row['oct_count'],
-                (int) $row['nov_count'],
-                (int) $row['total_count'],
-                implode(' | ', $summaryText),
             ];
-            $octSum += (int) $row['oct_count'];
-            $novSum += (int) $row['nov_count'];
+            foreach ($months as $month) {
+                $cnt = (int) ($row['month_counts'][$month] ?? 0);
+                $excelRow[] = $cnt;
+                $monthTotals[$month] += $cnt;
+            }
+            $excelRow[] = (int) $row['total_count'];
+            $excelRow[] = implode(' | ', $summaryText);
+            $rows[] = $excelRow;
             $totalSum += (int) $row['total_count'];
         }
 
-        $rows[] = ['', 'الإجمالي العام', '', '', '', $octSum, $novSum, $totalSum, ''];
+        $footer = ['', 'الإجمالي العام', '', '', ''];
+        foreach ($months as $month) {
+            $footer[] = $monthTotals[$month];
+        }
+        $footer[] = $totalSum;
+        $footer[] = '';
+        $rows[] = $footer;
 
         return $this->csvExportService->stream(
             filename: 'heavy-faults-overhauls-'.now()->format('Y-m-d').'.xlsx',
