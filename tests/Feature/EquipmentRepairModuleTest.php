@@ -88,6 +88,23 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('التقرير الفني الشامل لإصلاح المعدات والسيارات')
         ->assertSee('TR_000047');
 
+    // 4b. Heavy faults & overhauls tab ordered chronologically from Month 10 to Month 11
+    $heavyResponse = $this->actingAs($admin)
+        ->get(route('equipment-repairs.index', ['view' => 'heavy_faults']))
+        ->assertOk()
+        ->assertSee('إصلاح الأعطال الثقيلة')
+        ->assertSee('كود المعدة')
+        ->assertSee('النوع')
+        ->assertSee('الفرع')
+        ->assertSee('ملخص الأعمال المسجلة (من شهر 10 إلى شهر 11)')
+        ->assertSee('WL_000003')
+        ->assertSee('WL_000008');
+
+    $heavyHtml = $heavyResponse->getContent();
+    $tableBodyHtml = substr($heavyHtml, (int) strpos($heavyHtml, '<tbody'));
+    expect(strpos($tableBodyHtml, 'WL_000003'))->toBeLessThan(strpos($tableBodyHtml, 'RH-14'))
+        ->and(strpos($tableBodyHtml, 'RH-14'))->toBeLessThan(strpos($tableBodyHtml, 'AR_000014'));
+
     // 5. Excel exports work across views
     $xlsxTop = $this->actingAs($admin)
         ->get(route('equipment-repairs.export', ['view' => 'top_equipment']))
@@ -109,6 +126,13 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->streamedContent();
     expect(str_starts_with($xlsxRecurringEquipment, 'PK'))->toBeTrue()
         ->and(extractExportText($xlsxRecurringEquipment))->toContain('EXT-00008');
+
+    $xlsxHeavy = $this->actingAs($admin)
+        ->get(route('equipment-repairs.export', ['view' => 'heavy_faults']))
+        ->assertOk()
+        ->streamedContent();
+    expect(str_starts_with($xlsxHeavy, 'PK'))->toBeTrue()
+        ->and(extractExportText($xlsxHeavy))->toContain('WL_000003');
 });
 
 it('enforces rbac permissions and supports json crud and spreadsheet import/purge on equipment repairs', function (): void {

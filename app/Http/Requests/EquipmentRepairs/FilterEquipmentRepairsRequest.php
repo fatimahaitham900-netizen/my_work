@@ -20,7 +20,7 @@ class FilterEquipmentRepairsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'view' => ['nullable', 'in:list,top_equipment,recurring_faults,technical_reports'],
+            'view' => ['nullable', 'in:list,top_equipment,recurring_faults,technical_reports,heavy_faults'],
             'section' => ['nullable', 'in:categories,equipment'],
             'search' => ['nullable', 'string', 'max:150'],
             'branch' => ['nullable', 'string', 'max:120'],

@@ -14,6 +14,17 @@ class EquipmentRepairService
 {
     public const string ADMIN_CATEGORY = 'إجراءات نقل / بيع / إدخال';
 
+    /** @var list<string> */
+    private const HEAVY_FAULT_KEYWORDS = [
+        'عمرة', 'عمره', 'توضيب', 'توظيب', 'اوفرهول',
+        'تغيير ماكينة', 'تغيير مكينة', 'تغيير محرك', 'تركيب الماكينة',
+        'رأس ماكينة', 'راس ماكينة', 'رأس مكينة', 'راس مكينة', 'رأس ماكينه', 'راس ماكينه',
+        'جير', 'قير', 'جيربوكس',
+        'دفرنس', 'فاينل درايف', 'فخذة', 'فخذه',
+        'طرمبة الديزل', 'عمرة طلمبة', 'كمبيوتر ماكينة',
+        'جاسكت راس', 'ترس الحذافة',
+    ];
+
     public function __construct(
         private readonly CsvExportService $csvExportService,
         private readonly AuditLogPresenter $auditLogPresenter,
@@ -584,6 +595,10 @@ class EquipmentRepairService
             return $this->exportRecurringFaultsExcel($filters);
         }
 
+        if ($view === 'heavy_faults') {
+            return $this->exportHeavyFaultsExcel($filters);
+        }
+
         $headers = [
             'م',
             'الشهر',
@@ -765,6 +780,138 @@ class EquipmentRepairService
             rows: $rows,
             filters: $filters,
             sheetTitle: 'تحليل الأعطال المتكررة',
+        );
+    }
+
+    /**
+     * Build heavy faults & overhaul records (engine/gearbox rebuilds), grouped by equipment
+     * and sorted chronologically starting with Month 10 (October) followed by Month 11 (November).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
+     */
+    public function heavyFaultsAnalytics(array $filters = []): array
+    {
+        $records = $this->filteredQuery($filters)
+            ->where(function (Builder $q): void {
+                $q->where('fault_category', 'جير ونقل حركة');
+                foreach (self::HEAVY_FAULT_KEYWORDS as $kw) {
+                    $q->orWhere('repair_report', 'like', "%{$kw}%");
+                }
+            })
+            ->whereNotNull('equipment_code')
+            ->where('equipment_code', '!=', '')
+            ->get();
+
+        $monthRank = static fn (?string $month): int => match ($month) {
+            '2026-10' => 1,
+            '2026-11' => 2,
+            '2026-12' => 3,
+            default => 4,
+        };
+
+        $rows = [];
+        foreach ($records->groupBy(static fn (EquipmentRepair $r): string => strtoupper(trim((string) $r->equipment_code))) as $code => $items) {
+            /** @var Collection<int, EquipmentRepair> $items */
+            $sortedItems = $items->sort(static fn (EquipmentRepair $a, EquipmentRepair $b): int => $monthRank($a->report_month) <=> $monthRank($b->report_month)
+                ?: ($a->reported_at?->timestamp ?? PHP_INT_MAX) <=> ($b->reported_at?->timestamp ?? PHP_INT_MAX)
+                ?: $a->id <=> $b->id)->values();
+
+            /** @var EquipmentRepair $first */
+            $first = $sortedItems->first();
+            $branches = $sortedItems->pluck('branch')->filter()->unique()->values()->all();
+            $locations = $sortedItems->pluck('site_location')->filter()->unique()->values()->all();
+
+            $works = $sortedItems->map(static fn (EquipmentRepair $r): array => [
+                'report_month' => (string) ($r->report_month ?: '2026-10'),
+                'month_label' => EquipmentRepair::monthLabel($r->report_month),
+                'date' => $r->reported_at?->format('Y-m-d') ?? '—',
+                'category' => HeavyOverhaulService::classifyHeavyFault($r->repair_report),
+                'report' => trim((string) ($r->repair_report ?? '')) ?: '—',
+            ])->values()->all();
+
+            $rows[] = [
+                'equipment_code' => $code,
+                'vehicle_type' => EquipmentRepair::inferVehicleType($code),
+                'branch' => implode(' / ', $branches) ?: '—',
+                'site_location' => implode(' / ', $locations) ?: '—',
+                'oct_count' => $sortedItems->where('report_month', '2026-10')->count(),
+                'nov_count' => $sortedItems->where('report_month', '2026-11')->count(),
+                'total_count' => $sortedItems->count(),
+                'first_month_rank' => $monthRank($first->report_month),
+                'first_timestamp' => $first->reported_at?->timestamp ?? PHP_INT_MAX,
+                'works' => $works,
+            ];
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $a['first_month_rank'] <=> $b['first_month_rank']
+            ?: $a['first_timestamp'] <=> $b['first_timestamp']
+            ?: strcmp($a['equipment_code'], $b['equipment_code']));
+
+        return [
+            'rows' => $rows,
+            'summary' => [
+                'units_count' => count($rows),
+                'records_count' => $records->count(),
+                'oct_count' => $records->where('report_month', '2026-10')->count(),
+                'nov_count' => $records->where('report_month', '2026-11')->count(),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function exportHeavyFaultsExcel(array $filters = []): StreamedResponse
+    {
+        $data = $this->heavyFaultsAnalytics($filters);
+        $headers = [
+            'م',
+            'كود المعدة',
+            'النوع',
+            'الفرع',
+            'الموقع / الورشة',
+            'شهر 10',
+            'شهر 11',
+            'الإجمالي',
+            'ملخص الأعمال المسجلة (من شهر 10 إلى شهر 11)',
+        ];
+
+        $rows = [];
+        $octSum = 0;
+        $novSum = 0;
+        $totalSum = 0;
+        foreach ($data['rows'] as $index => $row) {
+            $summaryText = array_map(
+                static fn (array $w): string => sprintf('[%s%s] %s', $w['month_label'], $w['date'] !== '—' ? ' • '.$w['date'] : '', $w['report']),
+                $row['works'],
+            );
+
+            $rows[] = [
+                $index + 1,
+                $row['equipment_code'],
+                $row['vehicle_type'],
+                $row['branch'],
+                $row['site_location'],
+                (int) $row['oct_count'],
+                (int) $row['nov_count'],
+                (int) $row['total_count'],
+                implode(' | ', $summaryText),
+            ];
+            $octSum += (int) $row['oct_count'];
+            $novSum += (int) $row['nov_count'];
+            $totalSum += (int) $row['total_count'];
+        }
+
+        $rows[] = ['', 'الإجمالي العام', '', '', '', $octSum, $novSum, $totalSum, ''];
+
+        return $this->csvExportService->stream(
+            filename: 'heavy-faults-overhauls-'.now()->format('Y-m-d').'.xlsx',
+            auditableClass: EquipmentRepair::class,
+            headers: $headers,
+            rows: $rows,
+            filters: $filters,
+            sheetTitle: 'إصلاح الأعطال الثقيلة والعمرات',
         );
     }
 }
