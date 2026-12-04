@@ -68,25 +68,13 @@
             ];
             $regulatoryCombinedStrip = $summary['regulatory_combined_strip'] ?? [];
             $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status'];
-            $bottomRowKeys = [
-                'equipment_department_investigations',
-                'monthly_payment_certificate_delays',
-                'project_targets_month_12',
-                'equipment_department_plan',
-                'projects_needing_diesel_funding',
-            ];
             $topGroupedCards = array_values(array_filter(
                 $executiveCards,
                 static fn (array $c): bool => in_array($c['key'] ?? '', $topGroupKeys, true),
             ));
             $upperRemainingCards = array_values(array_filter(
                 $executiveCards,
-                static fn (array $c): bool => ! in_array($c['key'] ?? '', $topGroupKeys, true)
-                    && ! in_array($c['key'] ?? '', $bottomRowKeys, true),
-            ));
-            $lowerRemainingCards = array_values(array_filter(
-                $executiveCards,
-                static fn (array $c): bool => in_array($c['key'] ?? '', $bottomRowKeys, true),
+                static fn (array $c): bool => ! in_array($c['key'] ?? '', $topGroupKeys, true),
             ));
         @endphp
 
@@ -311,17 +299,6 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </section>
-        @endif
-
-        {{-- Bottom Row of Editable Executive Cards (تحقيقات إدارة المعدات والمستخلصات والمستهدفات والخطة وتمويل الديزل) --}}
-        @if (count($lowerRemainingCards) > 0)
-            <section aria-label="تحقيقات إدارة المعدات والمستخلصات والمستهدفات">
-                <div class="executive-kpi-grid">
-                    @foreach ($lowerRemainingCards as $card)
-                        @include('dashboard._kpi_card', ['card' => $card, 'colorClasses' => $colorClasses])
-                    @endforeach
                 </div>
             </section>
         @endif

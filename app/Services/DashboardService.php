@@ -232,31 +232,6 @@ class DashboardService
             ? number_format((float) $totalRentalEquipmentRaw)
             : $totalRentalEquipmentRaw;
 
-        $equipmentInvestigationsRaw = DashboardMetric::getValue(DashboardMetric::KEY_EQUIPMENT_INVESTIGATIONS, '0');
-        $equipmentInvestigationsDisplay = is_numeric($equipmentInvestigationsRaw)
-            ? number_format((float) $equipmentInvestigationsRaw)
-            : $equipmentInvestigationsRaw;
-
-        $monthlyCertificateDelaysRaw = DashboardMetric::getValue(DashboardMetric::KEY_MONTHLY_CERTIFICATE_DELAYS, '0');
-        $monthlyCertificateDelaysDisplay = is_numeric($monthlyCertificateDelaysRaw)
-            ? number_format((float) $monthlyCertificateDelaysRaw)
-            : $monthlyCertificateDelaysRaw;
-
-        $month12TargetsRaw = DashboardMetric::getValue(DashboardMetric::KEY_MONTH_12_TARGETS, '0');
-        $month12TargetsDisplay = is_numeric($month12TargetsRaw)
-            ? number_format((float) $month12TargetsRaw)
-            : $month12TargetsRaw;
-
-        $departmentPlanRaw = DashboardMetric::getValue(DashboardMetric::KEY_DEPARTMENT_PLAN, '0');
-        $departmentPlanDisplay = is_numeric($departmentPlanRaw)
-            ? number_format((float) $departmentPlanRaw)
-            : $departmentPlanRaw;
-
-        $dieselFundingProjectsRaw = DashboardMetric::getValue(DashboardMetric::KEY_DIESEL_FUNDING_PROJECTS, '0');
-        $dieselFundingProjectsDisplay = is_numeric($dieselFundingProjectsRaw)
-            ? number_format((float) $dieselFundingProjectsRaw)
-            : $dieselFundingProjectsRaw;
-
         // 12. Maintenance Deviations
         $maintenanceSummary = app(MaintenanceDeviationService::class)->summaryAverages();
 
@@ -567,66 +542,6 @@ class DashboardService
                 'raw_value' => $highOilConsumptionRaw,
                 'cells' => [
                     ['label' => 'إجمالي العدد', 'value' => $highOilConsumptionDisplay, 'color' => 'text-amber-600', 'tinted' => false, 'params' => []],
-                ],
-            ],
-            [
-                'key' => 'equipment_department_investigations',
-                'title' => 'تحقيقات إدارة المعدات',
-                'route' => 'dashboard',
-                'span' => 'lg:col-span-3',
-                'editable' => true,
-                'metric_key' => DashboardMetric::KEY_EQUIPMENT_INVESTIGATIONS,
-                'raw_value' => $equipmentInvestigationsRaw,
-                'cells' => [
-                    ['label' => 'إجمالي العدد', 'value' => $equipmentInvestigationsDisplay, 'color' => 'text-purple-700', 'tinted' => false, 'params' => []],
-                ],
-            ],
-            [
-                'key' => 'monthly_payment_certificate_delays',
-                'title' => 'التأخر في المستخلصات الشهرية',
-                'route' => 'dashboard',
-                'span' => 'lg:col-span-3',
-                'editable' => true,
-                'metric_key' => DashboardMetric::KEY_MONTHLY_CERTIFICATE_DELAYS,
-                'raw_value' => $monthlyCertificateDelaysRaw,
-                'cells' => [
-                    ['label' => 'إجمالي العدد', 'value' => $monthlyCertificateDelaysDisplay, 'color' => 'text-rose-600', 'tinted' => false, 'params' => []],
-                ],
-            ],
-            [
-                'key' => 'project_targets_month_12',
-                'title' => 'مستهدفات المشاريع شهر 12',
-                'route' => 'dashboard',
-                'span' => 'lg:col-span-3',
-                'editable' => true,
-                'metric_key' => DashboardMetric::KEY_MONTH_12_TARGETS,
-                'raw_value' => $month12TargetsRaw,
-                'cells' => [
-                    ['label' => 'إجمالي العدد', 'value' => $month12TargetsDisplay, 'color' => 'text-emerald-600', 'tinted' => false, 'params' => []],
-                ],
-            ],
-            [
-                'key' => 'equipment_department_plan',
-                'title' => 'خطة إدارة المعدات',
-                'route' => 'dashboard',
-                'span' => 'lg:col-span-3',
-                'editable' => true,
-                'metric_key' => DashboardMetric::KEY_DEPARTMENT_PLAN,
-                'raw_value' => $departmentPlanRaw,
-                'cells' => [
-                    ['label' => 'إجمالي العدد', 'value' => $departmentPlanDisplay, 'color' => 'text-slate-950', 'tinted' => false, 'params' => []],
-                ],
-            ],
-            [
-                'key' => 'projects_needing_diesel_funding',
-                'title' => 'المشاريع التي تحتاج لها تمويل ديزل',
-                'route' => 'dashboard',
-                'span' => 'lg:col-span-3',
-                'editable' => true,
-                'metric_key' => DashboardMetric::KEY_DIESEL_FUNDING_PROJECTS,
-                'raw_value' => $dieselFundingProjectsRaw,
-                'cells' => [
-                    ['label' => 'إجمالي العدد', 'value' => $dieselFundingProjectsDisplay, 'color' => 'text-blue-600', 'tinted' => false, 'params' => []],
                 ],
             ],
         ];
