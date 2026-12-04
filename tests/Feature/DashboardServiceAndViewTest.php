@@ -116,6 +116,11 @@ it('renders executive rtl dashboard with all 5 kpi shortcut cards, charts, and m
         ->assertSee('متابعة مؤشرات إدارة المعدات')
         ->assertSee('كل البيانات محدثة إلى تاريخ')
         ->assertSee(now()->subDay()->format('d/m/Y'))
+        ->assertSeeInOrder([
+            'الموقف العام للمعدات والسائقين وموظفي الورش',
+            'إجمالي معدات الشركة',
+            'موقف السائقين المتوقفين',
+        ])
         ->assertSee('معدات تحتاج إلى نقل ملكية')
         ->assertSee('موقف السائقين المتوقفين')
         ->assertSee('إجمالي السائقين المتوقفين على أعطال المعدات')

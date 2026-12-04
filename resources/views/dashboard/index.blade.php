@@ -57,6 +57,15 @@
             }
         </style>
         @php
+            $workforceFleetStrip = $summary['workforce_fleet_strip'] ?? [];
+            $stripAccents = [
+                ['bar' => 'bg-slate-900', 'bg' => 'bg-slate-50/90 hover:bg-white', 'header' => 'bg-slate-100/90 text-slate-950', 'border' => 'border-slate-900'],
+                ['bar' => 'bg-blue-600', 'bg' => 'bg-blue-50/60 hover:bg-white', 'header' => 'bg-blue-50 text-blue-950', 'border' => 'border-blue-800'],
+                ['bar' => 'bg-purple-600', 'bg' => 'bg-purple-50/60 hover:bg-white', 'header' => 'bg-purple-50 text-purple-950', 'border' => 'border-purple-800'],
+                ['bar' => 'bg-rose-600', 'bg' => 'bg-rose-50/60 hover:bg-white', 'header' => 'bg-rose-50 text-rose-950', 'border' => 'border-rose-700'],
+                ['bar' => 'bg-emerald-600', 'bg' => 'bg-emerald-50/60 hover:bg-white', 'header' => 'bg-emerald-50 text-emerald-950', 'border' => 'border-emerald-700'],
+                ['bar' => 'bg-amber-500', 'bg' => 'bg-amber-50/60 hover:bg-white', 'header' => 'bg-amber-50 text-amber-950', 'border' => 'border-amber-600'],
+            ];
             $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status', 'expired_regulatory_documents_status'];
             $bottomRowKeys = [
                 'equipment_department_investigations',
@@ -79,6 +88,42 @@
                 static fn (array $c): bool => in_array($c['key'] ?? '', $bottomRowKeys, true),
             ));
         @endphp
+
+        {{-- First Executive Hero Strip: الموقف العام للمعدات والسائقين وموظفي الورش --}}
+        @if (count($workforceFleetStrip) > 0)
+            <section aria-label="الموقف العام للمعدات والسائقين وموظفي الورش">
+                <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/70 shadow-lg shadow-slate-900/10 ring-1 ring-emerald-500/25">
+                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-emerald-500 bg-gradient-to-l from-slate-950 via-indigo-950 to-slate-950 px-4 py-2.5 sm:py-3 text-center text-white">
+                        <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 ring-4 ring-emerald-400/25"></span>
+                        <h2 class="text-base sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                            الموقف العام للمعدات والسائقين وموظفي الورش
+                        </h2>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-3 lg:grid-cols-6">
+                        @foreach ($workforceFleetStrip as $idx => $box)
+                            @php $accent = $stripAccents[$idx] ?? $stripAccents[0]; @endphp
+                            <a
+                                href="{{ route($box['route'], $box['params'] ?? []) }}"
+                                class="group flex flex-col justify-between overflow-hidden rounded-xl border-2 {{ $accent['border'] }} {{ $accent['bg'] }} shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+                            >
+                                <span class="block h-1.5 w-full {{ $accent['bar'] }}"></span>
+                                <div class="flex min-h-[40px] sm:min-h-[46px] items-center justify-center border-b border-slate-300/80 {{ $accent['header'] }} px-2 py-1.5 text-center">
+                                    <span class="text-[11px] sm:text-xs xl:text-[13px] font-black leading-snug">
+                                        {{ $box['label'] }}
+                                    </span>
+                                </div>
+                                <div class="flex min-h-[60px] sm:min-h-[76px] items-center justify-center px-2 py-2 sm:py-3">
+                                    <span class="text-3xl sm:text-4xl xl:text-[44px] font-black tracking-tight tabular-nums {{ $box['color'] }} group-hover:scale-105 transition-transform duration-150">
+                                        {{ $box['value'] }}
+                                    </span>
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
 
         {{-- Compact Top Row: السائقين + الورش + الأوراق النظامية --}}
         @if (count($topGroupedCards) > 0)
@@ -276,47 +321,6 @@
                 @endforeach
             </div>
         </section>
-
-        {{-- Workforce & Fleet 6-Box Summary Strip (فوق صف المخالفات) --}}
-        @php
-            $workforceFleetStrip = $summary['workforce_fleet_strip'] ?? [];
-        @endphp
-        @if (count($workforceFleetStrip) > 0)
-            <section aria-label="ملخص معدات الشركة والسائقين وعمالة الورش">
-                <div class="overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:shadow-lg">
-                    <div class="overflow-x-auto">
-                        <table class="w-full min-w-[720px] table-fixed border-collapse text-center">
-                            <thead>
-                                <tr class="border-b-2 border-black bg-slate-900 text-white">
-                                    @foreach ($workforceFleetStrip as $box)
-                                        <th
-                                            scope="col"
-                                            class="{{ ! $loop->last ? 'border-e-2 border-slate-600' : '' }} px-2.5 py-3 text-center text-xs sm:text-sm font-black leading-snug align-middle"
-                                        >
-                                            {{ $box['label'] }}
-                                        </th>
-                                    @endforeach
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    @foreach ($workforceFleetStrip as $box)
-                                        <td class="{{ ! $loop->last ? 'border-e-2 border-black' : '' }} p-0 align-middle bg-white">
-                                            <a
-                                                href="{{ route($box['route'], $box['params'] ?? []) }}"
-                                                class="flex min-h-[76px] sm:min-h-[92px] w-full items-center justify-center px-2 py-3 text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight tabular-nums {{ $box['color'] }} hover:bg-slate-50 transition-colors"
-                                            >
-                                                {{ $box['value'] }}
-                                            </a>
-                                        </td>
-                                    @endforeach
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-        @endif
 
         {{-- Unified Per-Year Transport Violations Card (مخالفات وزارة النقل مجمّعة حسب السنة) --}}
         @if (count($transportViolationYearCards) > 0)
