@@ -12,7 +12,7 @@ class StoreUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->isAdmin();
+        return (bool) $this->user()?->is_active && (bool) $this->user()?->isAdmin();
     }
 
     /**
@@ -22,7 +22,7 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120', Rule::unique('users', 'name')->whereNull('deleted_at')],
-            'password' => ['required', 'string', 'min:6', 'max:120'],
+            'password' => ['required', 'string', 'min:6', 'max:120', 'confirmed'],
             'job_title' => ['nullable', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
             'allowed_pages' => ['nullable', 'array'],
@@ -36,7 +36,11 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'name.required' => 'يرجى إدخال اسم المستخدم.',
             'name.unique' => 'اسم المستخدم مسجل مسبقاً، يرجى اختيار اسم آخر لتسجيل الدخول.',
+            'password.required' => 'يرجى إدخال كلمة المرور.',
+            'password.min' => 'يجب أن تكون كلمة المرور 6 أحرف على الأقل.',
+            'password.confirmed' => 'كلمة المرور وتأكيد كلمة المرور غير متطابقتين.',
         ];
     }
 }

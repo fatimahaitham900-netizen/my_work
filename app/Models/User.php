@@ -50,7 +50,7 @@ class User extends Authenticatable
     public function isProtectedAdmin(): bool
     {
         return $this->isAdmin()
-            && in_array(strtolower((string) $this->email), ['admin@fleet.local', 'haithem@fleet.local'], true);
+            && strtolower((string) $this->email) === 'admin@fleet.local';
     }
 
     public function canAccessPage(string $pageKey): bool

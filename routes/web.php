@@ -44,6 +44,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/', [UserController::class, 'store'])->name('store');
         Route::put('/{user}', [UserController::class, 'update'])->name('update');
         Route::patch('/{user}/permissions', [UserController::class, 'updatePermissions'])->name('permissions.update');
+        Route::patch('/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('toggle-active');
         Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
     });
 

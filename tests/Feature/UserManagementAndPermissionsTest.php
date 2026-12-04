@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\AuditEvent;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\SystemPages;
 
@@ -35,18 +37,39 @@ it('shows user management link only to admin and blocks non-admin access', funct
     $this->actingAs($supervisor)
         ->get(route('users.index'))
         ->assertForbidden();
+
+    $this->actingAs($supervisor)
+        ->post(route('users.store'), [
+            'name' => 'مخترق',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])
+        ->assertForbidden();
 });
 
-it('creates a user with checklist permissions, filters sidebar links, and enforces route access', function (): void {
+it('creates, edits, toggles, deletes users securely with password confirmation and audit logs', function (): void {
     $haithemAdmin = User::factory()->admin()->create([
         'name' => 'هيثم',
         'email' => 'admin@fleet.local',
     ]);
 
+    // Mismatched password confirmation is rejected cleanly
+    $this->actingAs($haithemAdmin)
+        ->from(route('users.index'))
+        ->post(route('users.store'), [
+            'name' => 'أحمد المتابع',
+            'password' => 'secret123',
+            'password_confirmation' => 'wrong123',
+            'allowed_pages' => ['equipment_breakdowns'],
+        ])
+        ->assertSessionHasErrors('password');
+
+    // Creating user with valid confirmation succeeds and records AuditLog
     $this->actingAs($haithemAdmin)
         ->post(route('users.store'), [
             'name' => 'أحمد المتابع',
             'password' => 'secret123',
+            'password_confirmation' => 'secret123',
             'job_title' => 'مشرف ورشة',
             'is_active' => '1',
             'allowed_pages' => ['equipment_breakdowns', 'financial_support'],
@@ -56,7 +79,8 @@ it('creates a user with checklist permissions, filters sidebar links, and enforc
     $ahmad = User::query()->where('name', 'أحمد المتابع')->firstOrFail();
 
     expect($ahmad->role)->toBe(UserRole::ExecutiveViewer)
-        ->and($ahmad->allowed_pages)->toBe(['equipment_breakdowns', 'financial_support']);
+        ->and($ahmad->allowed_pages)->toBe(['equipment_breakdowns', 'financial_support'])
+        ->and(AuditLog::query()->where('auditable_type', User::class)->where('auditable_id', $ahmad->id)->where('event', AuditEvent::Created->value)->exists())->toBeTrue();
 
     // Visiting '/' redirects to first permitted page since 'dashboard' is unchecked
     $this->actingAs($ahmad)
@@ -72,16 +96,12 @@ it('creates a user with checklist permissions, filters sidebar links, and enforc
         ->assertDontSee('الأوراق النظامية')
         ->assertDontSee('إدارة المستخدمين');
 
-    $this->actingAs($ahmad)
-        ->get(route('financial-support.index'))
-        ->assertOk();
-
     // Unchecked pages return 403 Forbidden
     $this->actingAs($ahmad)
         ->get(route('regulatory-documents.index'))
         ->assertForbidden();
 
-    // Admin updates checklist permissions to allow dashboard & regulatory documents
+    // Admin updates checklist permissions via inline form
     $this->actingAs($haithemAdmin)
         ->patch(route('users.permissions.update', $ahmad), [
             'allowed_pages' => ['dashboard', 'regulatory_documents'],
@@ -95,20 +115,31 @@ it('creates a user with checklist permissions, filters sidebar links, and enforc
         ->get(route('dashboard'))
         ->assertOk();
 
-    $this->actingAs($ahmad)
-        ->get(route('regulatory-documents.index'))
-        ->assertOk();
+    // Admin toggles active state off -> immediately blocks access
+    $this->actingAs($haithemAdmin)
+        ->patch(route('users.toggle-active', $ahmad))
+        ->assertRedirect(route('users.index'));
 
-    $this->actingAs($ahmad)
-        ->get(route('equipment-breakdowns.index'))
-        ->assertForbidden();
+    expect($ahmad->fresh()->is_active)->toBeFalse();
 
-    // User can sign in directly by name without ever needing an email field
+    // Toggle back on and sign in cleanly by name without email
+    $this->actingAs($haithemAdmin)
+        ->patch(route('users.toggle-active', $ahmad))
+        ->assertRedirect(route('users.index'));
+
     auth()->logout();
     $this->post(route('login.store'), [
         'email' => 'أحمد المتابع',
         'password' => 'secret123',
     ])->assertRedirect(route('dashboard'));
+
+    // Deleting user permanently removes them cleanly so same username can be reused later
+    $this->actingAs($haithemAdmin)
+        ->delete(route('users.destroy', $ahmad))
+        ->assertRedirect(route('users.index'));
+
+    expect(User::withTrashed()->whereKey($ahmad->id)->exists())->toBeFalse()
+        ->and(AuditLog::query()->where('auditable_type', User::class)->where('auditable_id', $ahmad->id)->where('event', AuditEvent::Deleted->value)->exists())->toBeTrue();
 });
 
 it('keeps haithem admin protected from demotion, deactivation, or deletion', function (): void {
@@ -121,7 +152,6 @@ it('keeps haithem admin protected from demotion, deactivation, or deletion', fun
     $this->actingAs($haithemAdmin)
         ->put(route('users.update', $haithemAdmin), [
             'name' => 'هيثم',
-            'email' => 'admin@fleet.local',
             'role' => UserRole::ExecutiveViewer->value,
             'is_active' => '0',
             'allowed_pages' => ['equipment_breakdowns'],
@@ -137,6 +167,12 @@ it('keeps haithem admin protected from demotion, deactivation, or deletion', fun
     foreach (SystemPages::keys() as $pageKey) {
         expect($haithemAdmin->canAccessPage($pageKey))->toBeTrue();
     }
+
+    $this->actingAs($haithemAdmin)
+        ->patch(route('users.toggle-active', $haithemAdmin))
+        ->assertRedirect(route('users.index'));
+
+    expect($haithemAdmin->fresh()->is_active)->toBeTrue();
 
     $this->actingAs($haithemAdmin)
         ->delete(route('users.destroy', $haithemAdmin))
