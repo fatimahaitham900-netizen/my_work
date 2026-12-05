@@ -10,6 +10,30 @@
         $activeUsers = $users->where('is_active', true)->count();
         $totalSystemPages = count($systemPages);
         $allPageKeys = array_keys($systemPages);
+        $pageDetailsDefaults = [];
+        foreach ($allPageKeys as $defaultPageKey) {
+            $pageDetailsDefaults[$defaultPageKey] = \App\Support\SystemPages::defaultPermissionValues($defaultPageKey);
+        }
+        $oldPagePermissions = old('page_permissions');
+        $hasOldPagePermissions = is_array($oldPagePermissions);
+        $resolvePageDetails = static function (?array $stored) use ($systemPages, $oldPagePermissions, $hasOldPagePermissions): array {
+            $details = [];
+
+            foreach (array_keys($systemPages) as $pageKey) {
+                $value = $hasOldPagePermissions
+                    ? ($oldPagePermissions[$pageKey] ?? [])
+                    : ($stored[$pageKey] ?? null);
+
+                $details[$pageKey] = is_array($value)
+                    ? array_values(array_intersect(
+                        array_map('strval', $value),
+                        \App\Support\SystemPages::permissionValues($pageKey),
+                    ))
+                    : \App\Support\SystemPages::defaultPermissionValues($pageKey);
+            }
+
+            return $details;
+        };
         $oldFormMode = (string) old('_form_mode', '');
         $reopenCreateModal = $errors->any() && $oldFormMode === 'create';
         $reopenEditId = ($errors->any() && str_starts_with($oldFormMode, 'edit_'))
@@ -23,6 +47,7 @@
             'is_active' => true,
             'is_locked_admin' => false,
             'allowed_pages' => $allPageKeys,
+            'page_details' => $resolvePageDetails(null),
         ];
         if ($reopenEditId !== null) {
             $reopenTarget = $users->firstWhere('id', $reopenEditId);
@@ -36,6 +61,7 @@
                     'is_active' => (bool) old('is_active', $reopenTarget->is_active),
                     'is_locked_admin' => $reopenLocked,
                     'allowed_pages' => is_array(old('allowed_pages')) ? old('allowed_pages') : $reopenTarget->allowedPageKeys(),
+                    'page_details' => $resolvePageDetails($reopenTarget->page_permissions),
                 ];
             }
         }
@@ -50,19 +76,25 @@
             showCreatePassword: false,
             showEditPassword: false,
             allPageKeys: @js($allPageKeys),
+            defaultPageDetails: @js($pageDetailsDefaults),
             createPages: @js(is_array(old('allowed_pages')) && $reopenCreateModal ? old('allowed_pages') : $allPageKeys),
+            createPageDetails: @js($resolvePageDetails(null)),
             editUser: @js($initialEditUser),
             deleteTarget: { name: '', actionUrl: '' },
             openCreateModal() {
                 this.showCreatePassword = false;
                 this.createPages = [...this.allPageKeys];
+                this.createPageDetails = JSON.parse(JSON.stringify(this.defaultPageDetails));
                 this.createModalOpen = true;
             },
             openEditModal(userPayload) {
                 this.showEditPassword = false;
                 this.editUser = {
                     ...userPayload,
-                    allowed_pages: Array.isArray(userPayload.allowed_pages) ? [...userPayload.allowed_pages] : [...this.allPageKeys]
+                    allowed_pages: Array.isArray(userPayload.allowed_pages) ? [...userPayload.allowed_pages] : [...this.allPageKeys],
+                    page_details: (userPayload.page_details && typeof userPayload.page_details === 'object')
+                        ? JSON.parse(JSON.stringify(userPayload.page_details))
+                        : JSON.parse(JSON.stringify(this.defaultPageDetails))
                 };
                 this.editModalOpen = true;
             },
@@ -146,6 +178,7 @@
                         'is_active' => (bool) $managedUser->is_active,
                         'is_locked_admin' => $isLockedAdmin,
                         'allowed_pages' => $userAllowedKeys,
+                        'page_details' => $resolvePageDetails($managedUser->page_permissions),
                     ];
                 @endphp
 
@@ -155,6 +188,7 @@
                         checklistOpen: false,
                         selectedPages: @js($userAllowedKeys),
                         allKeys: @js($allPageKeys),
+                        pageDetails: @js($resolvePageDetails($managedUser->page_permissions)),
                         selectAll() {
                             this.selectedPages = [...this.allKeys];
                         },
@@ -308,7 +342,9 @@
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <p class="text-sm font-black text-slate-950">تحديد الصفحات المسموح للمستخدم "{{ $managedUser->name }}" بالوصول إليها</p>
-                                    <p class="text-xs font-semibold text-slate-500">الصفحات غير المحددة ستختفي من القائمة الجانبية ولن يتمكن المستخدم من فتحها.</p>
+                                    <p class="text-xs font-semibold text-slate-500">
+                                        الصفحات غير المحددة ستختفي من القائمة الجانبية ولن يتمكن المستخدم من فتحها، وبعد تحديد أي صفحة تظهر <strong class="text-slate-800">تفاصيل صلاحياتها</strong>: مربعات الصفحة (المؤشرات) + استيراد البيانات + حذف البيانات + إضافة سجل + تصدير Excel.
+                                    </p>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <button
@@ -330,24 +366,32 @@
 
                             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                                 @foreach ($systemPages as $pageKey => $pageMeta)
-                                    <label
+                                    <div
                                         :class="selectedPages.includes(@js($pageKey)) ? 'border-emerald-600 bg-emerald-50/80 text-emerald-950 shadow-2xs' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'"
-                                        class="flex items-center justify-between gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold transition cursor-pointer select-none"
+                                        class="overflow-hidden rounded-xl border-2 transition"
                                     >
-                                        <span class="flex items-center gap-2.5 min-w-0">
-                                            <input
-                                                type="checkbox"
-                                                name="allowed_pages[]"
-                                                value="{{ $pageKey }}"
-                                                x-model="selectedPages"
-                                                class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                                            >
-                                            <span class="truncate">{{ $pageMeta['label'] }}</span>
-                                        </span>
-                                        <span class="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                                            {{ $pageMeta['category'] }}
-                                        </span>
-                                    </label>
+                                        <label class="flex cursor-pointer select-none items-center justify-between gap-2.5 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold">
+                                            <span class="flex items-center gap-2.5 min-w-0">
+                                                <input
+                                                    type="checkbox"
+                                                    name="allowed_pages[]"
+                                                    value="{{ $pageKey }}"
+                                                    x-model="selectedPages"
+                                                    class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                                >
+                                                <span class="truncate">{{ $pageMeta['label'] }}</span>
+                                            </span>
+                                            <span class="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                                                {{ $pageMeta['category'] }}
+                                            </span>
+                                        </label>
+
+                                        @include('users._page_permission_details', [
+                                            'pageKey' => $pageKey,
+                                            'stateVar' => 'pageDetails',
+                                            'pagesVar' => 'selectedPages',
+                                        ])
+                                    </div>
                                 @endforeach
                             </div>
 
@@ -424,6 +468,7 @@
                     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-sm font-black text-slate-950">تشك لست الصفحات المسموحة لهذا المستخدم</p>
+                            <p class="text-[11px] font-bold text-slate-500">اضغط على أي صفحة لعرض تفاصيلها: مربعاتها + استيراد / حذف / إضافة سجل / تصدير Excel</p>
                             <div class="flex items-center gap-2">
                                 <button type="button" @click="createPages = [...allPageKeys]" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800 cursor-pointer">تحديد الكل</button>
                                 <button type="button" @click="createPages = []" class="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-black text-slate-700 cursor-pointer">إلغاء الكل</button>
@@ -431,13 +476,21 @@
                         </div>
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($systemPages as $pageKey => $pageMeta)
-                                <label
+                                <div
                                     :class="createPages.includes(@js($pageKey)) ? 'border-emerald-600 bg-emerald-50/80 text-emerald-950' : 'border-slate-200 bg-white text-slate-700'"
-                                    class="flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold cursor-pointer select-none"
+                                    class="overflow-hidden rounded-xl border-2 transition"
                                 >
-                                    <input type="checkbox" name="allowed_pages[]" value="{{ $pageKey }}" x-model="createPages" class="h-4 w-4 rounded border-slate-300 text-emerald-600">
-                                    <span class="truncate">{{ $pageMeta['label'] }}</span>
-                                </label>
+                                    <label class="flex cursor-pointer select-none items-center gap-2.5 px-3 py-2 text-xs font-extrabold">
+                                        <input type="checkbox" name="allowed_pages[]" value="{{ $pageKey }}" x-model="createPages" class="h-4 w-4 rounded border-slate-300 text-emerald-600">
+                                        <span class="truncate">{{ $pageMeta['label'] }}</span>
+                                    </label>
+
+                                    @include('users._page_permission_details', [
+                                        'pageKey' => $pageKey,
+                                        'stateVar' => 'createPageDetails',
+                                        'pagesVar' => 'createPages',
+                                    ])
+                                </div>
                             @endforeach
                         </div>
                     </div>
@@ -511,6 +564,7 @@
                         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <p class="text-sm font-black text-slate-950">تشك لست الصفحات المسموحة</p>
+                                <p class="text-[11px] font-bold text-slate-500">التفاصيل (المربعات + الاستيراد والحذف والإضافة والتصدير) تظهر أسفل كل صفحة محددة</p>
                                 <div class="flex items-center gap-2">
                                     <button type="button" @click="editUser.allowed_pages = [...allPageKeys]" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800 cursor-pointer">تحديد الكل</button>
                                     <button type="button" @click="editUser.allowed_pages = []" class="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-black text-slate-700 cursor-pointer">إلغاء الكل</button>
@@ -518,13 +572,21 @@
                             </div>
                             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                 @foreach ($systemPages as $pageKey => $pageMeta)
-                                    <label
+                                    <div
                                         :class="editUser.allowed_pages.includes(@js($pageKey)) ? 'border-emerald-600 bg-emerald-50/80 text-emerald-950' : 'border-slate-200 bg-white text-slate-700'"
-                                        class="flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold cursor-pointer select-none"
+                                        class="overflow-hidden rounded-xl border-2 transition"
                                     >
-                                        <input type="checkbox" name="allowed_pages[]" value="{{ $pageKey }}" x-model="editUser.allowed_pages" class="h-4 w-4 rounded border-slate-300 text-emerald-600">
-                                        <span class="truncate">{{ $pageMeta['label'] }}</span>
-                                    </label>
+                                        <label class="flex cursor-pointer select-none items-center gap-2.5 px-3 py-2 text-xs font-extrabold">
+                                            <input type="checkbox" name="allowed_pages[]" value="{{ $pageKey }}" x-model="editUser.allowed_pages" class="h-4 w-4 rounded border-slate-300 text-emerald-600">
+                                            <span class="truncate">{{ $pageMeta['label'] }}</span>
+                                        </label>
+
+                                        @include('users._page_permission_details', [
+                                            'pageKey' => $pageKey,
+                                            'stateVar' => 'editUser.page_details',
+                                            'pagesVar' => 'editUser.allowed_pages',
+                                        ])
+                                    </div>
                                 @endforeach
                             </div>
                         </div>

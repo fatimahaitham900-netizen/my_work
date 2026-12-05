@@ -63,6 +63,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @if (auth()->user()?->canUsePageAction('equipment_distributions', 'export'))
                     <a
                         href="{{ route('equipment-distributions.equipment-drivers.export', $activeFilters) }}"
                         class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-black text-white shadow-xs hover:bg-emerald-500 transition"
@@ -72,6 +73,7 @@
                         </svg>
                         <span>تصدير Excel مرتب</span>
                     </a>
+                    @endif
 
                     <button
                         type="button"

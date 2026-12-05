@@ -425,6 +425,33 @@
             </div>
         </template>
     </div>
+    {{-- Page Card Permissions: hide summary cards the current user is not allowed to see --}}
+    @php
+        $permissionsPageKey = \App\Support\SystemPages::keyForRoute(request()->route()?->getName());
+        $permissionsUser = auth()->user();
+        $permissionsVisibleCards = null;
+
+        if ($permissionsPageKey !== null && $permissionsUser !== null) {
+            $permissionsVisibleCards = $permissionsUser->visiblePageCardIndexes($permissionsPageKey);
+        }
+    @endphp
+    <script>
+        (function () {
+            var visible = @js($permissionsVisibleCards);
+
+            if (!Array.isArray(visible)) {
+                return;
+            }
+
+            document.querySelectorAll('[data-page-cards]').forEach(function (section) {
+                Array.prototype.forEach.call(section.children, function (child, index) {
+                    if (visible.indexOf(index) === -1) {
+                        child.style.display = 'none';
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
 

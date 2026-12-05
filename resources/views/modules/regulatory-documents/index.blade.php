@@ -112,7 +112,7 @@
         class="space-y-5"
     >
         {{-- Sub-Pages Navigation Cards (صفحات الأوراق النظامية) --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($documentTabs as $tab)
                 @php
                     $isActiveTab = ! ($isSummaryView ?? false) && $tab['value'] === $activeDocumentType;
@@ -156,6 +156,7 @@
                         ملخص الأوراق النظامية المنتهية حسب نوع المعدة (اضغط على أي رقم لعرض التفاصيل)
                     </h3>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        @if (auth()->user()?->canUsePageAction('regulatory_documents', 'export'))
                         <a
                             href="{{ route('regulatory-documents.summary.export') }}"
                             class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-black text-white shadow-xs hover:bg-emerald-500 transition"
@@ -165,6 +166,7 @@
                             </svg>
                             <span>تصدير Excel</span>
                         </a>
+                        @endif
                         <button
                             type="button"
                             @click="printA4Summary(@js(route('regulatory-documents.summary.print')))"

@@ -199,7 +199,7 @@
         </section>
 
         {{-- KPI Mini-Header --}}
-        <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section data-page-cards class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
                 <p class="text-xs font-bold text-slate-600">إجمالي بنود الكشف</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums" x-text="kpis.total">{{ $kpis['total'] }}</p>

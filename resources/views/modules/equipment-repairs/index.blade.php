@@ -56,7 +56,7 @@
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
         {{-- View Switcher Cards: سجل الإصلاحات | المعدات الأكثر عطلاً | الأعطال المتكررة | التقارير الفنية | الأعطال الثقيلة --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <a
                 href="{{ route('equipment-repairs.index', array_merge(request()->except('view', 'page'), ['view' => 'list'])) }}"
                 class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $currentView === 'list' ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"

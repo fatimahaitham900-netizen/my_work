@@ -110,7 +110,7 @@
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
         {{-- View Switcher Cards: حوادث سيارات | حوادث معدات | تحقيقات | مطالبات التأمين --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($switcherTabs as $tab)
                 @php
                     $meta = \App\Models\AccidentClaim::tabMetadata($tab['key']);

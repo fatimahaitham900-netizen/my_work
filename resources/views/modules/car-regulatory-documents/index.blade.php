@@ -43,7 +43,7 @@
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
         {{-- Sub-Pages Navigation Cards (صفحات الأوراق النظامية للسيارات) --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($documentTabs as $tab)
                 @php
                     $isActiveTab = $tab['value'] === $activeDocumentType;

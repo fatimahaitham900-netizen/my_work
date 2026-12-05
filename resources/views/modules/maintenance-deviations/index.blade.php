@@ -112,7 +112,7 @@
         </section>
 
         {{-- KPI Mini-Header --}}
-        <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section data-page-cards class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/70 p-4 shadow-xs">
                 <p class="text-xs font-bold text-emerald-800">متوسط نسبة الصيانة اليومية</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-emerald-900 tabular-nums" x-text="kpis.daily_maintenance_rate">{{ $kpis['daily_maintenance_rate'] }}</p>

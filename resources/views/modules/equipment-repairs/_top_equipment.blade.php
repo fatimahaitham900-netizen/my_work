@@ -38,6 +38,7 @@
                     مرتبة من الأعلى تكراراً — اضغط على كود أي معدة لعرض سجل إصلاحاتها التفصيلي
                 </p>
             </div>
+            @if (auth()->user()?->canUsePageAction('equipment_repairs', 'export'))
             <a
                 href="{{ route('equipment-repairs.export', array_merge($activeFilters, ['view' => 'top_equipment'])) }}"
                 class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-black text-white hover:bg-emerald-500 transition shrink-0"
@@ -47,6 +48,7 @@
                 </svg>
                 <span>تصدير Excel</span>
             </a>
+            @endif
         </div>
 
         <div class="max-h-[72vh] overflow-auto">

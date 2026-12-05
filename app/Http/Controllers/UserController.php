@@ -43,6 +43,7 @@ class UserController extends Controller
 
         $validated = $request->validated();
         $allowedPages = array_values(array_unique($validated['allowed_pages'] ?? []));
+        $pagePermissions = SystemPages::sanitizePermissions($validated['page_permissions'] ?? null);
         $name = trim((string) $validated['name']);
 
         $slug = Str::slug($name);
@@ -62,6 +63,7 @@ class UserController extends Controller
             'role' => UserRole::ExecutiveViewer,
             'is_active' => $request->boolean('is_active', true),
             'allowed_pages' => $allowedPages,
+            'page_permissions' => $pagePermissions === [] ? null : $pagePermissions,
         ]);
         $user->email_verified_at = now();
         $user->save();
@@ -70,6 +72,7 @@ class UserController extends Controller
             'name' => $user->name,
             'is_active' => $user->is_active,
             'allowed_pages' => $allowedPages,
+            'page_permissions' => $pagePermissions,
         ]);
 
         return redirect()
@@ -89,6 +92,7 @@ class UserController extends Controller
             'job_title' => $user->job_title,
             'is_active' => $user->is_active,
             'allowed_pages' => $user->allowed_pages,
+            'page_permissions' => $user->page_permissions,
         ];
 
         $payload = [
@@ -107,10 +111,14 @@ class UserController extends Controller
             $payload['role'] = UserRole::Admin;
             $payload['is_active'] = true;
             $payload['allowed_pages'] = null;
+            $payload['page_permissions'] = null;
         } else {
             $payload['role'] = UserRole::ExecutiveViewer;
             $payload['is_active'] = $request->boolean('is_active', false);
             $payload['allowed_pages'] = array_values(array_unique($validated['allowed_pages'] ?? []));
+
+            $pagePermissions = SystemPages::sanitizePermissions($validated['page_permissions'] ?? null);
+            $payload['page_permissions'] = $pagePermissions === [] ? null : $pagePermissions;
         }
 
         $user->update($payload);
@@ -124,6 +132,7 @@ class UserController extends Controller
             'job_title' => $user->job_title,
             'is_active' => $user->is_active,
             'allowed_pages' => $user->allowed_pages,
+            'page_permissions' => $user->page_permissions,
             'password_changed' => $passwordChanged,
         ]);
 
@@ -145,17 +154,29 @@ class UserController extends Controller
         $validated = $request->validate([
             'allowed_pages' => ['nullable', 'array'],
             'allowed_pages.*' => ['string', Rule::in(SystemPages::keys())],
+            'page_permissions' => ['nullable', 'array'],
+            'page_permissions.*' => ['nullable', 'array'],
         ]);
 
         $oldPages = $user->allowed_pages;
+        $oldPermissions = $user->page_permissions;
         $allowedPages = array_values(array_unique($validated['allowed_pages'] ?? []));
+
+        $pagePermissions = SystemPages::sanitizePermissions($validated['page_permissions'] ?? null);
 
         $user->update([
             'role' => UserRole::ExecutiveViewer,
             'allowed_pages' => $allowedPages,
+            'page_permissions' => $pagePermissions === [] ? null : $pagePermissions,
         ]);
 
-        $this->recordAudit($request, AuditEvent::Updated, $user->id, ['allowed_pages' => $oldPages], ['allowed_pages' => $allowedPages]);
+        $this->recordAudit($request, AuditEvent::Updated, $user->id, [
+            'allowed_pages' => $oldPages,
+            'page_permissions' => $oldPermissions,
+        ], [
+            'allowed_pages' => $allowedPages,
+            'page_permissions' => $pagePermissions,
+        ]);
 
         return redirect()
             ->route('users.index')

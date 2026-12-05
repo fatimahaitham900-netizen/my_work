@@ -48,6 +48,8 @@ class UpdateUserRequest extends FormRequest
             'is_active' => ['sometimes', 'boolean'],
             'allowed_pages' => ['nullable', 'array'],
             'allowed_pages.*' => ['string', Rule::in(SystemPages::keys())],
+            'page_permissions' => ['nullable', 'array'],
+            'page_permissions.*' => ['nullable', 'array'],
         ];
     }
 

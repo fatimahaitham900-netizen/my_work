@@ -22,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
     'job_title',
     'is_active',
     'allowed_pages',
+    'page_permissions',
     'password',
 ])]
 #[Hidden([
@@ -44,6 +45,7 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'is_active' => 'boolean',
             'allowed_pages' => 'array',
+            'page_permissions' => 'array',
         ];
     }
 
@@ -81,6 +83,85 @@ class User extends Authenticatable
         }
 
         return array_values(array_intersect(SystemPages::keys(), $this->allowed_pages));
+    }
+
+    /**
+     * Fine-grained permission values granted for a single page.
+     * Returns null when the page was never customized, which means "everything granted".
+     *
+     * @return list<string>|null
+     */
+    public function pagePermissionValues(string $pageKey): ?array
+    {
+        // Strict mode (Model::shouldBeStrict) throws when reading an attribute that was
+        // never loaded onto the instance (e.g. a freshly created/factory user), so only
+        // read it when it is actually present on the model.
+        if (! array_key_exists('page_permissions', $this->getAttributes())) {
+            return null;
+        }
+
+        $permissions = $this->page_permissions;
+
+        if (! is_array($permissions) || ! array_key_exists($pageKey, $permissions) || ! is_array($permissions[$pageKey])) {
+            return null;
+        }
+
+        return array_values($permissions[$pageKey]);
+    }
+
+    /**
+     * Can this user see a specific summary card ("المربعة") of a page?
+     */
+    public function canViewPageCard(string $pageKey, int $cardIndex): bool
+    {
+        if (! $this->is_active || ! $this->canAccessPage($pageKey)) {
+            return false;
+        }
+
+        $values = $this->pagePermissionValues($pageKey);
+        if ($values === null) {
+            return true;
+        }
+
+        return in_array('card_'.($cardIndex + 1), $values, true);
+    }
+
+    /**
+     * Can this user use a specific page action (import / delete / add / export)?
+     *
+     * @param  'import'|'delete'|'add'|'export'  $action
+     */
+    public function canUsePageAction(string $pageKey, string $action): bool
+    {
+        if (! $this->is_active || ! $this->canAccessPage($pageKey)) {
+            return false;
+        }
+
+        $values = $this->pagePermissionValues($pageKey);
+        if ($values === null) {
+            return true;
+        }
+
+        return in_array($action, $values, true);
+    }
+
+    /**
+     * Zero-based indexes of the cards this user may see on a page (used to hide the rest).
+     *
+     * @return list<int>
+     */
+    public function visiblePageCardIndexes(string $pageKey): array
+    {
+        $cards = SystemPages::cards()[$pageKey] ?? [];
+        $visible = [];
+
+        foreach ($cards as $index => $label) {
+            if ($this->canViewPageCard($pageKey, $index)) {
+                $visible[] = $index;
+            }
+        }
+
+        return $visible;
     }
 
     public function defaultLandingRouteName(): ?string

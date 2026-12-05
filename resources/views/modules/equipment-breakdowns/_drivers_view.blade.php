@@ -84,6 +84,7 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @if (auth()->user()?->canUsePageAction('equipment_breakdowns', 'export'))
                 <a
                     href="{{ route('equipment-breakdowns.drivers.export') }}"
                     class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs sm:text-sm font-black text-white shadow-xs hover:bg-emerald-500 transition"
@@ -93,6 +94,7 @@
                     </svg>
                     <span>تصدير Excel</span>
                 </a>
+                @endif
                 <button
                     type="button"
                     @click="printA4Matrix(@js(route('equipment-breakdowns.drivers.print')))"

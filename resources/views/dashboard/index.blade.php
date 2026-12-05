@@ -89,7 +89,7 @@
                         </h2>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-3 lg:grid-cols-6">
+                    <div data-page-cards class="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-3 lg:grid-cols-6">
                         @foreach ($workforceFleetStrip as $idx => $box)
                             @php $accent = $stripAccents[$idx] ?? $stripAccents[0]; @endphp
                             <a
