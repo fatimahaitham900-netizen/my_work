@@ -279,6 +279,71 @@
                 </div>
             </section>
         @else
+        @php
+            $expiredCardTitle = match ($activeDocumentType) {
+                'فحص دوري' => 'معدات منتهية الفحص الدوري',
+                'كرت تشغيل' => 'معدات منتهية كروت التشغيل',
+                'استمارة' => 'معدات منتهية الاستمارات',
+                'تأمين' => 'معدات منتهية التأمين',
+                default => 'معدات منتهية الأوراق',
+            };
+            $expiringSoonCardTitle = match ($activeDocumentType) {
+                'فحص دوري' => 'معدات قاربت على انتهاء الفحص (أقل من 30 يوم)',
+                'كرت تشغيل' => 'معدات قاربت على انتهاء الكرت (أقل من 30 يوم)',
+                'استمارة' => 'معدات قاربت على انتهاء الاستمارة (أقل من 30 يوم)',
+                'تأمين' => 'معدات قاربت على انتهاء التأمين (أقل من 30 يوم)',
+                default => 'معدات قاربت على الانتهاء (أقل من 30 يوم)',
+            };
+        @endphp
+
+        {{-- Three Executive Status Cards Above Table --}}
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button
+                type="button"
+                @click="filters.compliance_status = ''; applyFilters()"
+                :class="filters.compliance_status === '' ? 'ring-4 ring-slate-900/15 border-slate-950' : 'border-slate-300 hover:border-slate-900'"
+                class="flex items-center justify-between gap-3 rounded-2xl border-2 bg-white p-4 text-start shadow-xs transition cursor-pointer"
+            >
+                <div>
+                    <p class="text-xs sm:text-sm font-black text-slate-700">إجمالي المعدات</p>
+                    <p class="mt-0.5 text-[11px] font-bold text-slate-500">عرض جميع السجلات في هذا القسم</p>
+                </div>
+                <span class="rounded-2xl bg-slate-900 px-4 py-2 text-2xl sm:text-3xl font-black text-white tabular-nums" x-text="kpis.total">
+                    {{ number_format((int) ($kpis['total'] ?? 0)) }}
+                </span>
+            </button>
+
+            <button
+                type="button"
+                @click="filters.compliance_status = 'expired'; applyFilters()"
+                :class="filters.compliance_status === 'expired' ? 'ring-4 ring-rose-600/20 border-rose-700 bg-rose-50' : 'border-rose-300 bg-rose-50/50 hover:border-rose-600'"
+                class="flex items-center justify-between gap-3 rounded-2xl border-2 p-4 text-start shadow-xs transition cursor-pointer"
+            >
+                <div>
+                    <p class="text-xs sm:text-sm font-black text-rose-900">{{ $expiredCardTitle }}</p>
+                    <p class="mt-0.5 text-[11px] font-bold text-rose-700/80">تشمل المنتهية والتي لا يوجد لها تاريخ</p>
+                </div>
+                <span class="rounded-2xl bg-rose-600 px-4 py-2 text-2xl sm:text-3xl font-black text-white tabular-nums" x-text="kpis.critical">
+                    {{ number_format((int) ($kpis['critical'] ?? 0)) }}
+                </span>
+            </button>
+
+            <button
+                type="button"
+                @click="filters.compliance_status = 'expiring_soon'; applyFilters()"
+                :class="filters.compliance_status === 'expiring_soon' ? 'ring-4 ring-amber-500/25 border-amber-600 bg-amber-50' : 'border-amber-300 bg-amber-50/50 hover:border-amber-600'"
+                class="flex items-center justify-between gap-3 rounded-2xl border-2 p-4 text-start shadow-xs transition cursor-pointer"
+            >
+                <div>
+                    <p class="text-xs sm:text-sm font-black text-amber-950">{{ $expiringSoonCardTitle }}</p>
+                    <p class="mt-0.5 text-[11px] font-bold text-amber-800/80">تحتاج تجديد عاجل خلال 30 يوماً</p>
+                </div>
+                <span class="rounded-2xl bg-amber-500 px-4 py-2 text-2xl sm:text-3xl font-black text-white tabular-nums" x-text="kpis.expiring_soon">
+                    {{ number_format((int) ($kpis['expiring_soon'] ?? 0)) }}
+                </span>
+            </button>
+        </section>
+
         {{-- Action & Filter Toolbar --}}
         <x-module.toolbar
             search-placeholder="ابحث بكود المعدة، نوع المعدة، رقم اللوحة، الفرع، الرقم التسلسلي، أو الموقف من التجديد..."

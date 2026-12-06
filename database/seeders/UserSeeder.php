@@ -23,6 +23,14 @@ class UserSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'name' => 'علي',
+                'email' => 'ali@fleet.local',
+                'role' => UserRole::Admin,
+                'job_title' => 'مدير النظام',
+                'password' => '123456',
+                'is_active' => true,
+            ],
+            [
                 'name' => 'م. خالد العتيبي',
                 'email' => 'ops@fleet.local',
                 'role' => UserRole::OperationsManager,

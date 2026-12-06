@@ -40,6 +40,23 @@
     @endphp
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
+        @can('create', \App\Models\IdleProjectEquipment::class)
+            <div class="flex justify-end">
+                <form method="POST" action="{{ route('idle-project-equipment.sync-daily') }}">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-black text-white shadow-xs hover:bg-emerald-800 transition cursor-pointer"
+                    >
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        <span>مزامنة وحفظ تقرير أمس</span>
+                    </button>
+                </form>
+            </div>
+        @endcan
+
         {{-- Action & Filter Toolbar --}}
         <x-module.toolbar
             search-placeholder="ابحث بكود المعدة، نوع المعدة، اسم السائق، الرقم الوظيفي، الفرع، أو الموقع..."
@@ -104,6 +121,7 @@
                 @include('modules.idle-project-equipment._table', [
                     'records' => $records,
                     'filteredIdleDaysTotal' => $filteredIdleDaysTotal,
+                    'dailyDates' => $dailyDates ?? [],
                 ])
             </div>
         </div>

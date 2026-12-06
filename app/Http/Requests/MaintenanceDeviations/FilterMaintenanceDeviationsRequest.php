@@ -22,7 +22,12 @@ class FilterMaintenanceDeviationsRequest extends BaseModuleFilterRequest
         return [
             ...$this->baseFilterRules(),
             'row_type' => ['nullable', 'in:active,on_leave,day_off,holiday'],
-            'view' => ['nullable', 'string', 'in:table,analysis'],
+            'view' => ['nullable', 'string', 'in:table,daily,preventive'],
+            'branch' => ['nullable', 'string', 'max:150'],
+            'site_location' => ['nullable', 'string', 'max:200'],
+            'equipment_type' => ['nullable', 'string', 'max:150'],
+            'report_date' => ['nullable', 'string', 'max:30'],
+            'repeated_only' => ['nullable', 'in:0,1'],
         ];
     }
 }

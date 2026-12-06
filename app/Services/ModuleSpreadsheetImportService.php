@@ -158,6 +158,8 @@ class ModuleSpreadsheetImportService
 
             if (in_array($module, ['drivers', 'equipment-distributions'], true)) {
                 app(DriverService::class)->syncBranchAndSiteFromDistributions();
+                $reportDate = ! empty($context['report_date']) ? (string) $context['report_date'] : null;
+                app(IdleProjectEquipmentService::class)->syncDailyFromSources($reportDate);
             }
 
             if (in_array($module, ['breakdown-stoppages', 'equipment-breakdowns'], true)) {
@@ -828,11 +830,25 @@ class ModuleSpreadsheetImportService
                     $attributes['expiry_date'] = $converted->format('Y-m-d');
                 }
             }
-            $expiryCarbon = ! empty($attributes['expiry_date']) ? Carbon::parse((string) $attributes['expiry_date']) : null;
-            if ($expiryCarbon !== null && empty($attributes['hijri_expiry_date'])) {
-                $attributes['hijri_expiry_date'] = ExtraColumns::gregorianToHijri($expiryCarbon);
+            $rawHijriOrExpiry = trim((string) ($attributes['hijri_expiry_date'] ?? '')).' '.trim((string) ($attributes['expiry_date'] ?? ''));
+            $isNewEquipment = str_contains($rawHijriOrExpiry, 'جديد');
+
+            if ($isNewEquipment) {
+                if (empty($attributes['hijri_expiry_date']) && ! empty($attributes['expiry_date'])) {
+                    $attributes['hijri_expiry_date'] = trim((string) $attributes['expiry_date']);
+                }
+                $attributes['expiry_date'] = null;
+                $attributes['compliance_status'] = ComplianceStatus::Valid->value;
+            } else {
+                $expiryCarbon = ! empty($attributes['expiry_date']) ? Carbon::parse((string) $attributes['expiry_date']) : null;
+                if ($expiryCarbon !== null && empty($attributes['hijri_expiry_date'])) {
+                    $attributes['hijri_expiry_date'] = ExtraColumns::gregorianToHijri($expiryCarbon);
+                }
+                // No date => Expired (منتهية) per operational rule
+                $attributes['compliance_status'] = $expiryCarbon === null
+                    ? ComplianceStatus::Expired->value
+                    : RegulatoryDocument::resolveComplianceStatus($expiryCarbon)->value;
             }
-            $attributes['compliance_status'] = RegulatoryDocument::resolveComplianceStatus($expiryCarbon)->value;
             $attributes['renewal_cost'] = $attributes['renewal_cost'] ?? 0;
         } elseif ($module === 'financial-support') {
             $attributes['support_year'] = $attributes['support_year'] ?? (int) ($context['support_year'] ?? now()->year);
@@ -996,6 +1012,17 @@ class ModuleSpreadsheetImportService
         }
 
         return $attributes;
+    }
+
+    /**
+     * Parse any uploaded spreadsheet (XLSX, XLS, CSV) into raw rows using the native parser.
+     *
+     * @param  array<string, list<string>>  $dictionary
+     * @return list<list<string>>
+     */
+    public function extractSpreadsheetRows(UploadedFile $file, array $dictionary = []): array
+    {
+        return $this->extractRawRows($file, ['dictionary' => $dictionary]);
     }
 
     /**

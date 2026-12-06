@@ -1,5 +1,4 @@
 @php
-    $exactHeaders = \App\Support\ExtraColumns::exactHeaders($records);
     $extraHeaders = \App\Support\ExtraColumns::headers($records);
     $activeDoc = $activeDocumentType ?? '';
     $hijriHeader = match ($activeDoc) {
@@ -10,19 +9,16 @@
         default => 'التاريخ الهجري (هـ)',
     };
     $daysHeader = match ($activeDoc) {
-        'فحص دوري' => 'الأيام المتبقية للفحص',
-        'كرت تشغيل' => 'الأيام المتبقية للكرت',
-        'استمارة' => 'الأيام المتبقية للاستمارة',
-        'تأمين' => 'الأيام المتبقية للتأمين',
-        default => 'الأيام المتبقية',
+        'فحص دوري' => 'الحالة / الأيام المتبقية للفحص',
+        'كرت تشغيل' => 'الحالة / الأيام المتبقية للكرت',
+        'استمارة' => 'الحالة / الأيام المتبقية للاستمارة',
+        'تأمين' => 'الحالة / الأيام المتبقية للتأمين',
+        default => 'الحالة / الأيام المتبقية',
     };
     $showRenewalStatusColumn = $activeDoc !== 'فحص دوري';
     $totalColumns = $showRenewalStatusColumn ? 11 : 10;
 @endphp
 
-@if ($exactHeaders !== [])
-    <x-module.exact-table :records="$records" :headers="$exactHeaders" />
-@else
 <div class="overflow-x-auto max-h-[76vh]">
     <table class="min-w-full border-collapse text-sm">
         <thead class="sticky top-0 z-10 bg-slate-950 text-[13px] font-black text-white shadow-sm">
@@ -35,7 +31,7 @@
                 <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-3.5 py-4 text-center">الفرع الحالي</th>
                 <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-3.5 py-4 text-center">الرقم التسلسلي</th>
                 <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-3.5 py-4 text-center">{{ $hijriHeader }}</th>
-                <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-3.5 py-4 text-center">الميلادي</th>
+                <th scope="col" class="whitespace-nowrap border-b-2 border-e-2 border-slate-700 px-3.5 py-4 text-center">تاريخ الانتهاء (ميلادي)</th>
                 <th scope="col" class="whitespace-nowrap border-b-2 {{ $showRenewalStatusColumn ? 'border-e-2' : '' }} border-slate-700 px-3.5 py-4 text-center">{{ $daysHeader }}</th>
                 @if ($showRenewalStatusColumn)
                     <th scope="col" class="whitespace-nowrap border-b-2 border-slate-700 px-3.5 py-4 text-center">الموقف من التجديد</th>
@@ -48,19 +44,26 @@
                 @php
                     $rowNumber = ($records->firstItem() ?? 1) + $loop->index;
                     $days = $document->days_remaining;
-                    $isMissing = $document->compliance_status === \App\Enums\ComplianceStatus::Missing || $days === null;
+                    $hijriRaw = trim((string) ($document->hijri_expiry_date ?? ''));
+                    $isNew = str_contains($hijriRaw, 'جديد') || str_contains((string) ($document->notes ?? ''), 'جديد');
 
-                    if ($isMissing) {
+                    if ($isNew && $document->compliance_status === \App\Enums\ComplianceStatus::Valid) {
+                        $daysLabel = 'سارية (جديد)';
+                        $daysBadge = 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/35';
+                    } elseif ($document->compliance_status === \App\Enums\ComplianceStatus::Missing) {
                         $daysLabel = 'وثيقة مفقودة';
+                        $daysBadge = 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/35';
+                    } elseif ($days === null) {
+                        $daysLabel = 'منتهية (لا يوجد تاريخ)';
                         $daysBadge = 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/35';
                     } elseif ($days < 0) {
                         $daysLabel = 'منتهي منذ '.abs($days).' يوم';
                         $daysBadge = 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-600/35';
                     } elseif ($days <= 30) {
-                        $daysLabel = $days === 0 ? 'ينتهي اليوم' : 'متبقي '.$days.' يوم';
+                        $daysLabel = $days === 0 ? 'ينتهي اليوم' : 'قارب على الانتهاء — متبقي '.$days.' يوم';
                         $daysBadge = 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-600/35';
                     } else {
-                        $daysLabel = 'متبقي '.$days.' يوم';
+                        $daysLabel = 'سارية — متبقي '.$days.' يوم';
                         $daysBadge = 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/35';
                     }
 
@@ -154,4 +157,3 @@
 </div>
 
 <x-module.pagination :paginator="$records" />
-@endif

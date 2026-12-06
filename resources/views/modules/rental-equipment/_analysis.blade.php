@@ -169,6 +169,26 @@
                             @if (count($row['candidates']) > 0)
                                 <tr x-show="openIdx === {{ $idx }}" x-cloak class="border-b-2 border-slate-900 bg-slate-50">
                                     <td colspan="11" class="p-4 space-y-4">
+                                        {{-- Executive Verdict & Source Links --}}
+                                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 shadow-xs">
+                                            <div class="flex items-start gap-2.5 text-xs sm:text-sm font-black text-slate-900">
+                                                <span class="mt-0.5 inline-flex shrink-0 items-center rounded-lg bg-slate-950 px-2.5 py-0.5 text-[11px] font-black text-white">النتيجة</span>
+                                                <span>{{ $row['executive_summary'] ?? $row['recommendation'] }}</span>
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2 text-[11px] font-black">
+                                                @if ((int) $row['idle_no_work'] > 0)
+                                                    <a href="{{ route('idle-project-equipment.index') }}" class="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-950 hover:bg-emerald-700 hover:text-white transition">
+                                                        <span>صفحة معدات بدون عمل فعلي</span>
+                                                    </a>
+                                                @endif
+                                                @if ((int) $row['broken_workshop'] > 0)
+                                                    <a href="{{ route('equipment-breakdowns.index') }}" class="inline-flex items-center gap-1 rounded-lg bg-rose-100 px-2.5 py-1 text-rose-900 hover:bg-rose-700 hover:text-white transition">
+                                                        <span>صفحة معدات متعطلة بالورش</span>
+                                                    </a>
+                                                @endif
+                                            </div>
+                                        </div>
+
                                         <div class="overflow-hidden rounded-xl border border-slate-300 bg-white">
                                             <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-4 py-2.5 text-xs font-black text-white">
                                                 <span>المعدات المملوكة المتاحة كبديل لـ ({{ $row['type'] }}) من صفحة توزيعة المعدات</span>
@@ -247,14 +267,28 @@
                                                                 </td>
                                                                 <td class="border-e border-slate-200 px-3 py-2 text-center tabular-nums">
                                                                     @if (($cand['downtime_days'] ?? null) !== null)
-                                                                        <span class="inline-flex rounded-lg px-2 py-0.5 text-[11px] font-black {{ $cand['downtime_days'] >= 30 ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950' }}">
+                                                                        @php
+                                                                            $isIdleSource = ($cand['downtime_source'] ?? '') === 'idle';
+                                                                            $daysBadgeClass = $isIdleSource
+                                                                                ? ($cand['downtime_days'] >= 7 ? 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-500/40' : 'bg-emerald-100 text-emerald-950 ring-1 ring-inset ring-emerald-500/40')
+                                                                                : ($cand['downtime_days'] >= 30 ? 'bg-rose-100 text-rose-900 ring-1 ring-inset ring-rose-500/40' : 'bg-amber-100 text-amber-950 ring-1 ring-inset ring-amber-500/40');
+                                                                        @endphp
+                                                                        <span class="inline-flex rounded-lg px-2 py-0.5 text-[11px] font-black {{ $daysBadgeClass }}">
                                                                             {{ $cand['downtime_days'] }} يوم
+                                                                        </span>
+                                                                        <span class="mt-0.5 block text-[10px] font-bold {{ $isIdleSource ? 'text-emerald-800' : 'text-rose-700' }}">
+                                                                            {{ $isIdleSource ? 'بدون عمل فعلي' : 'عطل بالورشة' }}
                                                                         </span>
                                                                     @else
                                                                         <span class="font-bold text-slate-400">—</span>
                                                                     @endif
                                                                 </td>
-                                                                <td class="px-3 py-2 text-center font-bold text-slate-700">{{ $cand['notes'] !== '' && $cand['notes'] !== '0' ? $cand['notes'] : '—' }}</td>
+                                                                <td class="px-3 py-2 text-center font-bold text-slate-700">
+                                                                    @if (($cand['driver_name'] ?? '') !== '')
+                                                                        <span class="block text-[11px] font-black text-slate-900">السائق: {{ $cand['driver_name'] }}</span>
+                                                                    @endif
+                                                                    <span>{{ $cand['notes'] !== '' && $cand['notes'] !== '0' ? $cand['notes'] : (($cand['driver_name'] ?? '') === '' ? '—' : '') }}</span>
+                                                                </td>
                                                             </tr>
                                                         @endforeach
                                                     </tbody>

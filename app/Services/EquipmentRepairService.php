@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\EquipmentDistribution;
 use App\Models\EquipmentRepair;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +30,53 @@ class EquipmentRepairService
         private readonly CsvExportService $csvExportService,
         private readonly AuditLogPresenter $auditLogPresenter,
     ) {}
+
+    /**
+     * Normalized equipment_code => equipment_type lookup from توزيعة المعدات.
+     *
+     * @return array<string, string>
+     */
+    private function distributionTypeMap(): array
+    {
+        $map = [];
+        $rows = EquipmentDistribution::query()
+            ->whereNotNull('equipment_code')
+            ->where('equipment_code', '!=', '')
+            ->whereNotNull('equipment_type')
+            ->where('equipment_type', '!=', '')
+            ->get(['equipment_code', 'equipment_type']);
+
+        foreach ($rows as $row) {
+            $norm = self::normalizeCode($row->equipment_code);
+            if ($norm !== '') {
+                $map[$norm] = trim((string) $row->equipment_type);
+            }
+        }
+
+        return $map;
+    }
+
+    private static function normalizeCode(?string $code): string
+    {
+        if ($code === null) {
+            return '';
+        }
+
+        return strtoupper(preg_replace('/[\s\-_]+/u', '', trim($code)) ?? '');
+    }
+
+    /**
+     * @param  array<string, string>  $distTypes
+     */
+    private static function resolveVehicleType(string $code, array $distTypes): string
+    {
+        $norm = self::normalizeCode($code);
+        if ($norm !== '' && isset($distTypes[$norm]) && $distTypes[$norm] !== '') {
+            return $distTypes[$norm];
+        }
+
+        return EquipmentRepair::inferVehicleType($code);
+    }
 
     /**
      * @param  array<string, mixed>  $filters
@@ -332,6 +380,8 @@ class EquipmentRepairService
 
         // Per-equipment monthly repair comparison across all months in chronological order
         $repeatedEquipmentMonths = [];
+        $distTypes = $this->distributionTypeMap();
+
         foreach ($actual->groupBy(static fn (EquipmentRepair $r): string => strtoupper(trim((string) $r->equipment_code))) as $eqCode => $items) {
             /** @var Collection<int, EquipmentRepair> $items */
             if ($items->count() < 2) {
@@ -351,7 +401,7 @@ class EquipmentRepairService
 
             $repeatedEquipmentMonths[] = [
                 'equipment_code' => $eqCode,
-                'vehicle_type' => EquipmentRepair::inferVehicleType($eqCode),
+                'vehicle_type' => self::resolveVehicleType($eqCode, $distTypes),
                 'branch' => implode(' / ', $branches) ?: '—',
                 'workshop' => implode(' / ', $workshops) ?: '—',
                 'month_counts' => $monthCounts,

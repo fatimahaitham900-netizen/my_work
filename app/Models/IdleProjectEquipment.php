@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -47,5 +48,14 @@ class IdleProjectEquipment extends Model
     public function scopeHighIdleDays(Builder $query, int $threshold = 7): Builder
     {
         return $query->where('total_idle_days', '>=', $threshold);
+    }
+
+    /**
+     * @return HasMany<IdleProjectEquipmentDailyLog, $this>
+     */
+    public function dailyLogs(): HasMany
+    {
+        return $this->hasMany(IdleProjectEquipmentDailyLog::class, 'idle_project_equipment_id')
+            ->orderBy('log_date');
     }
 }

@@ -463,6 +463,7 @@ class EquipmentDistributionService
     public function create(array $data): EquipmentDistribution
     {
         $record = EquipmentDistribution::query()->create($data);
+        app(IdleProjectEquipmentService::class)->syncDailyFromSources();
         DashboardService::clearCache();
 
         return $record;
@@ -474,6 +475,7 @@ class EquipmentDistributionService
     public function update(EquipmentDistribution $record, array $data): EquipmentDistribution
     {
         $record->update($data);
+        app(IdleProjectEquipmentService::class)->syncDailyFromSources();
         DashboardService::clearCache();
 
         return $record->refresh();

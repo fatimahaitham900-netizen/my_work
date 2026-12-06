@@ -2,7 +2,7 @@
 
 @section('title', 'إصلاح المعدات والسيارات')
 @section('page_title', 'إصلاح المعدات والسيارات')
-@section('page_subtitle', 'سجل إصلاحات المعدات والسيارات لجميع الأشهر والمعدات الأكثر عطلاً والأعطال المتكررة والتقارير الفنية وإصلاح الأعطال الثقيلة')
+@section('page_subtitle', 'سجل إصلاحات المعدات والسيارات لجميع الأشهر والمعدات الأكثر عطلاً والأعطال المتكررة')
 
 @section('content')
     @php
@@ -55,8 +55,8 @@
     @endphp
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
-        {{-- View Switcher Cards: سجل الإصلاحات | المعدات الأكثر عطلاً | الأعطال المتكررة | التقارير الفنية | الأعطال الثقيلة --}}
-        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {{-- View Switcher Cards: سجل الإصلاحات | المعدات الأكثر عطلاً | الأعطال المتكررة --}}
+        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <a
                 href="{{ route('equipment-repairs.index', array_merge(request()->except('view', 'page'), ['view' => 'list'])) }}"
                 class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $currentView === 'list' ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"
@@ -119,49 +119,6 @@
                     <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'recurring_faults' ? 'text-amber-100' : 'text-amber-800' }}">تصنيف</p>
                 </div>
             </a>
-
-            <a
-                href="{{ route('equipment-repairs.index', array_merge(request()->except('view', 'page'), ['view' => 'technical_reports'])) }}"
-                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $currentView === 'technical_reports' ? 'border-emerald-900 bg-emerald-800 text-white shadow-lg ring-4 ring-emerald-800/15' : 'border-emerald-300 bg-emerald-50/40 text-slate-900 shadow-xs hover:border-emerald-700 hover:bg-emerald-50 hover:shadow-md' }}"
-            >
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl {{ $currentView === 'technical_reports' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-800 group-hover:bg-emerald-700 group-hover:text-white transition-colors' }}">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
-                        </svg>
-                    </span>
-                    <div class="min-w-0">
-                        <p class="text-base font-black leading-tight">التقارير الفنية</p>
-                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'technical_reports' ? 'text-emerald-100' : 'text-emerald-900/75' }}">التحليل الهندسي والفني والتوصيات</p>
-                    </div>
-                </div>
-                <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'technical_reports' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-emerald-900' }}">
-                    <p class="text-2xl font-black tabular-nums leading-none">{{ count($technicalReport['by_branch'] ?? []) }}</p>
-                    <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'technical_reports' ? 'text-emerald-100' : 'text-emerald-800' }}">فرع</p>
-                </div>
-            </a>
-
-            <a
-                href="{{ route('equipment-repairs.index', array_merge(request()->except('view', 'page'), ['view' => 'heavy_faults'])) }}"
-                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $currentView === 'heavy_faults' ? 'border-indigo-900 bg-indigo-800 text-white shadow-lg ring-4 ring-indigo-800/15' : 'border-indigo-300 bg-indigo-50/40 text-slate-900 shadow-xs hover:border-indigo-700 hover:bg-indigo-50 hover:shadow-md' }}"
-            >
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl {{ $currentView === 'heavy_faults' ? 'bg-white/15 text-white' : 'bg-indigo-100 text-indigo-800 group-hover:bg-indigo-700 group-hover:text-white transition-colors' }}">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                        </svg>
-                    </span>
-                    <div class="min-w-0">
-                        <p class="text-base font-black leading-tight">إصلاح الأعطال الثقيلة</p>
-                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'heavy_faults' ? 'text-indigo-100' : 'text-indigo-900/75' }}">عمرات وتوضيب المكائن والجيرات</p>
-                    </div>
-                </div>
-                <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'heavy_faults' ? 'bg-white/15 text-white' : 'bg-indigo-100 text-indigo-900' }}">
-                    <p class="text-2xl font-black tabular-nums leading-none">{{ count($heavyFaults['rows'] ?? []) }}</p>
-                    <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'heavy_faults' ? 'text-indigo-100' : 'text-indigo-800' }}">معدة</p>
-                </div>
-            </a>
         </section>
 
         {{-- Action & Filter Toolbar --}}
@@ -187,36 +144,6 @@
                     <option value="">جميع الفروع</option>
                     @foreach ($options['branches'] as $branch)
                         <option value="{{ $branch }}">{{ $branch }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">الموقع</label>
-                <select x-model="filters.site_location" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
-                    <option value="">جميع المواقع</option>
-                    @foreach ($options['site_locations'] as $loc)
-                        <option value="{{ $loc }}">{{ $loc }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">تصنيف العطل</label>
-                <select x-model="filters.fault_category" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
-                    <option value="">جميع التصنيفات</option>
-                    @foreach ($options['fault_categories'] as $cat)
-                        <option value="{{ $cat }}">{{ $cat }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">الكود</label>
-                <select x-model="filters.equipment_code" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none" dir="ltr">
-                    <option value="">جميع الأكواد</option>
-                    @foreach ($options['equipment_codes'] as $code)
-                        <option value="{{ $code }}">{{ $code }}</option>
                     @endforeach
                 </select>
             </div>
@@ -248,10 +175,6 @@
                     @include('modules.equipment-repairs._top_equipment', ['topEquipment' => $topEquipment, 'filters' => $filters])
                 @elseif ($currentView === 'recurring_faults')
                     @include('modules.equipment-repairs._recurring_faults', ['recurringFaults' => $recurringFaults, 'filters' => $filters])
-                @elseif ($currentView === 'technical_reports')
-                    @include('modules.equipment-repairs._technical_reports', ['technicalReport' => $technicalReport, 'filters' => $filters])
-                @elseif ($currentView === 'heavy_faults')
-                    @include('modules.equipment-repairs._heavy_faults', ['heavyFaults' => $heavyFaults, 'filters' => $filters])
                 @else
                     @include('modules.equipment-repairs._table', ['records' => $records])
                 @endif

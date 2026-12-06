@@ -232,9 +232,19 @@ class RentalEquipmentService
         $distributions = EquipmentDistribution::query()
             ->get(['id', 'equipment_code', 'equipment_type', 'branch', 'site_location', 'equipment_status', 'notes']);
         $idleProjectEquipments = IdleProjectEquipment::query()
-            ->get(['id', 'equipment_code', 'equipment_type', 'branch', 'site_location', 'equipment_status', 'total_idle_days']);
+            ->with('dailyLogs')
+            ->get(['id', 'equipment_code', 'equipment_type', 'driver_name', 'branch', 'site_location', 'equipment_status', 'total_idle_days']);
         $unassignedDrivers = UnassignedDriver::query()
             ->get(['id', 'driver_name', 'employee_id', 'job_title', 'location', 'notes']);
+
+        // Single-query lookup map from normalized equipment_code => IdleProjectEquipment (ZERO N+1!)
+        $idleByCode = [];
+        foreach ($idleProjectEquipments as $idleEq) {
+            $norm = DriverService::normalizeEquipmentCode($idleEq->equipment_code);
+            if ($norm !== '') {
+                $idleByCode[$norm] = $idleEq;
+            }
+        }
 
         // Single-query lookup map from normalized equipment_code => EquipmentBreakdown (ZERO N+1!)
         $breakdownsByCode = [];
@@ -346,6 +356,26 @@ class RentalEquipmentService
                 $matchedBd = ($category === 'broken_workshop' && $normCode !== '')
                     ? ($breakdownsByCode[$normCode] ?? null)
                     : null;
+                $matchedIdle = ($category === 'idle_no_work' && $normCode !== '')
+                    ? ($idleByCode[$normCode] ?? null)
+                    : null;
+
+                $downtimeDays = null;
+                $downtimeSource = null;
+                $stopDate = '';
+                $driverName = '';
+
+                if ($matchedBd !== null) {
+                    $downtimeDays = (int) $matchedBd->downtime_days;
+                    $downtimeSource = 'breakdown';
+                    $stopDate = $matchedBd->breakdown_date?->format('Y-m-d') ?? '';
+                } elseif ($matchedIdle !== null) {
+                    $downtimeDays = (int) $matchedIdle->total_idle_days;
+                    $downtimeSource = 'idle';
+                    $firstLog = $matchedIdle->dailyLogs->first();
+                    $stopDate = $firstLog?->log_date?->format('Y-m-d') ?? '';
+                    $driverName = trim((string) ($matchedIdle->driver_name ?? ''));
+                }
 
                 $candidates[] = [
                     'equipment_code' => $dist->equipment_code ?: '—',
@@ -355,8 +385,10 @@ class RentalEquipmentService
                     'equipment_status' => $displayStatus,
                     'category' => $category,
                     'fault_description' => trim((string) ($matchedBd?->fault_description ?? '')),
-                    'breakdown_date' => $matchedBd?->breakdown_date?->format('Y-m-d') ?? '',
-                    'downtime_days' => $matchedBd !== null ? (int) $matchedBd->downtime_days : null,
+                    'breakdown_date' => $stopDate,
+                    'downtime_days' => $downtimeDays,
+                    'downtime_source' => $downtimeSource,
+                    'driver_name' => $driverName,
                     'workshop_status' => trim((string) ($matchedBd?->workshop_status ?? '')),
                     'notes' => $notes,
                     'same_branch' => $isSameBranch,
@@ -384,8 +416,10 @@ class RentalEquipmentService
                     $sameBranchCount++;
                 }
 
-                $daysNote = (int) $idleEq->total_idle_days > 0
-                    ? 'بدون عمل فعلي منذ '.$idleEq->total_idle_days.' يوم (معدات بدون عمل بالمشاريع)'
+                $idleDays = (int) $idleEq->total_idle_days;
+                $firstLog = $idleEq->dailyLogs->first();
+                $daysNote = $idleDays > 0
+                    ? 'بدون عمل فعلي منذ '.$idleDays.' يوم (معدات بدون عمل بالمشاريع)'
                     : 'معدات بدون عمل بالمشاريع';
 
                 $candidates[] = [
@@ -396,8 +430,10 @@ class RentalEquipmentService
                     'equipment_status' => trim((string) ($idleEq->equipment_status ?? '')) ?: 'بدون عمل فعلي',
                     'category' => 'idle_no_work',
                     'fault_description' => '',
-                    'breakdown_date' => '',
-                    'downtime_days' => null,
+                    'breakdown_date' => $firstLog?->log_date?->format('Y-m-d') ?? '',
+                    'downtime_days' => $idleDays > 0 ? $idleDays : null,
+                    'downtime_source' => 'idle',
+                    'driver_name' => trim((string) ($idleEq->driver_name ?? '')),
                     'workshop_status' => '',
                     'notes' => $daysNote,
                     'same_branch' => $isSameBranch,
@@ -440,6 +476,42 @@ class RentalEquipmentService
                 }
             }
 
+            $idleDaysValues = array_values(array_filter(
+                array_map(static fn (array $c): ?int => $c['downtime_source'] === 'idle' ? $c['downtime_days'] : null, $candidates),
+                static fn (?int $v): bool => $v !== null && $v > 0,
+            ));
+            $breakdownDaysValues = array_values(array_filter(
+                array_map(static fn (array $c): ?int => $c['downtime_source'] === 'breakdown' ? $c['downtime_days'] : null, $candidates),
+                static fn (?int $v): bool => $v !== null && $v >= 0,
+            ));
+
+            $summaryParts = [];
+            if ($idleNoWork > 0) {
+                $maxIdle = $idleDaysValues !== [] ? max($idleDaysValues) : null;
+                $idleText = sprintf('يتوفر %d معدة بدون عمل فعلي جاهزة للإحلال الفوري', $idleNoWork);
+                if ($maxIdle !== null) {
+                    $idleText .= sprintf(' (بمدة توقف تصل إلى %d يوم)', $maxIdle);
+                }
+                $summaryParts[] = $idleText;
+            }
+            if ($noDriver > 0) {
+                $summaryParts[] = sprintf('%d معدة متوقفة بدون سائق (تحتاج توجيه سائق فقط)', $noDriver);
+            }
+            if ($brokenWorkshop > 0) {
+                $minBd = $breakdownDaysValues !== [] ? min($breakdownDaysValues) : null;
+                $bdText = sprintf('%d معدة متعطلة بالورشة', $brokenWorkshop);
+                if ($minBd !== null) {
+                    $bdText .= sprintf(' (أقربها توقفاً منذ %d يوم)', $minBd);
+                }
+                $summaryParts[] = $bdText;
+            }
+            if ($potentialSavings > 0) {
+                $summaryParts[] = sprintf('مع وفر مالي متوقع قدره %s ر.س', number_format($potentialSavings, 0));
+            }
+            $executiveSummary = $summaryParts !== []
+                ? implode(' • ', $summaryParts).'.'
+                : 'لا توجد بدائل مملوكة متوقفة أو متعطلة لهذا النوع حالياً في توزيعة المعدات.';
+
             $rows[] = [
                 'type' => $typeLabel,
                 'matched_dist_types' => $matchedDistTypes,
@@ -456,6 +528,7 @@ class RentalEquipmentService
                 'potential_savings' => $potentialSavings,
                 'recommendation' => $recommendation,
                 'recommendation_tone' => $recommendationTone,
+                'executive_summary' => $executiveSummary,
                 'candidates' => $candidates,
                 'matching_drivers' => $matchingDrivers,
             ];

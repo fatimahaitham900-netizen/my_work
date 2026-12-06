@@ -1,32 +1,9 @@
 @php
     $rows = $topEquipment['rows'] ?? [];
-    $summary = $topEquipment['summary'] ?? [
-        'total_units' => 0,
-        'repeated_units' => 0,
-        'single_units' => 0,
-        'repeated_tickets' => 0,
-        'repeated_cost' => 0,
-    ];
     $activeFilters = array_filter($filters ?? [], static fn (mixed $v): bool => $v !== null && $v !== '');
 @endphp
 
 <div class="space-y-5 p-4 sm:p-6">
-    {{-- Summary Strip --}}
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div class="rounded-2xl border-2 border-slate-900 bg-white p-4 text-center shadow-xs">
-            <p class="text-xs font-black text-slate-600">إجمالي المعدات والسيارات المخدومة</p>
-            <p class="mt-1 text-2xl sm:text-3xl font-black text-slate-950 tabular-nums">{{ number_format((int) $summary['total_units']) }}</p>
-        </div>
-        <div class="rounded-2xl border-2 border-rose-600 bg-rose-50/75 p-4 text-center shadow-xs">
-            <p class="text-xs font-black text-rose-900">معدات متكررة الأعطال (مرتين فأكثر)</p>
-            <p class="mt-1 text-2xl sm:text-3xl font-black text-rose-700 tabular-nums">{{ number_format((int) $summary['repeated_units']) }}</p>
-        </div>
-        <div class="rounded-2xl border-2 border-amber-600 bg-amber-50/75 p-4 text-center shadow-xs">
-            <p class="text-xs font-black text-amber-900">إجمالي بلاغات المعدات المتكررة</p>
-            <p class="mt-1 text-2xl sm:text-3xl font-black text-amber-700 tabular-nums">{{ number_format((int) $summary['repeated_tickets']) }}</p>
-        </div>
-    </div>
-
     {{-- Top Equipment Table --}}
     <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-white shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-5 py-3.5 text-white">
@@ -59,7 +36,6 @@
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الكود والنوع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">الفرع والموقع</th>
                         <th scope="col" class="whitespace-nowrap border-b-2 border-e border-rose-500 bg-rose-950/70 px-4 py-3.5 text-center text-rose-200">عدد الأعطال</th>
-                        <th scope="col" class="whitespace-nowrap border-b-2 border-e border-slate-700 px-4 py-3.5 text-center">العطل الأبرز</th>
                         <th scope="col" class="min-w-72 border-b-2 border-slate-700 px-4 py-3.5 text-start">ملخص الأعطال المسجلة</th>
                     </tr>
                 </thead>
@@ -88,11 +64,6 @@
                                     {{ $row['repairs_count'] }}×
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap border-e border-slate-200 px-3.5 py-3 text-center">
-                                <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-black text-indigo-900 ring-1 ring-inset ring-indigo-600/20">
-                                    {{ $row['top_category'] }}
-                                </span>
-                            </td>
                             <td class="min-w-80 max-w-xl px-4 py-3 text-start">
                                 <ul class="divide-y divide-slate-100 text-xs font-bold text-slate-800">
                                     @foreach ($row['recent_reports'] as $rep)
@@ -115,7 +86,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-14 text-center text-sm font-bold text-slate-500">لا توجد بيانات مطابقة</td>
+                            <td colspan="5" class="px-6 py-14 text-center text-sm font-bold text-slate-500">لا توجد بيانات مطابقة</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\EquipmentDistribution;
 use App\Models\EquipmentRepair;
 use App\Models\User;
 use Database\Seeders\NovemberEquipmentRepairsSeeder;
@@ -29,7 +30,9 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('نوفمبر 2026')
         ->assertSee('تاريخ الإصلاح')
         ->assertDontSee('تاريخ البلاغ')
-        ->assertDontSee('تكلفة الإصلاح');
+        ->assertDontSee('تكلفة الإصلاح')
+        ->assertDontSee('التقارير الفنية')
+        ->assertDontSee('إصلاح الأعطال الثقيلة');
 
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['report_month' => '2026-10']))
@@ -60,57 +63,41 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->assertSee('2026-10-07')
         ->assertSee('تم تغير جلبة دقاق داخلية')
         ->assertDontSee('إجمالي التكلفة')
-        ->assertDontSee('متوسط الإصلاح');
+        ->assertDontSee('متوسط الإصلاح')
+        ->assertDontSee('العطل الأبرز')
+        ->assertDontSee('إجمالي المعدات والسيارات المخدومة')
+        ->assertDontSee('معدات متكررة الأعطال (مرتين فأكثر)')
+        ->assertDontSee('إجمالي بلاغات المعدات المتكررة')
+        ->assertDontSee('جميع المواقع')
+        ->assertDontSee('جميع التصنيفات')
+        ->assertDontSee('جميع الأكواد');
 
     $topHtml = $topResponse->getContent();
     expect(strpos($topHtml, '2026-10-07'))->toBeLessThan(strpos($topHtml, '2026-11-23'));
 
-    // 3. Recurring faults view
+    // 3. Recurring faults view (with equipment_type linked from توزيعة المعدات in its own column)
+    EquipmentDistribution::factory()->create([
+        'equipment_code' => 'EXT-00008',
+        'equipment_type' => 'حفار مجنزر دقاق',
+    ]);
+
     $this->actingAs($admin)
         ->get(route('equipment-repairs.index', ['view' => 'recurring_faults']))
         ->assertOk()
         ->assertSee('تكرار إصلاح المعدات والسيارات حسب الورشة')
+        ->assertSee('كود المعدة')
+        ->assertSee('نوع المعدة')
+        ->assertSee('حفار مجنزر دقاق')
         ->assertSee('شهر 10')
         ->assertSee('شهر 11')
         ->assertSee('EXT-00008')
-        ->assertSee('إطارات وبنشر')
-        ->assertSee('هيدروليك وليات ومعدات حفر')
-        ->assertSee('معدات وسيارات تكرر فيها نفس نوع العطل');
+        ->assertDontSee('كود المعدة والنوع')
+        ->assertDontSee('الورشة / الموقع والفرع')
+        ->assertDontSee('أبرز الأعطال المتكررة')
+        ->assertDontSee('تحليل الأعطال المتكررة حسب التصنيف الفني')
+        ->assertDontSee('معدات وسيارات تكرر فيها نفس نوع العطل');
 
-    // 4. Technical reports view & print view
-    $this->actingAs($admin)
-        ->get(route('equipment-repairs.index', ['view' => 'technical_reports']))
-        ->assertOk()
-        ->assertSee('التقرير الفني الهندسي')
-        ->assertSee('توزيع الأعطال والإصلاحات حسب الفرع')
-        ->assertSee('توزيع الأعطال حسب نوع المعدة والسيارة')
-        ->assertDontSee('متوسط الإصلاح')
-        ->assertDontSee('إجمالي التكلفة');
-
-    $this->actingAs($admin)
-        ->get(route('equipment-repairs.technical-report.print'))
-        ->assertOk()
-        ->assertSee('التقرير الفني الشامل لإصلاح المعدات والسيارات')
-        ->assertSee('TR_000047');
-
-    // 4b. Heavy faults & overhauls tab ordered chronologically from Month 10 to Month 11
-    $heavyResponse = $this->actingAs($admin)
-        ->get(route('equipment-repairs.index', ['view' => 'heavy_faults']))
-        ->assertOk()
-        ->assertSee('إصلاح الأعطال الثقيلة')
-        ->assertSee('كود المعدة')
-        ->assertSee('النوع')
-        ->assertSee('الفرع')
-        ->assertSee('ملخص الأعمال المسجلة (مرتبة زمنياً حسب الأشهر)')
-        ->assertSee('WL_000003')
-        ->assertSee('WL_000008');
-
-    $heavyHtml = $heavyResponse->getContent();
-    $tableBodyHtml = substr($heavyHtml, (int) strpos($heavyHtml, '<tbody'));
-    expect(strpos($tableBodyHtml, 'WL_000003'))->toBeLessThan(strpos($tableBodyHtml, 'RH-14'))
-        ->and(strpos($tableBodyHtml, 'RH-14'))->toBeLessThan(strpos($tableBodyHtml, 'AR_000014'));
-
-    // 5. Excel exports work across views
+    // 4. Excel exports work across views
     $xlsxTop = $this->actingAs($admin)
         ->get(route('equipment-repairs.export', ['view' => 'top_equipment']))
         ->assertOk()
@@ -131,13 +118,6 @@ it('seeds both october (456) and november (534) equipment repair records, filter
         ->streamedContent();
     expect(str_starts_with($xlsxRecurringEquipment, 'PK'))->toBeTrue()
         ->and(extractExportText($xlsxRecurringEquipment))->toContain('EXT-00008');
-
-    $xlsxHeavy = $this->actingAs($admin)
-        ->get(route('equipment-repairs.export', ['view' => 'heavy_faults']))
-        ->assertOk()
-        ->streamedContent();
-    expect(str_starts_with($xlsxHeavy, 'PK'))->toBeTrue()
-        ->and(extractExportText($xlsxHeavy))->toContain('WL_000003');
 });
 
 it('enforces rbac permissions and supports json crud and spreadsheet import/purge on equipment repairs', function (): void {

@@ -156,25 +156,27 @@
                 </select>
             </div>
 
-            <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">الموقع</label>
-                <select x-model="filters.site_location" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
-                    <option value="">جميع المواقع</option>
-                    @foreach ($options['site_locations'] as $loc)
-                        <option value="{{ $loc }}">{{ $loc }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if ($currentView !== 'equipment_drivers')
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الموقع</label>
+                    <select x-model="filters.site_location" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
+                        <option value="">جميع المواقع</option>
+                        @foreach ($options['site_locations'] as $loc)
+                            <option value="{{ $loc }}">{{ $loc }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
-            <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">حالة المعدة</label>
-                <select x-model="filters.equipment_status" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
-                    <option value="">جميع الحالات</option>
-                    @foreach ($options['equipment_statuses'] as $status)
-                        <option value="{{ $status }}">{{ $status }}</option>
-                    @endforeach
-                </select>
-            </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">حالة المعدة</label>
+                    <select x-model="filters.equipment_status" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
+                        <option value="">جميع الحالات</option>
+                        @foreach ($options['equipment_statuses'] as $status)
+                            <option value="{{ $status }}">{{ $status }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
         </x-module.toolbar>
 
         @if (session('status'))

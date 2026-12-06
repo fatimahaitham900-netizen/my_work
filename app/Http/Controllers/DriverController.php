@@ -141,6 +141,19 @@ class DriverController extends Controller
         return $this->service->exportCsv($request->filters());
     }
 
+    public function printWorkshopMatrix(FilterDriversRequest $request): View
+    {
+        Gate::authorize('viewAny', Driver::class);
+
+        $filters = $request->filters();
+
+        return view('modules.drivers.print-workshop-matrix', [
+            'title' => 'توزيع كادر الورش حسب المهنة × الورشة / الفرع',
+            'workshopSummary' => $this->service->workshopStaffSummary($filters),
+            'filters' => $filters,
+        ]);
+    }
+
     public function downloadTemplate(): StreamedResponse
     {
         Gate::authorize('manage-deviations');

@@ -51,8 +51,6 @@ class EquipmentRepairController extends Controller
         $activeView = match ($filters['view'] ?? 'list') {
             'top_equipment' => 'top_equipment',
             'recurring_faults' => 'recurring_faults',
-            'technical_reports' => 'technical_reports',
-            'heavy_faults' => 'heavy_faults',
             default => 'list',
         };
 
@@ -60,15 +58,11 @@ class EquipmentRepairController extends Controller
         $kpis = $this->service->kpis($filters);
         $topEquipment = $this->service->topBrokenEquipmentAnalytics($filters);
         $recurringFaults = $this->service->recurringFaultsAnalytics($filters);
-        $technicalReport = $this->service->technicalReportAnalytics($filters);
-        $heavyFaults = $this->service->heavyFaultsAnalytics($filters);
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
             $partialView = match ($activeView) {
                 'top_equipment' => 'modules.equipment-repairs._top_equipment',
                 'recurring_faults' => 'modules.equipment-repairs._recurring_faults',
-                'technical_reports' => 'modules.equipment-repairs._technical_reports',
-                'heavy_faults' => 'modules.equipment-repairs._heavy_faults',
                 default => 'modules.equipment-repairs._table',
             };
 
@@ -78,8 +72,6 @@ class EquipmentRepairController extends Controller
                     'records' => $records,
                     'topEquipment' => $topEquipment,
                     'recurringFaults' => $recurringFaults,
-                    'technicalReport' => $technicalReport,
-                    'heavyFaults' => $heavyFaults,
                     'filters' => $filters,
                 ])->render(),
                 'export_url' => route('equipment-repairs.export', array_filter($filters, static fn (mixed $v): bool => $v !== null && $v !== '')),
@@ -94,8 +86,6 @@ class EquipmentRepairController extends Controller
             'activeView' => $activeView,
             'topEquipment' => $topEquipment,
             'recurringFaults' => $recurringFaults,
-            'technicalReport' => $technicalReport,
-            'heavyFaults' => $heavyFaults,
             'options' => $this->service->filterOptions(),
         ]);
     }

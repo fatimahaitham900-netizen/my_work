@@ -151,13 +151,15 @@ class EquipmentDistributionController extends Controller
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:20480'],
+            'report_date' => ['nullable', 'string', 'max:30'],
         ], [
             'file.required' => 'يرجى اختيار ملف CSV أو Excel لرفع البيانات.',
             'file.mimes' => 'صيغة الملف غير مدعومة. الصيغ المدعومة: CSV, XLSX, XLS.',
         ]);
 
         try {
-            $result = $this->importService->importDirect('equipment-distributions', $validated['file']);
+            $context = ! empty($validated['report_date']) ? ['report_date' => $validated['report_date']] : [];
+            $result = $this->importService->importDirect('equipment-distributions', $validated['file'], $context);
         } catch (Throwable $e) {
             return redirect()
                 ->route('equipment-distributions.index')

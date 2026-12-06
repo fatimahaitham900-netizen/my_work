@@ -223,12 +223,21 @@ it('auto-classifies regulatory documents into expired, expiring_soon, valid, and
         ->and($missing->compliance_status)->toBe(ComplianceStatus::Missing)
         ->and($missing->days_remaining)->toBeNull();
 
-    // Visual badges rendered in HTML
+    // Visual badges rendered in HTML across each document tab & "جميع الأوراق النظامية" removed
     $this->actingAs($admin)
         ->get(route('regulatory-documents.index'))
         ->assertOk()
-        ->assertSee('منتهي منذ 5 يوم')
         ->assertSee('متبقي 15 يوم')
+        ->assertDontSee('جميع الأوراق النظامية');
+
+    $this->actingAs($admin)
+        ->get(route('regulatory-documents.index', ['document_type' => 'استمارة']))
+        ->assertOk()
+        ->assertSee('منتهي منذ 5 يوم');
+
+    $this->actingAs($admin)
+        ->get(route('regulatory-documents.index', ['document_type' => 'تأمين']))
+        ->assertOk()
         ->assertSee('وثيقة مفقودة');
 });
 

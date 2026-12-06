@@ -37,10 +37,13 @@ class IdleProjectEquipmentController extends Controller
 
     public function index(FilterIdleProjectEquipmentRequest $request): View|JsonResponse
     {
+        $this->service->syncTodayIfNeeded();
+
         $filters = $request->filters();
         $records = $this->service->paginate($filters);
         $filteredIdleDaysTotal = $this->service->filteredIdleDaysTotal($filters);
         $kpis = $this->service->kpis();
+        $dailyDates = $this->service->dailyDates();
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
             return response()->json([
@@ -48,6 +51,7 @@ class IdleProjectEquipmentController extends Controller
                 'table_html' => view('modules.idle-project-equipment._table', [
                     'records' => $records,
                     'filteredIdleDaysTotal' => $filteredIdleDaysTotal,
+                    'dailyDates' => $dailyDates,
                 ])->render(),
                 'export_url' => route('idle-project-equipment.export', array_filter($filters, static fn (mixed $v): bool => $v !== null && $v !== '')),
                 'total' => $records->total(),
@@ -58,9 +62,25 @@ class IdleProjectEquipmentController extends Controller
             'records' => $records,
             'filteredIdleDaysTotal' => $filteredIdleDaysTotal,
             'kpis' => $kpis,
+            'dailyDates' => $dailyDates,
             'filters' => $filters,
             'options' => $this->service->filterOptions(),
         ]);
+    }
+
+    public function syncDaily(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', IdleProjectEquipment::class);
+
+        $result = $this->service->syncDailyFromSources();
+
+        $message = $result['preserved']
+            ? 'توزيعة المعدات فارغة حالياً — تم الحفاظ على جميع السجلات اليومية المحفوظة دون حذف.'
+            : sprintf('تمت مزامنة وحفظ تقرير يوم (%s) بنجاح: %d معدة بدون عمل.', $result['date'], $result['synced']);
+
+        return redirect()
+            ->route('idle-project-equipment.index')
+            ->with('status', $message);
     }
 
     public function show(Request $request, IdleProjectEquipment $idleProjectEquipment): JsonResponse

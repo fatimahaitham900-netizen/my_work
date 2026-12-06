@@ -54,7 +54,14 @@ class RegulatoryDocumentController extends Controller
     public function index(FilterRegulatoryDocumentsRequest $request): View|JsonResponse
     {
         $filters = $request->filters();
+        $isSummaryView = $request->query('view') === 'summary';
         $activeDocumentType = trim((string) ($filters['document_type'] ?? ''));
+
+        if (! $isSummaryView && $activeDocumentType === '' && ! $request->header('X-Partial') && ! $request->expectsJson()) {
+            $activeDocumentType = 'فحص دوري';
+            $filters['document_type'] = $activeDocumentType;
+        }
+
         $records = $this->service->paginate($filters);
         $kpis = $this->service->kpis($filters);
 
@@ -69,8 +76,6 @@ class RegulatoryDocumentController extends Controller
                 'total' => $records->total(),
             ]);
         }
-
-        $isSummaryView = $request->query('view') === 'summary';
 
         return view('modules.regulatory-documents.index', [
             'records' => $records,

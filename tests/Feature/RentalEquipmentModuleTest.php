@@ -159,6 +159,16 @@ it('analyzes rental equipment replacement alternatives from equipment distributi
         'equipment_status' => 'تم تشغيلها ساعة أو أكثر',
         'notes' => 'بدون عمل فعلي',
     ]);
+    // Matching idle record for EX_000105 (linked by equipment_code to pull idle days into distribution row!)
+    IdleProjectEquipment::factory()->create([
+        'equipment_code' => 'EX_000105',
+        'equipment_type' => 'حفارات',
+        'driver_name' => 'أحمد علي',
+        'branch' => 'الرياض',
+        'site_location' => 'مشروع الحائر',
+        'equipment_status' => 'بدون عمل فعلي',
+        'total_idle_days' => 7,
+    ]);
     // Matching idle project equipment from معدات بدون عمل فعلي بالمشاريع
     IdleProjectEquipment::factory()->create([
         'equipment_code' => 'EX_000106',
@@ -209,7 +219,13 @@ it('analyzes rental equipment replacement alternatives from equipment distributi
         ->assertSee('12 يوم')
         ->assertSee('EX_000103')
         ->assertSee('EX_000105')
+        ->assertSee('7 يوم')
+        ->assertSee('السائق: أحمد علي')
         ->assertSee('EX_000106')
+        ->assertSee('9 يوم')
+        ->assertSee('بمدة توقف تصل إلى 9 يوم')
+        ->assertSee('صفحة معدات بدون عمل فعلي')
+        ->assertSee('صفحة معدات متعطلة بالورش')
         ->assertSee('سالم الحربي')
         ->assertSee('سائق بوكلين')
         ->assertDontSee('EX_000104');

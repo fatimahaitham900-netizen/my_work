@@ -134,8 +134,6 @@ class RegulatoryDocumentService
             ->groupBy('document_type')
             ->pluck('total_rows', 'document_type');
 
-        $totalAll = (int) $countsByType->sum();
-
         return [
             [
                 'value' => 'فحص دوري',
@@ -156,11 +154,6 @@ class RegulatoryDocumentService
                 'value' => 'تأمين',
                 'label' => 'التأمين المنتهي',
                 'count' => (int) ($countsByType->get('تأمين') ?? 0),
-            ],
-            [
-                'value' => '',
-                'label' => 'جميع الأوراق النظامية',
-                'count' => $totalAll,
             ],
         ];
     }

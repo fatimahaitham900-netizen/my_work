@@ -498,14 +498,16 @@ class DriverService
     {
         $scopedFilters = array_merge($filters, ['staff_category' => Driver::CATEGORY_WORKSHOP_STAFF]);
         $staff = $this->filteredQuery($scopedFilters)
-            ->get(['branch', 'site_location', 'job_title', 'nationality', 'salary', 'status']);
+            ->get(['branch', 'site_location', 'job_title', 'nationality', 'salary', 'status', 'notes']);
 
         $grandTotal = $staff->count();
         $totalSalary = 0.0;
+        $totalOnLeave = 0;
 
         $jobTotals = [];
         $jobSalaries = [];
         $jobBranchCounts = [];
+        $jobOnLeaveCounts = [];
         $branchTotals = [];
         $branchActive = [];
         $branchSalaries = [];
@@ -515,9 +517,18 @@ class DriverService
             $job = trim((string) ($member->job_title ?? '')) ?: 'غير محدد';
             $salary = (float) $member->salary;
             $statusText = trim((string) ($member->status ?? ''));
-            $isActive = $statusText === '' || str_contains($statusText, 'نشط');
+            $notesText = trim((string) ($member->notes ?? ''));
+            $statusAndNotes = $statusText.' '.$notesText;
+            $isOnLeave = str_contains($statusAndNotes, 'مجاز')
+                || str_contains($statusAndNotes, 'إجاز')
+                || str_contains($statusAndNotes, 'اجاز');
+            $isActive = ! $isOnLeave && ($statusText === '' || str_contains($statusText, 'نشط'));
 
             $totalSalary += $salary;
+            if ($isOnLeave) {
+                $totalOnLeave++;
+                $jobOnLeaveCounts[$job] = ($jobOnLeaveCounts[$job] ?? 0) + 1;
+            }
 
             $jobTotals[$job] = ($jobTotals[$job] ?? 0) + 1;
             $jobSalaries[$job] = ($jobSalaries[$job] ?? 0.0) + $salary;
@@ -543,6 +554,7 @@ class DriverService
             $matrixRows[] = [
                 'job_title' => $job,
                 'counts' => $counts,
+                'on_leave' => (int) ($jobOnLeaveCounts[$job] ?? 0),
                 'total' => $count,
                 'salary' => round((float) ($jobSalaries[$job] ?? 0.0), 2),
                 'percentage' => $grandTotal > 0 ? round(($count / $grandTotal) * 100, 1) : 0.0,
@@ -573,6 +585,7 @@ class DriverService
         return [
             'grand_total' => $grandTotal,
             'total_salary' => round($totalSalary, 2),
+            'on_leave_total' => $totalOnLeave,
             'branches' => $branches,
             'branch_totals' => $branchTotals,
             'branch_salaries' => $branchSalaries,
@@ -732,6 +745,7 @@ class DriverService
         }
 
         $record = Driver::query()->create($data);
+        app(IdleProjectEquipmentService::class)->syncDailyFromSources();
         DashboardService::clearCache();
 
         return $record;
@@ -743,6 +757,7 @@ class DriverService
     public function update(Driver $record, array $data): Driver
     {
         $record->update($data);
+        app(IdleProjectEquipmentService::class)->syncDailyFromSources();
         DashboardService::clearCache();
 
         return $record->refresh();

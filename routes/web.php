@@ -171,6 +171,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware('page.access:idle_project_equipment')->prefix('idle-project-equipment')->name('idle-project-equipment.')->group(function (): void {
         Route::get('/', [IdleProjectEquipmentController::class, 'index'])->name('index');
         Route::get('/export', [IdleProjectEquipmentController::class, 'export'])->name('export');
+        Route::post('/sync-daily', [IdleProjectEquipmentController::class, 'syncDaily'])->name('sync-daily');
         Route::get('/import/template', [IdleProjectEquipmentController::class, 'downloadTemplate'])->name('import.template');
         Route::post('/import', [IdleProjectEquipmentController::class, 'directImport'])->name('import.direct');
         Route::match(['post', 'delete'], '/purge-all', [IdleProjectEquipmentController::class, 'purgeAll'])->name('purge-all');
@@ -199,6 +200,18 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware('page.access:maintenance_deviations')->prefix('maintenance-deviations')->name('maintenance-deviations.')->group(function (): void {
         Route::get('/', [MaintenanceDeviationController::class, 'index'])->name('index');
         Route::get('/export', [MaintenanceDeviationController::class, 'export'])->name('export');
+        Route::get('/daily/export', [MaintenanceDeviationController::class, 'exportDaily'])->name('daily.export');
+        Route::get('/daily/template', [MaintenanceDeviationController::class, 'templateDaily'])->name('daily.template');
+        Route::post('/daily/import', [MaintenanceDeviationController::class, 'importDaily'])->name('daily.import');
+        Route::post('/daily/store', [MaintenanceDeviationController::class, 'storeDaily'])->name('daily.store');
+        Route::match(['post', 'delete'], '/daily/purge-all', [MaintenanceDeviationController::class, 'purgeDaily'])->name('daily.purge-all');
+        Route::delete('/daily/{dailyMaintenanceDeviation}', [MaintenanceDeviationController::class, 'destroyDaily'])->name('daily.destroy');
+        Route::get('/preventive/export', [MaintenanceDeviationController::class, 'exportPreventive'])->name('preventive.export');
+        Route::get('/preventive/template', [MaintenanceDeviationController::class, 'templatePreventive'])->name('preventive.template');
+        Route::post('/preventive/import', [MaintenanceDeviationController::class, 'importPreventive'])->name('preventive.import');
+        Route::post('/preventive/store', [MaintenanceDeviationController::class, 'storePreventive'])->name('preventive.store');
+        Route::match(['post', 'delete'], '/preventive/purge-all', [MaintenanceDeviationController::class, 'purgePreventive'])->name('preventive.purge-all');
+        Route::delete('/preventive/{preventiveMaintenanceDeviation}', [MaintenanceDeviationController::class, 'destroyPreventive'])->name('preventive.destroy');
         Route::get('/import/template', [MaintenanceDeviationController::class, 'downloadTemplate'])->name('import.template');
         Route::post('/import', [MaintenanceDeviationController::class, 'directImport'])->name('import.direct');
         Route::match(['post', 'delete'], '/purge-all', [MaintenanceDeviationController::class, 'purgeAll'])->name('purge-all');
@@ -266,6 +279,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware('page.access:drivers')->prefix('drivers')->name('drivers.')->group(function (): void {
         Route::get('/', [DriverController::class, 'index'])->name('index');
         Route::get('/export', [DriverController::class, 'export'])->name('export');
+        Route::get('/workshop-staff/print', [DriverController::class, 'printWorkshopMatrix'])->name('workshop-staff.print');
         Route::get('/import/template', [DriverController::class, 'downloadTemplate'])->name('import.template');
         Route::post('/import', [DriverController::class, 'directImport'])->name('import.direct');
         Route::match(['post', 'delete'], '/purge-all', [DriverController::class, 'purgeAll'])->name('purge-all');

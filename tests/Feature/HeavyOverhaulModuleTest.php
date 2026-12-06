@@ -119,6 +119,6 @@ it('keeps heavy overhauls out of sidebar while enforcing equipment_repairs acces
     $this->actingAs($viewer)
         ->get(route('equipment-repairs.index'))
         ->assertOk()
-        ->assertSee('إصلاح الأعطال الثقيلة')
-        ->assertSee('view=heavy_faults');
+        ->assertDontSee('إصلاح الأعطال الثقيلة')
+        ->assertDontSee('التقارير الفنية');
 });
