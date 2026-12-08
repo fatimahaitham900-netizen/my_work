@@ -21,17 +21,27 @@
         </div>
 
         <div class="relative w-full max-w-4xl">
-            {{-- Header Title --}}
-            <div class="mb-8 text-center">
-                <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 text-slate-950 shadow-2xl shadow-emerald-500/35 ring-4 ring-emerald-400/20">
-                    <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
-                    </svg>
+            {{-- Header Brand (Right) & Executive Title (Left) --}}
+            <div class="mb-7 flex flex-col items-center justify-between gap-4 sm:flex-row sm:px-2">
+                <div class="inline-flex items-center gap-4 rounded-2xl border border-sky-200/80 bg-white/95 px-5 py-2.5 shadow-2xl shadow-sky-950/60 ring-4 ring-sky-400/20">
+                    <img
+                        src="{{ asset('images/almasar-logo.png') }}"
+                        alt="شركة المسار الحديث"
+                        class="h-12 sm:h-14 w-auto object-contain"
+                    >
+                    <span class="h-10 w-px bg-sky-200"></span>
+                    <div class="text-right">
+                        <p class="text-lg sm:text-xl font-black tracking-tight text-slate-900 leading-tight">شركة المسار الحديث</p>
+                        <p class="text-xs sm:text-sm font-bold tracking-wide text-sky-700 mt-0.5">Al-Masar Al-Hadeth Co. Ltd</p>
+                    </div>
                 </div>
-                <h1 class="bg-gradient-to-l from-white via-emerald-100 to-cyan-200 bg-clip-text text-3xl sm:text-4xl font-black text-transparent drop-shadow-xs">
-                    المكتب التنفيذي
-                </h1>
-                <p class="mt-2 text-base sm:text-lg font-bold text-cyan-200/90">نظام متابعة إدارة المعدات</p>
+
+                <div class="text-center sm:text-left">
+                    <h1 class="bg-gradient-to-l from-white via-sky-100 to-cyan-200 bg-clip-text text-3xl sm:text-4xl font-black text-transparent drop-shadow-xs">
+                        المكتب التنفيذي
+                    </h1>
+                    <p class="mt-1 text-base sm:text-lg font-bold text-sky-200/90">نظام متابعة إدارة المعدات</p>
+                </div>
             </div>
 
             {{-- Glowing Gradient Frame around Main Card --}}

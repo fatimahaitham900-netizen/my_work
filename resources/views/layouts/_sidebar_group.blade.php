@@ -36,10 +36,10 @@
             type="button"
             @click="open = !open"
             :aria-expanded="open.toString()"
-            class="group flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all cursor-pointer {{ $isAnyActive ? 'bg-slate-800/90 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-200 hover:bg-slate-900 hover:text-white' }}"
+            class="group flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all cursor-pointer {{ $isAnyActive ? 'bg-white/15 text-white shadow-sm ring-1 ring-sky-300/40' : 'text-sky-100/90 hover:bg-white/10 hover:text-white' }}"
         >
             <span class="flex items-center gap-3 min-w-0">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isAnyActive ? $accentStyles['icon_active'] : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isAnyActive ? $accentStyles['icon_active'] : 'bg-white/10 text-sky-300/80 group-hover:text-white' }}">
                     @if ($groupIcon === 'workshops')
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />
@@ -80,7 +80,7 @@
             x-transition:enter="transition ease-out duration-150"
             x-transition:enter-start="opacity-0 -translate-y-1"
             x-transition:enter-end="opacity-100 translate-y-0"
-            class="space-y-1 border-s-2 border-slate-800 ms-4 ps-2.5 py-1"
+            class="space-y-1 border-s-2 border-sky-400/25 ms-4 ps-2.5 py-1"
         >
             @foreach ($items as $item)
                 @php
@@ -90,10 +90,10 @@
                 @endphp
                 <a
                     href="{{ route($item['route']) }}"
-                    class="group flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all {{ $item['active'] ? 'bg-slate-800/95 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-300 hover:bg-slate-900 hover:text-white' }}"
+                    class="group flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition-all {{ $item['active'] ? 'bg-white/15 text-white shadow-sm ring-1 ring-sky-300/40' : 'text-sky-100/85 hover:bg-white/10 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-2.5 min-w-0">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $item['active'] ? $accentStyles['item_icon_active'] : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $item['active'] ? $accentStyles['item_icon_active'] : 'bg-white/10 text-sky-300/80 group-hover:text-white' }}">
                             @switch($item['icon'])
                                 @case('transfer')
                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">

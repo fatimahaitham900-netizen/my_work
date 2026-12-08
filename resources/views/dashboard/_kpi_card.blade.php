@@ -9,33 +9,6 @@
         default => 'executive-kpi-card',
     };
 
-    $headerThemeMap = [
-        'total_project_rental_equipment' => ['ring' => 'ring-emerald-500/25', 'header' => 'border-b-2 border-emerald-400 bg-gradient-to-l from-slate-950 via-emerald-950 to-slate-950', 'dot' => 'bg-emerald-400 ring-emerald-400/25'],
-        'maintenance_deviations' => ['ring' => 'ring-rose-500/25', 'header' => 'border-b-2 border-rose-500 bg-gradient-to-l from-slate-950 via-rose-950 to-slate-950', 'dot' => 'bg-rose-400 ring-rose-400/25'],
-        'ownership_transfers' => ['ring' => 'ring-sky-500/25', 'header' => 'border-b-2 border-sky-400 bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950', 'dot' => 'bg-sky-400 ring-sky-400/25'],
-        'idle_project_equipment' => ['ring' => 'ring-purple-500/25', 'header' => 'border-b-2 border-purple-400 bg-gradient-to-l from-slate-950 via-purple-950 to-slate-950', 'dot' => 'bg-purple-400 ring-purple-400/25'],
-        'registration_amendment_needed' => ['ring' => 'ring-amber-500/25', 'header' => 'border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-amber-950 to-slate-950', 'dot' => 'bg-amber-400 ring-amber-400/25'],
-        'accidents_and_insurance_status' => ['ring' => 'ring-rose-500/25', 'header' => 'border-b-2 border-rose-500 bg-gradient-to-l from-slate-950 via-rose-950 to-slate-950', 'dot' => 'bg-rose-400 ring-rose-400/25'],
-        'spare_part_transfers' => ['ring' => 'ring-indigo-500/25', 'header' => 'border-b-2 border-sky-400 bg-gradient-to-l from-slate-950 via-indigo-950 to-slate-950', 'dot' => 'bg-sky-400 ring-sky-400/25'],
-        'diesel_consumption_control' => ['ring' => 'ring-emerald-500/25', 'header' => 'border-b-2 border-emerald-400 bg-gradient-to-l from-slate-950 via-emerald-950 to-slate-950', 'dot' => 'bg-emerald-400 ring-emerald-400/25'],
-        'high_oil_consumption_equipment' => ['ring' => 'ring-amber-500/25', 'header' => 'border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-amber-950 to-slate-950', 'dot' => 'bg-amber-400 ring-amber-400/25'],
-        'equipment_department_investigations' => ['ring' => 'ring-purple-500/25', 'header' => 'border-b-2 border-purple-400 bg-gradient-to-l from-slate-950 via-purple-950 to-slate-950', 'dot' => 'bg-purple-400 ring-purple-400/25'],
-        'monthly_payment_certificate_delays' => ['ring' => 'ring-rose-500/25', 'header' => 'border-b-2 border-rose-500 bg-gradient-to-l from-slate-950 via-rose-950 to-slate-950', 'dot' => 'bg-rose-400 ring-rose-400/25'],
-        'project_targets_month_12' => ['ring' => 'ring-sky-500/25', 'header' => 'border-b-2 border-sky-400 bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950', 'dot' => 'bg-sky-400 ring-sky-400/25'],
-        'equipment_department_plan' => ['ring' => 'ring-emerald-500/25', 'header' => 'border-b-2 border-emerald-400 bg-gradient-to-l from-slate-950 via-emerald-950 to-slate-950', 'dot' => 'bg-emerald-400 ring-emerald-400/25'],
-        'projects_needing_diesel_funding' => ['ring' => 'ring-amber-500/25', 'header' => 'border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-amber-950 to-slate-950', 'dot' => 'bg-amber-400 ring-amber-400/25'],
-    ];
-
-    $cellThemeMap = [
-        'text-emerald-600' => ['bar' => 'bg-emerald-600', 'border' => 'border-emerald-700', 'header' => 'bg-emerald-50 text-emerald-950', 'bg' => 'bg-emerald-50/55 hover:bg-white'],
-        'text-blue-600' => ['bar' => 'bg-blue-600', 'border' => 'border-blue-700', 'header' => 'bg-blue-50 text-blue-950', 'bg' => 'bg-blue-50/55 hover:bg-white'],
-        'text-rose-600' => ['bar' => 'bg-rose-600', 'border' => 'border-rose-700', 'header' => 'bg-rose-50 text-rose-950', 'bg' => 'bg-rose-50/55 hover:bg-white'],
-        'text-purple-700' => ['bar' => 'bg-purple-600', 'border' => 'border-purple-700', 'header' => 'bg-purple-50 text-purple-950', 'bg' => 'bg-purple-50/55 hover:bg-white'],
-        'text-amber-600' => ['bar' => 'bg-amber-500', 'border' => 'border-amber-600', 'header' => 'bg-amber-50 text-amber-950', 'bg' => 'bg-amber-50/55 hover:bg-white'],
-        'text-slate-950' => ['bar' => 'bg-slate-900', 'border' => 'border-slate-900', 'header' => 'bg-slate-100 text-slate-950', 'bg' => 'bg-slate-50/80 hover:bg-white'],
-    ];
-
-    $cardTheme = $headerThemeMap[$card['key'] ?? ''] ?? ['ring' => 'ring-slate-500/20', 'header' => 'border-b-2 border-slate-500 bg-gradient-to-l from-slate-950 via-slate-900 to-indigo-950', 'dot' => 'bg-emerald-400 ring-emerald-400/25'];
     $cellCount = count($card['cells'] ?? []);
     $isMultiCell = $cellCount > 1;
     $cellGridColsClass = match (true) {
@@ -43,39 +16,52 @@
         $cellCount >= 2 => 'grid-cols-2',
         default => 'grid-cols-1',
     };
+    $isCardAlert = collect($card['cells'] ?? [])->contains(
+        static fn (array $c): bool => ((float) preg_replace('/[^0-9.]/', '', (string) ($c['value'] ?? '0'))) > 0
+    );
 @endphp
 
-<div class="{{ $cardSpanClass }} flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/80 shadow-lg shadow-slate-900/10 ring-1 {{ $cardTheme['ring'] }} transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xl">
-    {{-- Vibrant Gradient Executive Card Title --}}
+<div class="{{ $cardSpanClass }} flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+    {{-- Soft Sky-Blue Card Header --}}
     <a
         href="{{ route($card['route'], $card['route_params'] ?? []) }}"
-        class="flex min-h-[54px] sm:min-h-[66px] items-center justify-center gap-2 {{ $cardTheme['header'] }} px-2.5 sm:px-3.5 py-2.5 text-center text-sm sm:text-base xl:text-[19px] font-black leading-snug tracking-tight text-white transition-opacity hover:opacity-95"
+        class="flex min-h-[52px] items-center justify-between gap-2 border-b border-sky-200/75 bg-[#e8f1fb] px-3.5 py-2.5 text-slate-800 transition-colors hover:bg-sky-100/80"
     >
-        <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-4 {{ $cardTheme['dot'] }}"></span>
-        <span>{{ $card['title'] }}</span>
+        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white shadow-2xs ring-1 ring-sky-200/70">
+            <span class="h-2.5 w-2.5 rounded-full {{ $isCardAlert ? 'bg-red-500' : 'bg-sky-500' }}"></span>
+        </span>
+        <span class="flex-1 text-center text-base sm:text-lg font-black leading-snug tracking-tight text-slate-950">
+            {{ $card['title'] }}
+        </span>
+        @if (! $isMultiCell && ! empty($card['cells'][0]['label']))
+            <span class="hidden sm:inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-800">
+                {{ $card['cells'][0]['label'] }}
+            </span>
+        @endif
     </a>
 
-    {{-- Inner Styled Boxes --}}
-    <div class="grid flex-1 {{ $cellGridColsClass }} gap-2 p-2 sm:gap-2.5 sm:p-2.5">
+    {{-- Pure White Card Body --}}
+    <div class="grid flex-1 {{ $cellGridColsClass }} {{ $isMultiCell ? 'divide-x-reverse divide-x divide-sky-100' : '' }} bg-white">
         @foreach ($card['cells'] as $cell)
             @php
                 $isCellEditable = ! empty($cell['editable']) || ! empty($card['editable']);
                 $cellMetricKey = $cell['metric_key'] ?? ($card['metric_key'] ?? null);
                 $cellRawValue = $cell['raw_value'] ?? ($card['raw_value'] ?? $cell['value']);
-                $cellTheme = $cellThemeMap[$cell['color'] ?? 'text-slate-950'] ?? $cellThemeMap['text-slate-950'];
+                $cellNumericVal = (float) preg_replace('/[^0-9.]/', '', (string) ($cell['value'] ?? '0'));
+                $valueColorClass = $cellNumericVal > 0 ? 'text-red-600' : 'text-slate-950';
                 $numSizeClass = $isMultiCell && empty($card['four_cols'])
-                    ? 'text-2xl sm:text-3xl xl:text-[34px]'
-                    : 'text-3xl sm:text-4xl xl:text-[44px]';
+                    ? 'text-3xl sm:text-4xl'
+                    : 'text-4xl sm:text-5xl';
             @endphp
 
-            <div class="group flex flex-col justify-between overflow-hidden rounded-xl border-2 {{ $cellTheme['border'] }} {{ $cellTheme['bg'] }} shadow-xs transition-all duration-150 hover:shadow-md">
-                <span class="block h-1.5 w-full {{ $cellTheme['bar'] }}"></span>
-
-                <div class="flex min-h-[40px] sm:min-h-[46px] items-center justify-center border-b border-slate-300/80 {{ $cellTheme['header'] }} px-1.5 sm:px-2 py-1.5 text-center">
-                    <span class="{{ $isMultiCell && empty($card['four_cols']) ? 'text-xs sm:text-sm xl:text-[15px]' : 'text-sm sm:text-base xl:text-[17px]' }} font-black leading-snug break-words">
-                        {{ $cell['label'] }}
-                    </span>
-                </div>
+            <div class="group flex flex-col justify-between bg-white transition-colors hover:bg-sky-50/40">
+                @if ($isMultiCell)
+                    <div class="flex min-h-[38px] items-center justify-center border-b border-sky-100 bg-sky-50/50 px-2 py-1.5 text-center">
+                        <span class="text-sm sm:text-base font-black leading-snug text-slate-900 break-words">
+                            {{ $cell['label'] }}
+                        </span>
+                    </div>
+                @endif
 
                 @if ($isCellEditable && $cellMetricKey)
                     <div
@@ -112,14 +98,14 @@
                                 }
                             }
                         }"
-                        class="relative flex flex-1 min-h-[82px] sm:min-h-[96px] w-full items-center justify-center px-2 sm:px-3 pt-2 {{ auth()->user()?->canManageDeviations() ? 'pb-7' : 'pb-3' }}"
+                        class="relative flex flex-1 min-h-[92px] sm:min-h-[104px] w-full flex-col items-center justify-center gap-1 px-3 pt-3 {{ auth()->user()?->canManageDeviations() ? 'pb-7' : 'pb-4' }}"
                     >
-                        <div x-show="!editing" class="flex items-center justify-center gap-2 w-full">
+                        <div x-show="!editing" class="flex flex-col items-center justify-center gap-1 w-full">
                             <button
                                 type="button"
                                 @click="if (canEdit) { editing = true; $nextTick(() => $refs.metricInput.focus()); }"
                                 :class="canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'"
-                                class="{{ $numSizeClass }} font-black tracking-tight tabular-nums break-words {{ $colorClasses[$cell['color']] ?? 'text-black' }}"
+                                class="{{ $numSizeClass }} font-black tracking-tight tabular-nums break-words {{ $valueColorClass }}"
                                 title="اضغط لتعديل القيمة مباشرة"
                             >
                                 <span x-text="displayValue">{{ $cell['value'] }}</span>
@@ -129,7 +115,7 @@
                                 <button
                                     type="button"
                                     @click="editing = true; $nextTick(() => $refs.metricInput.focus())"
-                                    class="absolute bottom-1.5 end-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs hover:border-slate-900 hover:bg-slate-900 hover:text-white transition cursor-pointer"
+                                    class="absolute bottom-1.5 end-1.5 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-500 shadow-2xs hover:border-sky-500 hover:bg-sky-600 hover:text-white transition cursor-pointer"
                                     title="تعديل الرقم من المربع"
                                 >
                                     <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -151,12 +137,12 @@
                                 type="text"
                                 x-model="rawValue"
                                 @keydown.escape.prevent="editing = false"
-                                class="w-full rounded-xl border-2 border-slate-900 bg-white px-3 py-2 text-center text-xl font-black text-slate-950 focus:outline-none"
+                                class="w-full rounded-xl border-2 border-sky-600 bg-white px-3 py-2 text-center text-xl font-black text-slate-900 focus:outline-none"
                             >
                             <button
                                 type="submit"
                                 :disabled="saving"
-                                class="rounded-xl bg-slate-900 px-3 py-2 text-xs font-black text-white hover:bg-emerald-700 transition cursor-pointer shrink-0"
+                                class="rounded-xl bg-slate-800 px-3 py-2 text-xs font-black text-white hover:bg-sky-700 transition cursor-pointer shrink-0"
                             >
                                 حفظ
                             </button>
@@ -172,13 +158,14 @@
                 @else
                     <a
                         href="{{ route($cell['route'] ?? $card['route'], $cell['params'] ?? []) }}"
-                        class="flex flex-1 min-h-[72px] sm:min-h-[92px] w-full items-center justify-center px-1.5 sm:px-2 py-3 text-center {{ $numSizeClass }} font-black tracking-tight tabular-nums {{ $colorClasses[$cell['color']] ?? 'text-black' }} group-hover:scale-105 transition-transform duration-150"
+                        class="flex flex-1 min-h-[84px] sm:min-h-[96px] w-full items-center justify-center px-2.5 py-4 text-center"
                     >
-                        {{ $cell['value'] }}
+                        <span class="{{ $numSizeClass }} font-black tracking-tight tabular-nums {{ $valueColorClass }} group-hover:scale-105 transition-transform duration-150">
+                            {{ $cell['value'] }}
+                        </span>
                     </a>
                 @endif
             </div>
         @endforeach
     </div>
 </div>
-

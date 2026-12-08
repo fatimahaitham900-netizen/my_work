@@ -15,12 +15,51 @@
     x-data="{
         sidebarOpen: false,
         sidebarCollapsed: localStorage.getItem('exec_sidebar_collapsed') === '1',
+        sidebarWidth: Math.min(440, Math.max(220, parseInt(localStorage.getItem('exec_sidebar_width') || '256', 10) || 256)),
+        isResizingSidebar: false,
         toggleSidebarDesktop() {
             this.sidebarCollapsed = !this.sidebarCollapsed;
             localStorage.setItem('exec_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
+        },
+        startResizeSidebar(e) {
+            e.preventDefault();
+            this.isResizingSidebar = true;
+            document.body.style.userSelect = 'none';
+            document.body.style.cursor = 'col-resize';
+            const onMove = (ev) => {
+                const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                const nextWidth = Math.round(window.innerWidth - clientX);
+                this.sidebarWidth = Math.min(440, Math.max(220, nextWidth));
+            };
+            const onUp = () => {
+                this.isResizingSidebar = false;
+                document.body.style.userSelect = '';
+                document.body.style.cursor = '';
+                localStorage.setItem('exec_sidebar_width', String(this.sidebarWidth));
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchmove', onMove, { passive: true });
+            window.addEventListener('touchend', onUp);
+        },
+        resetSidebarWidth() {
+            this.sidebarWidth = this.sidebarWidth > 280 ? 256 : 330;
+            localStorage.setItem('exec_sidebar_width', String(this.sidebarWidth));
         }
     }"
+    :style="'--sidebar-w: ' + sidebarWidth + 'px'"
 >
+    <style>
+        @media (min-width: 1024px) {
+            .exec-resizable-sidebar { width: var(--sidebar-w, 256px) !important; }
+            .exec-resizable-main { padding-inline-start: var(--sidebar-w, 256px); }
+            .exec-resizable-main--collapsed { padding-inline-start: 0 !important; }
+        }
+    </style>
     @php
         $user = auth()->user();
         $alerts = $navAlerts ?? [
@@ -30,8 +69,10 @@
         ];
 
         $isDashboardActive = request()->routeIs('dashboard');
+        $isBadounMiningActive = request()->routeIs('badoun-mining.*');
         $isUsersActive = request()->routeIs('users.*');
         $canViewDashboard = $user === null || $user->canAccessPage('dashboard');
+        $canViewBadounMining = $user === null || $user->canAccessPage('badoun_mining');
         $landingRouteName = $user?->defaultLandingRouteName() ?? 'dashboard';
 
         $mapSidebarItems = static fn (array $pages): array => collect($pages)
@@ -67,30 +108,45 @@
         aria-hidden="true"
     ></div>
 
-    {{-- Executive RTL Sidebar --}}
+    {{-- Executive RTL Sidebar (Resizable on Desktop — Royal Sky-Navy Theme) --}}
     <aside
-        :class="(sidebarOpen ? 'translate-x-0' : 'translate-x-full') + (sidebarCollapsed ? ' lg:translate-x-full' : ' lg:translate-x-0')"
-        class="fixed inset-y-0 start-0 z-50 flex w-64 flex-col bg-slate-950 text-slate-100 border-e border-slate-800/80 transition-transform duration-200 ease-out"
+        :class="(sidebarOpen ? 'translate-x-0' : 'translate-x-full') + (sidebarCollapsed ? ' lg:translate-x-full' : ' lg:translate-x-0') + (isResizingSidebar ? ' transition-none' : ' transition-transform duration-200 ease-out')"
+        class="exec-resizable-sidebar fixed inset-y-0 start-0 z-50 flex w-64 flex-col bg-gradient-to-b from-[#071f3c] via-[#0b345c] to-[#082444] text-sky-50 border-e border-sky-400/25 shadow-xl shadow-sky-950/30"
         aria-label="القائمة الرئيسية"
     >
-        {{-- Brand Header --}}
-        <div class="flex h-20 items-center justify-between gap-2 px-4 border-b border-slate-800/80">
-            <a href="{{ route($landingRouteName) }}" class="flex items-center gap-3 min-w-0">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-950/50">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
-                    </svg>
+        {{-- Desktop Drag-to-Resize Handle (Left edge of RTL sidebar) --}}
+        <div
+            @mousedown="startResizeSidebar($event)"
+            @touchstart="startResizeSidebar($event)"
+            @dblclick="resetSidebarWidth()"
+            title="اسحب لتوسيع أو تضييق القائمة الجانبية (نقرة مزدوجة للتبديل السريع)"
+            class="group/resize hidden lg:flex absolute inset-y-0 end-0 z-50 w-2.5 translate-x-1/2 cursor-col-resize items-center justify-center select-none"
+        >
+            <span
+                :class="isResizingSidebar ? 'h-32 w-1 bg-sky-300 shadow-[0_0_10px_rgba(125,211,252,0.9)]' : 'h-16 w-0.5 bg-sky-400/40 group-hover/resize:h-28 group-hover/resize:w-1 group-hover/resize:bg-sky-300'"
+                class="rounded-full transition-all duration-150"
+            ></span>
+        </div>
+        {{-- Brand Header: شركة المسار الحديث --}}
+        <div class="flex h-20 items-center justify-between gap-2 px-3.5 border-b border-sky-400/25 bg-white/[0.04]">
+            <a href="{{ route($landingRouteName) }}" class="flex items-center gap-2.5 min-w-0">
+                <div class="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-lg shadow-sky-950/40 ring-2 ring-sky-300/40">
+                    <img
+                        src="{{ asset('images/almasar-logo.png') }}"
+                        alt="شركة المسار الحديث"
+                        class="h-full w-full object-contain"
+                    >
                 </div>
                 <div class="min-w-0">
-                    <p class="truncate text-sm font-bold text-white leading-tight">متابعة انحرافات المعدات</p>
-                    <p class="truncate text-[11px] text-slate-400 mt-0.5">مؤشرات المكتب التنفيذي</p>
+                    <p class="truncate text-sm font-black text-white leading-tight">شركة المسار الحديث</p>
+                    <p class="truncate text-[10px] font-bold tracking-wide text-sky-200/85 mt-0.5">Al-Masar Al-Hadeth Co. Ltd</p>
                 </div>
             </a>
 
             <button
                 type="button"
                 @click="toggleSidebarDesktop()"
-                class="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+                class="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-300/25 bg-white/10 text-sky-200 hover:border-sky-300/50 hover:bg-white/20 hover:text-white transition cursor-pointer"
                 title="طي القائمة الجانبية"
                 aria-label="طي القائمة الجانبية"
             >
@@ -102,7 +158,7 @@
             <button
                 type="button"
                 @click="sidebarOpen = false"
-                class="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                class="lg:hidden rounded-lg p-1.5 text-sky-200 hover:bg-white/15 hover:text-white"
                 aria-label="إغلاق القائمة"
             >
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -113,21 +169,38 @@
 
         {{-- Navigation Links --}}
         <nav class="flex-1 overflow-y-auto px-3 py-5 space-y-2">
-            <p class="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500">القائمة الرئيسية</p>
+            <p class="px-3 pb-1 text-[11px] font-bold tracking-wide text-sky-300/70">القائمة الرئيسية</p>
 
             {{-- Primary Dashboard Link --}}
             @if ($canViewDashboard)
                 <a
                     href="{{ route('dashboard') }}"
-                    class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isDashboardActive ? 'bg-slate-800/90 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-300 hover:bg-slate-900 hover:text-white' }}"
+                    class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isDashboardActive ? 'bg-white/15 text-white shadow-sm ring-1 ring-sky-300/40' : 'text-sky-100/85 hover:bg-white/10 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3 min-w-0">
-                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isDashboardActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isDashboardActive ? 'bg-sky-400/25 text-sky-200 ring-1 ring-sky-300/35' : 'bg-white/10 text-sky-300/80 group-hover:text-white' }}">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                             </svg>
                         </span>
                         <span class="truncate">لوحة المؤشرات الرئيسية</span>
+                    </span>
+                </a>
+            @endif
+
+            {{-- Badoun Mining Equipment Link (directly above الورش) --}}
+            @if ($canViewBadounMining)
+                <a
+                    href="{{ route('badoun-mining.index') }}"
+                    class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isBadounMiningActive ? 'bg-white/15 text-white shadow-sm ring-1 ring-sky-300/40' : 'text-sky-100/85 hover:bg-white/10 hover:text-white' }}"
+                >
+                    <span class="flex items-center gap-3 min-w-0">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isBadounMiningActive ? 'bg-sky-400/25 text-sky-200 ring-1 ring-sky-300/35' : 'bg-white/10 text-sky-300/80 group-hover:text-white' }}">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" />
+                            </svg>
+                        </span>
+                        <span class="truncate">معدات شركة بادون للتعدين</span>
                     </span>
                 </a>
             @endif
@@ -162,14 +235,14 @@
 
             {{-- Admin Only: User Management & Page Permissions Checklist --}}
             @if ($user?->isAdmin())
-                <div class="pt-3 mt-2 border-t border-slate-800/80 space-y-1.5">
-                    <p class="px-3 pb-0.5 text-[11px] font-semibold tracking-wide text-slate-500">إدارة النظام</p>
+                <div class="pt-3 mt-2 border-t border-sky-400/20 space-y-1.5">
+                    <p class="px-3 pb-0.5 text-[11px] font-bold tracking-wide text-sky-300/70">إدارة النظام</p>
                     <a
                         href="{{ route('users.index') }}"
-                        class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isUsersActive ? 'bg-slate-800/90 text-white shadow-xs ring-1 ring-white/10' : 'text-slate-300 hover:bg-slate-900 hover:text-white' }}"
+                        class="group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all {{ $isUsersActive ? 'bg-white/15 text-white shadow-sm ring-1 ring-sky-300/40' : 'text-sky-100/85 hover:bg-white/10 hover:text-white' }}"
                     >
                         <span class="flex items-center gap-3 min-w-0">
-                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isUsersActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-900 text-slate-400 group-hover:text-slate-200' }}">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isUsersActive ? 'bg-sky-400/25 text-sky-200 ring-1 ring-sky-300/35' : 'bg-white/10 text-sky-300/80 group-hover:text-white' }}">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
                                 </svg>
@@ -182,15 +255,15 @@
         </nav>
 
         {{-- Sidebar Footer: User Profile & Logout --}}
-        <div class="p-3.5 border-t border-slate-800/80 space-y-2.5">
+        <div class="p-3.5 border-t border-sky-400/20 bg-black/10 space-y-2.5">
             @if ($user)
-                <div class="flex items-center gap-2.5 rounded-xl bg-slate-900/90 px-3 py-2.5 ring-1 ring-slate-800">
-                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-xs font-extrabold text-emerald-300 ring-1 ring-emerald-500/30">
+                <div class="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2.5 ring-1 ring-sky-300/20">
+                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-400/25 text-xs font-extrabold text-sky-100 ring-1 ring-sky-300/40">
                         {{ mb_substr($user->name, 0, 1) }}
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-xs font-bold text-white leading-tight">{{ $user->name }}</p>
-                        <p class="truncate text-[11px] font-medium text-slate-400 mt-0.5">{{ $user->role->label() }}</p>
+                        <p class="truncate text-[11px] font-semibold text-sky-200/80 mt-0.5">{{ $user->role->label() }}</p>
                     </div>
                 </div>
 
@@ -198,7 +271,7 @@
                     @csrf
                     <button
                         type="submit"
-                        class="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition cursor-pointer"
+                        class="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25 hover:text-white transition cursor-pointer"
                     >
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
@@ -212,17 +285,17 @@
 
     {{-- Main Shell --}}
     <div
-        :class="sidebarCollapsed ? 'lg:ps-0' : 'lg:ps-64'"
-        class="flex min-h-screen min-w-0 flex-col transition-all duration-200 ease-out"
+        :class="(sidebarCollapsed ? 'exec-resizable-main--collapsed' : 'exec-resizable-main') + (isResizingSidebar ? ' transition-none' : ' transition-all duration-200 ease-out')"
+        class="flex min-h-screen min-w-0 flex-col"
     >
-        {{-- Sticky Top Header (Matching Sidebar Dark Slate-950) --}}
-        <header class="sticky top-0 z-30 flex min-h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 border-b border-slate-800/80 bg-slate-950 px-3 py-2 sm:py-0 sm:px-5 lg:px-7 text-white shadow-sm">
+        {{-- Sticky Top Header (Royal Sky-Navy Executive Gradient) --}}
+        <header class="sticky top-0 z-30 flex min-h-16 sm:h-20 items-center justify-between gap-2 sm:gap-4 border-b-2 border-sky-400/50 bg-gradient-to-l from-[#071f3c] via-[#0c3c6b] to-[#082d52] px-3 py-2 sm:py-0 sm:px-5 lg:px-7 text-white shadow-md shadow-sky-950/20">
             {{-- Start (Right in RTL): Sidebar collapse/expand toggle + Page Title on sub-pages --}}
             <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
                 <button
                     type="button"
                     @click="sidebarOpen = true"
-                    class="lg:hidden inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 hover:bg-slate-800 cursor-pointer"
+                    class="lg:hidden inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-sky-300/30 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
                     aria-label="فتح القائمة"
                 >
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -233,11 +306,11 @@
                 <button
                     type="button"
                     @click="toggleSidebarDesktop()"
-                    class="hidden lg:inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/90 px-3 text-xs font-extrabold text-slate-100 hover:border-emerald-500/60 hover:bg-slate-800 transition cursor-pointer"
+                    class="hidden lg:inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-sky-300/30 bg-white/10 px-3 text-xs font-extrabold text-white hover:border-sky-300/60 hover:bg-white/20 transition cursor-pointer"
                     :title="sidebarCollapsed ? 'إظهار القائمة الجانبية' : 'طي القائمة الجانبية'"
                     aria-label="طي أو إظهار القائمة الجانبية"
                 >
-                    <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <svg class="h-5 w-5 text-sky-300" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                     </svg>
                     <span x-text="sidebarCollapsed ? 'القائمة' : 'طي القائمة'">طي القائمة</span>
@@ -246,7 +319,7 @@
                 @if (! request()->routeIs('dashboard'))
                     <div class="hidden sm:block min-w-0">
                         <h1 class="truncate text-base sm:text-lg font-extrabold text-white">@yield('page_title')</h1>
-                        <p class="hidden md:block truncate text-xs text-slate-400">@yield('page_subtitle')</p>
+                        <p class="hidden md:block truncate text-xs text-sky-200/80">@yield('page_subtitle')</p>
                     </div>
                 @endif
             </div>
@@ -254,12 +327,12 @@
             {{-- Center: المكتب التنفيذي + مؤشرات إدارة المعدات + تاريخ اليوم --}}
             @if (request()->routeIs('dashboard'))
                 <div class="flex flex-1 flex-wrap items-center justify-center gap-1.5 sm:gap-3 min-w-0">
-                    <h1 class="text-base sm:text-2xl lg:text-[26px] font-black tracking-tight text-white whitespace-nowrap">المكتب التنفيذي</h1>
+                    <h1 class="text-base sm:text-2xl lg:text-[26px] font-black tracking-tight text-white whitespace-nowrap drop-shadow-xs">المكتب التنفيذي</h1>
 
-                    <span class="hidden sm:inline-block h-6 w-0.5 rounded-full bg-gradient-to-b from-emerald-400 via-sky-400 to-slate-700"></span>
+                    <span class="hidden sm:inline-block h-6 w-0.5 rounded-full bg-gradient-to-b from-sky-300 via-cyan-300 to-sky-500/40"></span>
 
-                    <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-gradient-to-l from-emerald-500/20 via-teal-500/15 to-sky-500/20 px-2.5 py-0.5 sm:px-4 sm:py-1 text-sm sm:text-xl lg:text-2xl font-black text-emerald-300 shadow-xs whitespace-nowrap">
-                        <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+                    <span class="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/50 bg-gradient-to-l from-sky-400/25 via-cyan-400/20 to-sky-300/15 px-2.5 py-0.5 sm:px-4 sm:py-1 text-sm sm:text-xl lg:text-2xl font-black text-sky-100 shadow-sm whitespace-nowrap">
+                        <span class="inline-block h-2 w-2 rounded-full bg-sky-300 ring-2 ring-sky-300/40"></span>
                         <span>مؤشرات إدارة المعدات</span>
                     </span>
 
@@ -279,9 +352,9 @@
                                 setInterval(() => this.updateToday(), 60000);
                             }
                         }"
-                        class="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-white/10 px-2.5 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-sm font-black text-sky-200 tabular-nums whitespace-nowrap shadow-xs"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/10 px-2.5 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-sm font-black text-white tabular-nums whitespace-nowrap shadow-xs"
                     >
-                        <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
                         </svg>
                         <span x-text="todayFormatted">{{ now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y') }}</span>
@@ -295,7 +368,7 @@
 
             {{-- End (Far Left in RTL): هيثم نبيل --}}
             <div class="shrink-0">
-                <span class="inline-flex items-center rounded-lg sm:rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 sm:px-4 sm:py-1.5 text-xs sm:text-2xl font-black text-white shadow-xs">
+                <span class="inline-flex items-center rounded-lg sm:rounded-xl border border-sky-300/40 bg-white/12 px-2.5 py-1 sm:px-4 sm:py-1.5 text-xs sm:text-2xl font-black text-white shadow-sm">
                     هيثم نبيل
                 </span>
             </div>
@@ -310,7 +383,7 @@
             $lastWorkingDayLabel = $lastWorkingDay->locale('ar')->translatedFormat('l').' — '.$lastWorkingDay->format('d/m/Y');
         @endphp
         <div
-            class="executive-ticker-viewport flex h-12 sm:h-14 items-center border-b-2 border-slate-200 bg-white px-4 shadow-2xs"
+            class="executive-ticker-viewport flex h-12 sm:h-14 items-center border-b border-sky-200/90 bg-white px-4 shadow-2xs"
             x-data="{
                 yesterdayDate: @js($lastWorkingDayLabel),
                 updateYesterdayDate() {
@@ -331,13 +404,13 @@
             }"
         >
             <div class="executive-ticker-track">
-                <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-emerald-600 ring-4 ring-emerald-100"></span>
+                <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-sky-600 ring-4 ring-sky-100"></span>
                 <span class="text-xl sm:text-2xl lg:text-3xl font-black tracking-wide text-slate-950">متابعة مؤشرات إدارة المعدات</span>
-                <span class="text-xl sm:text-2xl font-black text-slate-300">—</span>
+                <span class="text-xl sm:text-2xl font-black text-sky-300">—</span>
                 <span class="text-xl sm:text-2xl lg:text-3xl font-black tracking-wide text-slate-900">كل البيانات محدثة إلى يوم</span>
                 <span
                     x-text="yesterdayDate"
-                    class="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-0.5 text-xl sm:text-2xl lg:text-3xl font-black text-emerald-800 ring-1 ring-inset ring-emerald-600/30 tabular-nums"
+                    class="inline-flex items-center rounded-lg bg-[#e8f1fb] px-3 py-0.5 text-xl sm:text-2xl lg:text-3xl font-black text-sky-900 ring-1 ring-inset ring-sky-300/80 tabular-nums"
                 >{{ $lastWorkingDayLabel }}</span>
             </div>
         </div>

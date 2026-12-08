@@ -33,6 +33,14 @@ final class SystemPages
                 'category' => 'رئيسي',
                 'icon' => 'dashboard',
             ],
+            'badoun_mining' => [
+                'key' => 'badoun_mining',
+                'label' => 'معدات شركة بادون للتعدين',
+                'route' => 'badoun-mining.index',
+                'pattern' => 'badoun-mining.*',
+                'category' => 'رئيسي',
+                'icon' => 'mining',
+            ],
             'ownership_transfers' => [
                 'key' => 'ownership_transfers',
                 'label' => 'نقل ملكيات المعدات',
@@ -220,6 +228,7 @@ final class SystemPages
                 'عمالة الورش على رأس العمل',
                 'عمالة الورش مجازين',
             ],
+            'badoun_mining' => [],
             'ownership_transfers' => [],
             'breakdown_driver_stoppages' => [],
             'unassigned_drivers' => [],

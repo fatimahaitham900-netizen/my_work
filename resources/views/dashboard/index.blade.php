@@ -20,12 +20,12 @@
         ];
 
         $colorClasses = [
-            'text-slate-950' => 'text-slate-950',
-            'text-blue-600' => 'text-blue-600',
-            'text-emerald-600' => 'text-emerald-600',
-            'text-rose-600' => 'text-rose-600',
-            'text-purple-700' => 'text-purple-700',
-            'text-amber-600' => 'text-amber-600',
+            'text-slate-950' => 'text-slate-900',
+            'text-blue-600' => 'text-slate-900',
+            'text-emerald-600' => 'text-slate-900',
+            'text-rose-600' => 'text-red-600',
+            'text-purple-700' => 'text-slate-900',
+            'text-amber-600' => 'text-slate-900',
         ];
     @endphp
 
@@ -58,166 +58,164 @@
         </style>
         @php
             $workforceFleetStrip = $summary['workforce_fleet_strip'] ?? [];
-            $stripAccents = [
-                ['bar' => 'bg-slate-900', 'bg' => 'bg-slate-50/90 hover:bg-white', 'header' => 'bg-slate-100/90 text-slate-950', 'border' => 'border-slate-900'],
-                ['bar' => 'bg-blue-600', 'bg' => 'bg-blue-50/60 hover:bg-white', 'header' => 'bg-blue-50 text-blue-950', 'border' => 'border-blue-800'],
-                ['bar' => 'bg-purple-600', 'bg' => 'bg-purple-50/60 hover:bg-white', 'header' => 'bg-purple-50 text-purple-950', 'border' => 'border-purple-800'],
-                ['bar' => 'bg-rose-600', 'bg' => 'bg-rose-50/60 hover:bg-white', 'header' => 'bg-rose-50 text-rose-950', 'border' => 'border-rose-700'],
-                ['bar' => 'bg-emerald-600', 'bg' => 'bg-emerald-50/60 hover:bg-white', 'header' => 'bg-emerald-50 text-emerald-950', 'border' => 'border-emerald-700'],
-                ['bar' => 'bg-amber-500', 'bg' => 'bg-amber-50/60 hover:bg-white', 'header' => 'bg-amber-50 text-amber-950', 'border' => 'border-amber-600'],
-            ];
+            $stripBadges = ['معدة', 'سائق', 'خارجي', 'إجازة', 'فني', 'إجازة'];
             $regulatoryCombinedStrip = $summary['regulatory_combined_strip'] ?? [];
             $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status'];
+            $operationsRowKeys = [
+                'total_project_rental_equipment',
+                'maintenance_deviations',
+                'ownership_transfers',
+                'idle_project_equipment',
+                'registration_amendment_needed',
+            ];
             $topGroupedCards = array_values(array_filter(
                 $executiveCards,
                 static fn (array $c): bool => in_array($c['key'] ?? '', $topGroupKeys, true),
             ));
-            $upperRemainingCards = array_values(array_filter(
+            $operationsRowCards = array_values(array_filter(
                 $executiveCards,
-                static fn (array $c): bool => ! in_array($c['key'] ?? '', $topGroupKeys, true),
+                static fn (array $c): bool => in_array($c['key'] ?? '', $operationsRowKeys, true),
+            ));
+            $monitoringRowCards = array_values(array_filter(
+                $executiveCards,
+                static fn (array $c): bool => ! in_array($c['key'] ?? '', array_merge($topGroupKeys, $operationsRowKeys), true),
             ));
         @endphp
 
-        {{-- First Executive Hero Strip: الموقف العام للمعدات والسائقين وموظفي الورش --}}
+        {{-- First Executive Strip: الموقف العام للمعدات والسائقين وموظفي الورش --}}
         @if (count($workforceFleetStrip) > 0)
-            <section aria-label="الموقف العام للمعدات والسائقين وموظفي الورش">
-                <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/70 shadow-lg shadow-slate-900/10 ring-1 ring-emerald-500/25">
-                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-emerald-500 bg-gradient-to-l from-slate-950 via-indigo-950 to-slate-950 px-4 py-3 text-center text-white">
-                        <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-emerald-400 ring-4 ring-emerald-400/25"></span>
-                        <h2 class="text-lg sm:text-2xl xl:text-[26px] font-black tracking-tight text-white">
-                            الموقف العام للمعدات والسائقين وموظفي الورش
-                        </h2>
-                    </div>
+            <section aria-label="الموقف العام للمعدات والسائقين وموظفي الورش" class="space-y-3">
+                <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                        </svg>
+                    </span>
+                    <h2 class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                        الموقف العام للمعدات والسائقين وموظفي الورش
+                    </h2>
+                </div>
 
-                    <div data-page-cards class="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-3 lg:grid-cols-6">
-                        @foreach ($workforceFleetStrip as $idx => $box)
-                            @php $accent = $stripAccents[$idx] ?? $stripAccents[0]; @endphp
-                            <a
-                                href="{{ route($box['route'], $box['params'] ?? []) }}"
-                                class="group flex flex-col justify-between overflow-hidden rounded-xl border-2 {{ $accent['border'] }} {{ $accent['bg'] }} shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
-                            >
-                                <span class="block h-1.5 w-full {{ $accent['bar'] }}"></span>
-                                <div class="flex min-h-[54px] sm:min-h-[66px] items-center justify-center border-b border-slate-300/80 {{ $accent['header'] }} px-2 py-2 text-center">
-                                    <span class="text-sm sm:text-base xl:text-lg font-black leading-snug">
-                                        {{ $box['label'] }}
-                                    </span>
-                                </div>
-                                <div class="flex min-h-[68px] sm:min-h-[82px] items-center justify-center px-2 py-2.5 sm:py-3">
-                                    <span class="text-3xl sm:text-5xl font-black tracking-tight tabular-nums {{ $box['color'] }} group-hover:scale-105 transition-transform duration-150">
-                                        {{ $box['value'] }}
-                                    </span>
-                                </div>
-                            </a>
-                        @endforeach
-                    </div>
+                <div data-page-cards class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-6">
+                    @foreach ($workforceFleetStrip as $idx => $box)
+                        @php
+                            $badge = $stripBadges[$idx] ?? 'إجمالي';
+                            $boxNumVal = (float) preg_replace('/[^0-9.]/', '', (string) ($box['value'] ?? '0'));
+                            $isAlert = in_array($box['color'] ?? '', ['text-rose-600', 'text-amber-600'], true) && $boxNumVal > 0;
+                        @endphp
+                        <a
+                            href="{{ route($box['route'], $box['params'] ?? []) }}"
+                            class="group flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
+                        >
+                            <div class="flex min-h-[76px] items-center justify-between gap-1.5 border-b border-sky-200/75 bg-[#e8f1fb] px-2.5 py-2">
+                                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-sky-700 shadow-2xs ring-1 ring-sky-200/70">
+                                    <span class="h-2 w-2 rounded-full {{ $isAlert ? 'bg-red-500' : 'bg-sky-500' }}"></span>
+                                </span>
+                                <span class="flex-1 text-center text-[13px] sm:text-sm font-black leading-snug text-slate-950">
+                                    {{ $box['label'] }}
+                                </span>
+                                <span class="hidden 2xl:inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-800">
+                                    {{ $badge }}
+                                </span>
+                            </div>
+                            <div class="flex flex-1 items-center justify-center bg-white px-3 py-4 sm:py-5">
+                                <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums {{ $isAlert ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform duration-150">
+                                    {{ $box['value'] }}
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
                 </div>
             </section>
         @endif
 
         {{-- Second Executive Showcase: موقف الأوراق النظامية للمعدات والسيارات --}}
         @if (count($regulatoryCombinedStrip) > 0)
-            <section aria-label="موقف الأوراق النظامية للمعدات والسيارات">
-                <div class="overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/75 shadow-lg shadow-slate-900/10 ring-1 ring-amber-500/25">
-                    <div class="flex items-center justify-center gap-2.5 border-b-2 border-amber-400 bg-gradient-to-l from-slate-950 via-slate-900 to-indigo-950 px-4 py-3 text-center text-white">
-                        <span class="inline-block h-3 w-3 shrink-0 rounded-full bg-amber-400 ring-4 ring-amber-400/25"></span>
-                        <h2 class="text-lg sm:text-2xl xl:text-[26px] font-black tracking-tight text-white">
-                            موقف الأوراق النظامية للمعدات والسيارات
-                        </h2>
-                    </div>
+            <section aria-label="موقف الأوراق النظامية للمعدات والسيارات" class="space-y-3">
+                <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                    </span>
+                    <h2 class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                        موقف الأوراق النظامية للمعدات والسيارات
+                    </h2>
+                </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 p-2.5 sm:grid-cols-2 sm:gap-3 sm:p-3 lg:grid-cols-4">
-                        @foreach ($regulatoryCombinedStrip as $docGroup)
-                            <div class="flex flex-col overflow-hidden rounded-xl border-2 {{ $docGroup['border'] }} bg-white shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md">
-                                <span class="block h-1.5 w-full {{ $docGroup['bar'] }}"></span>
-                                <div class="flex min-h-[48px] items-center justify-center border-b-2 border-slate-900 {{ $docGroup['header'] }} px-3 py-2.5 text-center">
-                                    <span class="text-base sm:text-lg xl:text-xl font-black tracking-tight">
-                                        {{ $docGroup['title'] }}
-                                    </span>
-                                </div>
-
-                                <div class="grid flex-1 grid-cols-2 divide-x-reverse divide-x-2 divide-slate-300">
-                                    @foreach ($docGroup['sub_boxes'] as $subIdx => $sub)
-                                        <a
-                                            href="{{ route($sub['route'], $sub['params'] ?? []) }}"
-                                            class="group flex flex-col justify-between {{ $subIdx === 0 ? 'bg-white hover:bg-slate-50' : 'bg-sky-50/55 hover:bg-sky-100/60' }} transition-colors"
-                                        >
-                                            <div class="border-b border-slate-200 {{ $subIdx === 0 ? 'bg-slate-100/90 text-slate-950' : 'bg-sky-100/80 text-sky-950' }} px-2 py-2 text-center">
-                                                <span class="text-sm sm:text-base xl:text-lg font-black">{{ $sub['label'] }}</span>
-                                            </div>
-                                            <div class="flex min-h-[66px] sm:min-h-[82px] items-center justify-center px-2 py-3">
-                                                <span class="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight tabular-nums {{ $docGroup['color'] }} group-hover:scale-105 transition-transform">
-                                                    {{ $sub['value'] }}
-                                                </span>
-                                            </div>
-                                        </a>
-                                    @endforeach
-                                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4">
+                    @foreach ($regulatoryCombinedStrip as $docGroup)
+                        <div class="flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+                            <div class="flex min-h-[54px] items-center justify-between gap-2 border-b border-sky-200/75 bg-[#e8f1fb] px-3.5 py-2.5">
+                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white shadow-2xs ring-1 ring-sky-200/70">
+                                    <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+                                </span>
+                                <span class="flex-1 text-center text-base sm:text-lg font-black tracking-tight text-slate-950">
+                                    {{ $docGroup['title'] }}
+                                </span>
+                                <span class="inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-800">
+                                    منتهي
+                                </span>
                             </div>
-                        @endforeach
-                    </div>
+
+                            <div class="grid flex-1 grid-cols-2 divide-x-reverse divide-x divide-sky-100 bg-white">
+                                @foreach ($docGroup['sub_boxes'] as $sub)
+                                    @php $subNumVal = (float) preg_replace('/[^0-9.]/', '', (string) ($sub['value'] ?? '0')); @endphp
+                                    <a
+                                        href="{{ route($sub['route'], $sub['params'] ?? []) }}"
+                                        class="group flex flex-col items-center justify-center gap-1.5 bg-white px-2.5 py-4 transition-colors hover:bg-sky-50/50"
+                                    >
+                                        <span class="text-sm sm:text-base font-black text-slate-800">{{ $sub['label'] }}</span>
+                                        <span class="text-3xl sm:text-4xl xl:text-[42px] font-black tracking-tight tabular-nums {{ $subNumVal > 0 ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform">
+                                            {{ $sub['value'] }}
+                                        </span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </section>
         @endif
 
-        {{-- Compact Row: السائقين المتوقفين جوار الأعطال بالورش (تصميم تنفيذي ملفت للانتباه) --}}
+        {{-- Compact Row: السائقين المتوقفين جوار الأعطال بالورش --}}
         @if (count($topGroupedCards) > 0)
-            @php
-                $topGroupVisualThemes = [
-                    'stopped_drivers_status' => [
-                        'outer_ring' => 'ring-purple-500/25',
-                        'header_bg' => 'border-b-2 border-purple-400 bg-gradient-to-l from-slate-950 via-purple-950 to-slate-950',
-                        'dot' => 'bg-purple-400 ring-purple-400/25',
-                        'grid' => 'grid-cols-2',
-                        'cells' => [
-                            ['bar' => 'bg-purple-600', 'border' => 'border-purple-700', 'header' => 'bg-purple-50 text-purple-950', 'bg' => 'bg-purple-50/55 hover:bg-white'],
-                            ['bar' => 'bg-amber-500', 'border' => 'border-amber-600', 'header' => 'bg-amber-50 text-amber-950', 'bg' => 'bg-amber-50/55 hover:bg-white'],
-                        ],
-                    ],
-                    'workshop_breakdowns_status' => [
-                        'outer_ring' => 'ring-rose-500/25',
-                        'header_bg' => 'border-b-2 border-rose-500 bg-gradient-to-l from-slate-950 via-rose-950 to-slate-950',
-                        'dot' => 'bg-rose-400 ring-rose-400/25',
-                        'grid' => 'grid-cols-1 sm:grid-cols-3',
-                        'cells' => [
-                            ['bar' => 'bg-rose-600', 'border' => 'border-rose-700', 'header' => 'bg-rose-50 text-rose-950', 'bg' => 'bg-rose-50/55 hover:bg-white'],
-                            ['bar' => 'bg-blue-600', 'border' => 'border-blue-700', 'header' => 'bg-blue-50 text-blue-950', 'bg' => 'bg-blue-50/55 hover:bg-white'],
-                            ['bar' => 'bg-purple-600', 'border' => 'border-purple-700', 'header' => 'bg-purple-50 text-purple-950', 'bg' => 'bg-purple-50/55 hover:bg-white'],
-                        ],
-                    ],
-                ];
-            @endphp
             <section aria-label="ملخص السائقين المتوقفين والأعطال بالورش">
                 <div class="executive-top-groups">
                     @foreach ($topGroupedCards as $card)
                         @php
-                            $theme = $topGroupVisualThemes[$card['key']] ?? $topGroupVisualThemes['workshop_breakdowns_status'];
+                            $gridClass = ($card['key'] ?? '') === 'stopped_drivers_status'
+                                ? 'grid-cols-2'
+                                : 'grid-cols-1 sm:grid-cols-3';
                         @endphp
-                        <div class="min-w-0 w-full flex flex-col overflow-hidden rounded-2xl border-2 border-slate-950 bg-slate-100/75 shadow-lg shadow-slate-900/10 ring-1 {{ $theme['outer_ring'] }}">
+                        <div class="min-w-0 w-full space-y-3">
                             <a
                                 href="{{ route($card['route'], $card['route_params'] ?? []) }}"
-                                class="flex min-h-[52px] sm:min-h-[58px] items-center justify-center gap-2.5 {{ $theme['header_bg'] }} px-3 py-2.5 text-center text-white transition-opacity hover:opacity-95"
+                                class="flex w-full items-center gap-2.5 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15 transition-opacity hover:opacity-95"
                             >
-                                <span class="inline-block h-3 w-3 shrink-0 rounded-full ring-4 {{ $theme['dot'] }}"></span>
-                                <span class="text-lg sm:text-xl xl:text-2xl font-black leading-snug tracking-tight">{{ $card['title'] }}</span>
+                                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                                    <span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span>
+                                </span>
+                                <span class="text-lg sm:text-xl font-black tracking-tight">{{ $card['title'] }}</span>
                             </a>
 
-                            <div class="grid flex-1 {{ $theme['grid'] }} gap-2.5 p-2.5 sm:gap-3 sm:p-3">
-                                @foreach ($card['cells'] as $cellIdx => $cell)
-                                    @php
-                                        $cellTheme = $theme['cells'][$cellIdx] ?? $theme['cells'][0];
-                                    @endphp
+                            <div class="grid {{ $gridClass }} gap-3 sm:gap-3.5">
+                                @foreach ($card['cells'] as $cell)
+                                    @php $cellNumVal = (float) preg_replace('/[^0-9.]/', '', (string) ($cell['value'] ?? '0')); @endphp
                                     <a
                                         href="{{ route($cell['route'] ?? $card['route'], $cell['params'] ?? []) }}"
-                                        class="group flex flex-col justify-between overflow-hidden rounded-xl border-2 {{ $cellTheme['border'] }} {{ $cellTheme['bg'] }} shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+                                        class="group flex flex-col justify-between overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
                                     >
-                                        <span class="block h-1.5 w-full {{ $cellTheme['bar'] }}"></span>
-                                        <div class="flex min-h-[48px] sm:min-h-[56px] items-center justify-center border-b border-slate-300/80 {{ $cellTheme['header'] }} px-2 py-2 text-center">
-                                            <span class="text-sm sm:text-base xl:text-lg font-black leading-snug break-words">
+                                        <div class="flex min-h-[58px] items-center justify-between gap-2 border-b border-sky-200/75 bg-[#e8f1fb] px-3 py-2.5">
+                                            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white shadow-2xs ring-1 ring-sky-200/70">
+                                                <span class="h-2.5 w-2.5 rounded-full {{ $cellNumVal > 0 ? 'bg-red-500' : 'bg-sky-500' }}"></span>
+                                            </span>
+                                            <span class="flex-1 text-center text-sm sm:text-base font-black leading-snug text-slate-950 break-words">
                                                 {{ $cell['label'] }}
                                             </span>
                                         </div>
-                                        <div class="flex min-h-[68px] sm:min-h-[84px] items-center justify-center px-2 py-2.5 sm:py-3">
-                                            <span class="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight tabular-nums {{ $colorClasses[$cell['color']] ?? 'text-black' }} group-hover:scale-105 transition-transform duration-150">
+                                        <div class="flex flex-1 items-center justify-center bg-white px-3 py-4 sm:py-5">
+                                            <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums {{ $cellNumVal > 0 ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform duration-150">
                                                 {{ $cell['value'] }}
                                             </span>
                                         </div>
@@ -230,34 +228,67 @@
             </section>
         @endif
 
-        <section aria-label="ملخص إجمالي الأعداد لجميع المحاور">
-            <div class="executive-kpi-grid">
-                @foreach ($upperRemainingCards as $card)
-                    @include('dashboard._kpi_card', ['card' => $card, 'colorClasses' => $colorClasses])
-                @endforeach
-            </div>
-        </section>
+        @if (count($operationsRowCards) > 0)
+            <section aria-label="الإيجارات والصيانات ونقل الملكية ومعدات بدون عمل وتعديل الاستمارات" class="space-y-3">
+                <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span>
+                    </span>
+                    <h2 class="text-base sm:text-lg xl:text-xl font-black tracking-tight text-white">
+                        الإيجارات • الصيانات • نقل الملكية • معدات بدون عمل • تعديل الاستمارات
+                    </h2>
+                </div>
+
+                <div class="executive-kpi-grid">
+                    @foreach ($operationsRowCards as $card)
+                        @include('dashboard._kpi_card', ['card' => $card, 'colorClasses' => $colorClasses])
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if (count($monitoringRowCards) > 0)
+            <section aria-label="الحوادث والتحقيقات ونقل قطع الغيار واستهلاك الديزل وتزويد الزيوت" class="space-y-3">
+                <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span>
+                    </span>
+                    <h2 class="text-base sm:text-lg xl:text-xl font-black tracking-tight text-white">
+                        الحوادث والتحقيقات • نقل قطع الغيار • استهلاك الديزل • تزويد الزيوت
+                    </h2>
+                </div>
+
+                <div class="executive-kpi-grid">
+                    @foreach ($monitoringRowCards as $card)
+                        @include('dashboard._kpi_card', ['card' => $card, 'colorClasses' => $colorClasses])
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         {{-- Unified Per-Year Transport Violations Card (مخالفات وزارة النقل مجمّعة حسب السنة) --}}
         @if (count($transportViolationYearCards) > 0)
-            <section aria-label="مخالفات وزارة النقل حسب السنة">
-                <div class="overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm transition-all hover:shadow-lg">
-                    <a
-                        href="{{ route('transport-violations.index') }}"
-                        class="flex min-h-[52px] items-center justify-center bg-slate-900 px-4 py-2.5 text-center text-lg sm:text-xl font-black tracking-tight text-white hover:bg-black transition-colors"
-                    >
-                        <span>مخالفات وزارة النقل</span>
-                    </a>
+            <section aria-label="مخالفات وزارة النقل حسب السنة" class="space-y-3">
+                <a
+                    href="{{ route('transport-violations.index') }}"
+                    class="flex w-full items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15 transition-opacity hover:opacity-95"
+                >
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span>
+                    </span>
+                    <span class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight">مخالفات وزارة النقل</span>
+                </a>
 
+                <div class="overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all hover:shadow-md">
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[680px] table-fixed border-collapse text-center">
                             <thead>
-                                <tr class="border-b-2 border-black bg-slate-200/80">
+                                <tr class="border-b border-sky-200/80 bg-[#e8f1fb]">
                                     @foreach ($transportViolationYearCards as $yearCard)
                                         <th
                                             scope="colgroup"
                                             colspan="2"
-                                            class="{{ ! $loop->last ? 'border-e-2 border-black' : '' }} {{ ! empty($yearCard['is_total']) ? 'bg-amber-200/80 text-slate-950' : '' }} px-2 py-2 text-center text-sm sm:text-base font-black text-slate-950"
+                                            class="{{ ! $loop->last ? 'border-e border-sky-200/90' : '' }} {{ ! empty($yearCard['is_total']) ? 'bg-sky-200/80 text-slate-950' : 'text-slate-950' }} px-2 py-2.5 text-center text-base sm:text-lg font-black"
                                         >
                                             <a
                                                 href="{{ route($yearCard['route'], $yearCard['route_params'] ?? []) }}"
@@ -268,12 +299,12 @@
                                         </th>
                                     @endforeach
                                 </tr>
-                                <tr class="border-b-2 border-black bg-slate-100/80">
+                                <tr class="border-b border-sky-200/70 bg-sky-50/70">
                                     @foreach ($transportViolationYearCards as $yearCard)
                                         @foreach ($yearCard['cells'] as $cell)
                                             <th
                                                 scope="col"
-                                                class="{{ $loop->first ? 'border-e border-slate-400' : (! $loop->parent->last ? 'border-e-2 border-black' : '') }} {{ ! empty($yearCard['is_total']) ? 'bg-amber-100/70' : '' }} px-1.5 py-2.5 text-center text-xs sm:text-sm xl:text-base font-black leading-tight text-black"
+                                                class="{{ $loop->first ? 'border-e border-sky-100' : (! $loop->parent->last ? 'border-e border-sky-200/90' : '') }} {{ ! empty($yearCard['is_total']) ? 'bg-sky-100/80 text-slate-950' : 'text-slate-900' }} px-1.5 py-2.5 text-center text-sm sm:text-base font-black leading-tight"
                                             >
                                                 {{ $cell['label'] }}
                                             </th>
@@ -285,10 +316,10 @@
                                 <tr>
                                     @foreach ($transportViolationYearCards as $yearCard)
                                         @foreach ($yearCard['cells'] as $cell)
-                                            <td class="{{ $loop->first ? 'border-e border-slate-400 '.(! empty($yearCard['is_total']) ? 'bg-amber-50/60' : 'bg-white') : ((! $loop->parent->last ? 'border-e-2 border-black ' : '').(! empty($yearCard['is_total']) ? 'bg-amber-50/90' : 'bg-sky-50/50')) }} p-0 text-center">
+                                            <td class="{{ $loop->first ? 'border-e border-sky-100 bg-white' : ((! $loop->parent->last ? 'border-e border-sky-200/90 ' : '').(! empty($yearCard['is_total']) ? 'bg-sky-50/60' : 'bg-white')) }} p-0 text-center">
                                                 <a
                                                     href="{{ route($cell['route'] ?? $yearCard['route'], $cell['params'] ?? []) }}"
-                                                    class="flex h-full min-h-[76px] w-full items-center justify-center px-1.5 py-3 text-xl sm:text-2xl font-black tracking-tight tabular-nums {{ $colorClasses[$cell['color']] ?? 'text-black' }} hover:bg-slate-50/90 transition-colors"
+                                                    class="flex h-full min-h-[72px] w-full items-center justify-center px-1.5 py-3 text-xl sm:text-2xl font-black tracking-tight tabular-nums {{ ($cell['color'] ?? '') === 'text-rose-600' ? 'text-red-600' : 'text-slate-900' }} hover:bg-sky-50/60 transition-colors"
                                                 >
                                                     {{ $cell['value'] }}
                                                 </a>
@@ -324,6 +355,7 @@
             @endphp
             <section
                 aria-label="موقف الدعم المالي للمعدات 2026"
+                class="space-y-3"
                 x-data="{
                     canEdit: @js($canEditCustody),
                     rows: @js($financialRowsState),
@@ -457,13 +489,17 @@
                     }
                 }"
             >
-                <div class="overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm">
-                    <a
-                        href="{{ route('financial-support.index') }}"
-                        class="block bg-slate-900 px-6 py-4 text-center text-2xl sm:text-3xl font-black tracking-tight text-white hover:bg-black transition-colors"
-                    >
-                        {{ $financialSupport['title'] }}
-                    </a>
+                <a
+                    href="{{ route('financial-support.index') }}"
+                    class="flex w-full items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15 transition-opacity hover:opacity-95"
+                >
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span>
+                    </span>
+                    <span class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight">{{ $financialSupport['title'] }}</span>
+                </a>
+
+                <div class="overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)]">
 
                     <div class="overflow-x-auto">
                         <table class="w-full border-collapse text-center">

@@ -742,7 +742,7 @@ class DashboardService
             ],
             [
                 'key' => 'operating_cards',
-                'title' => 'كروت تشغيل منتهية',
+                'title' => 'كروت تشغيل معدات وسائقين منتهية',
                 'bar' => 'bg-amber-500',
                 'border' => 'border-amber-600',
                 'header' => 'bg-amber-900 text-white',
@@ -758,7 +758,7 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات وباصات',
+                        'label' => 'كرت سائق',
                         'value' => number_format($carRegExpiredOperatingCards),
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => 'كرت تشغيل'],

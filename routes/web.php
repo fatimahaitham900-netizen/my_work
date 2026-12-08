@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AccidentClaimController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BadounMiningController;
 use App\Http\Controllers\BreakdownDriverStoppageController;
 use App\Http\Controllers\CarBreakdownController;
 use App\Http\Controllers\CarRegulatoryDocumentController;
@@ -38,6 +39,12 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('/dashboard/refresh', [DashboardController::class, 'refresh'])->name('dashboard.refresh');
         Route::patch('/dashboard/metrics/{key}', [DashboardController::class, 'updateMetric'])->name('dashboard.metrics.update');
+    });
+
+    // معدات شركة بادون للتعدين (الكسارات والخلاطات ووحدات الإنتاج)
+    Route::middleware('page.access:badoun_mining')->prefix('badoun-mining')->name('badoun-mining.')->group(function (): void {
+        Route::get('/', [BadounMiningController::class, 'index'])->name('index');
+        Route::get('/export', [BadounMiningController::class, 'export'])->name('export');
     });
 
     // User Management (إدارة المستخدمين - لمدير النظام فقط)
