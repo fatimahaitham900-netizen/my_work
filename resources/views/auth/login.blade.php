@@ -1,5 +1,9 @@
+@php
+    $appLocale = app()->getLocale() === 'en' ? 'en' : 'ar';
+    $isRtl = $appLocale === 'ar';
+@endphp
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="h-full bg-slate-950">
+<html lang="{{ $appLocale }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" class="h-full bg-slate-950">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

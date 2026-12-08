@@ -25,7 +25,19 @@ use App\Http\Controllers\SparePartTransferController;
 use App\Http\Controllers\TransportViolationController;
 use App\Http\Controllers\UnassignedDriverController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Language switcher (Arabic / English)
+Route::match(['get', 'post'], '/locale/{locale?}', function (Request $request, ?string $locale = null): RedirectResponse {
+    $chosen = $locale ?? (string) $request->input('locale', 'ar');
+    if (in_array($chosen, ['ar', 'en'], true)) {
+        $request->session()->put('app_locale', $chosen);
+    }
+
+    return redirect()->back(fallback: route('dashboard'));
+})->name('locale.switch');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

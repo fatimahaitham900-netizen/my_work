@@ -1,5 +1,9 @@
+@php
+    $appLocale = app()->getLocale() === 'en' ? 'en' : 'ar';
+    $isRtl = $appLocale === 'ar';
+@endphp
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="h-full bg-slate-50">
+<html lang="{{ $appLocale }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" class="h-full bg-slate-50">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,7 +32,8 @@
             document.body.style.cursor = 'col-resize';
             const onMove = (ev) => {
                 const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
-                const nextWidth = Math.round(window.innerWidth - clientX);
+                const isRtl = document.documentElement.dir === 'rtl';
+                const nextWidth = Math.round(isRtl ? (window.innerWidth - clientX) : clientX);
                 this.sidebarWidth = Math.min(440, Math.max(220, nextWidth));
             };
             const onUp = () => {
@@ -110,17 +115,17 @@
 
     {{-- Executive RTL Sidebar (Resizable on Desktop — Royal Sky-Navy Theme) --}}
     <aside
-        :class="(sidebarOpen ? 'translate-x-0' : 'translate-x-full') + (sidebarCollapsed ? ' lg:translate-x-full' : ' lg:translate-x-0') + (isResizingSidebar ? ' transition-none' : ' transition-transform duration-200 ease-out')"
+        :class="(sidebarOpen ? 'translate-x-0' : '{{ $isRtl ? 'translate-x-full' : '-translate-x-full' }}') + (sidebarCollapsed ? '{{ $isRtl ? ' lg:translate-x-full' : ' lg:-translate-x-full' }}' : ' lg:translate-x-0') + (isResizingSidebar ? ' transition-none' : ' transition-transform duration-200 ease-out')"
         class="exec-resizable-sidebar fixed inset-y-0 start-0 z-50 flex w-64 flex-col bg-gradient-to-b from-[#071f3c] via-[#0b345c] to-[#082444] text-sky-50 border-e border-sky-400/25 shadow-xl shadow-sky-950/30"
         aria-label="القائمة الرئيسية"
     >
-        {{-- Desktop Drag-to-Resize Handle (Left edge of RTL sidebar) --}}
+        {{-- Desktop Drag-to-Resize Handle --}}
         <div
             @mousedown="startResizeSidebar($event)"
             @touchstart="startResizeSidebar($event)"
             @dblclick="resetSidebarWidth()"
             title="اسحب لتوسيع أو تضييق القائمة الجانبية (نقرة مزدوجة للتبديل السريع)"
-            class="group/resize hidden lg:flex absolute inset-y-0 end-0 z-50 w-2.5 translate-x-1/2 cursor-col-resize items-center justify-center select-none"
+            class="group/resize hidden lg:flex absolute inset-y-0 end-0 z-50 w-2.5 {{ $isRtl ? 'translate-x-1/2' : '-translate-x-1/2' }} cursor-col-resize items-center justify-center select-none"
         >
             <span
                 :class="isResizingSidebar ? 'h-32 w-1 bg-sky-300 shadow-[0_0_10px_rgba(125,211,252,0.9)]' : 'h-16 w-0.5 bg-sky-400/40 group-hover/resize:h-28 group-hover/resize:w-1 group-hover/resize:bg-sky-300'"
@@ -313,7 +318,7 @@
                     <svg class="h-5 w-5 text-sky-300" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                     </svg>
-                    <span x-text="sidebarCollapsed ? 'القائمة' : 'طي القائمة'">طي القائمة</span>
+                    <span x-text="sidebarCollapsed ? '{{ $isRtl ? 'القائمة' : 'Menu' }}' : '{{ $isRtl ? 'طي القائمة' : 'Collapse' }}'">{{ $isRtl ? 'طي القائمة' : 'Collapse' }}</span>
                 </button>
 
                 @if (! request()->routeIs('dashboard'))
@@ -338,10 +343,11 @@
 
                     <div
                         x-data="{
-                            todayFormatted: @js(now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y')),
+                            todayFormatted: @js(now()->locale($appLocale)->translatedFormat('l').' — '.now()->format('d/m/Y')),
                             updateToday() {
                                 const now = new Date();
-                                const weekday = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(now);
+                                const localeCode = document.documentElement.lang === 'en' ? 'en-US' : 'ar-SA';
+                                const weekday = new Intl.DateTimeFormat(localeCode, { weekday: 'long' }).format(now);
                                 const dd = String(now.getDate()).padStart(2, '0');
                                 const mm = String(now.getMonth() + 1).padStart(2, '0');
                                 const yyyy = now.getFullYear();
@@ -357,7 +363,7 @@
                         <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
                         </svg>
-                        <span x-text="todayFormatted">{{ now()->locale('ar')->translatedFormat('l').' — '.now()->format('d/m/Y') }}</span>
+                        <span x-text="todayFormatted">{{ now()->locale($appLocale)->translatedFormat('l').' — '.now()->format('d/m/Y') }}</span>
                     </div>
                 </div>
             @else
@@ -366,8 +372,60 @@
                 </div>
             @endif
 
-            {{-- End (Far Left in RTL): هيثم نبيل --}}
-            <div class="shrink-0">
+            {{-- End (Far Left in RTL / Far Right in LTR): Language Switcher + هيثم نبيل --}}
+            <div class="flex items-center gap-2 shrink-0">
+                {{-- Language Switcher Box (اللغة: العربية / English) --}}
+                <div class="relative" x-data="{ langOpen: false }" @click.outside="langOpen = false">
+                    <button
+                        type="button"
+                        @click="langOpen = !langOpen"
+                        class="inline-flex h-9 sm:h-11 items-center gap-1.5 rounded-lg sm:rounded-xl border border-sky-300/40 bg-white/12 px-2.5 sm:px-3.5 text-xs sm:text-sm font-black text-white shadow-sm hover:bg-white/20 hover:border-sky-300/70 transition cursor-pointer"
+                        aria-label="تغيير اللغة"
+                    >
+                        <svg class="h-4 w-4 text-sky-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
+                        </svg>
+                        <span>اللغة</span>
+                        <span class="rounded-md bg-sky-400/25 px-1.5 py-0.5 text-[10px] font-black text-sky-100 ring-1 ring-sky-300/35">
+                            {{ $appLocale === 'en' ? 'EN' : 'AR' }}
+                        </span>
+                        <svg class="h-3.5 w-3.5 text-sky-200 transition-transform" :class="langOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                        </svg>
+                    </button>
+
+                    <div
+                        x-show="langOpen"
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-120"
+                        x-transition:enter-start="opacity-0 scale-95"
+                        x-transition:enter-end="opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-100"
+                        x-transition:leave-start="opacity-100 scale-100"
+                        x-transition:leave-end="opacity-0 scale-95"
+                        class="absolute end-0 mt-2 w-44 overflow-hidden rounded-xl border border-sky-200 bg-white py-1.5 text-slate-900 shadow-xl shadow-sky-950/25 ring-1 ring-black/5 z-50"
+                    >
+                        <a
+                            href="{{ route('locale.switch', ['locale' => 'ar']) }}"
+                            class="flex items-center justify-between px-3.5 py-2 text-sm font-black transition {{ $appLocale === 'ar' ? 'bg-[#e8f1fb] text-sky-900' : 'text-slate-700 hover:bg-slate-50' }}"
+                        >
+                            <span>العربية</span>
+                            @if ($appLocale === 'ar')
+                                <span class="text-xs font-black text-sky-700">✓</span>
+                            @endif
+                        </a>
+                        <a
+                            href="{{ route('locale.switch', ['locale' => 'en']) }}"
+                            class="flex items-center justify-between px-3.5 py-2 text-sm font-black transition {{ $appLocale === 'en' ? 'bg-[#e8f1fb] text-sky-900' : 'text-slate-700 hover:bg-slate-50' }}"
+                        >
+                            <span>English</span>
+                            @if ($appLocale === 'en')
+                                <span class="text-xs font-black text-sky-700">✓</span>
+                            @endif
+                        </a>
+                    </div>
+                </div>
+
                 <span class="inline-flex items-center rounded-lg sm:rounded-xl border border-sky-300/40 bg-white/12 px-2.5 py-1 sm:px-4 sm:py-1.5 text-xs sm:text-2xl font-black text-white shadow-sm">
                     هيثم نبيل
                 </span>
@@ -380,7 +438,7 @@
             if ($lastWorkingDay->isFriday()) {
                 $lastWorkingDay = $lastWorkingDay->subDay();
             }
-            $lastWorkingDayLabel = $lastWorkingDay->locale('ar')->translatedFormat('l').' — '.$lastWorkingDay->format('d/m/Y');
+            $lastWorkingDayLabel = $lastWorkingDay->locale($appLocale)->translatedFormat('l').' — '.$lastWorkingDay->format('d/m/Y');
         @endphp
         <div
             class="executive-ticker-viewport flex h-12 sm:h-14 items-center border-b border-sky-200/90 bg-white px-4 shadow-2xs"
@@ -391,7 +449,8 @@
                     if (target.getDay() === 5) {
                         target.setDate(target.getDate() - 1);
                     }
-                    const weekday = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(target);
+                    const localeCode = document.documentElement.lang === 'en' ? 'en-US' : 'ar-SA';
+                    const weekday = new Intl.DateTimeFormat(localeCode, { weekday: 'long' }).format(target);
                     const dd = String(target.getDate()).padStart(2, '0');
                     const mm = String(target.getMonth() + 1).padStart(2, '0');
                     const yyyy = target.getFullYear();
