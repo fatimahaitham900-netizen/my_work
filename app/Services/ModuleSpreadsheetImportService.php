@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\ComplianceStatus;
 use App\Enums\DriverStoppageStatus;
 use App\Enums\OwnershipTransferStatus;
 use App\Enums\RegulatoryEntityType;

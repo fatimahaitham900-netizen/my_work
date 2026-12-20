@@ -148,6 +148,12 @@ class ArabicToEnglishTranslator
 
             // Sidebar & Page Names
             'لوحة المؤشرات الرئيسية' => 'Executive Dashboard',
+            'العودة للوحة المؤشرات' => 'Back to Dashboard',
+            'لوحة المؤشرات' => 'Dashboard',
+            'التقرير البياني التنفيذي للانحرافات والأداء' => 'Executive Deviations & Performance Charts Report',
+            'التقرير البياني للانحرافات' => 'Deviations Analytics',
+            'الرسوم البيانية' => 'Charts & Analytics',
+            'طباعة التقرير' => 'Print Report',
             'معدات شركة بادون للتعدين' => 'Badoun Mining Equipment',
             'السائقين والمعدات' => 'Drivers & Equipment',
             'الورش' => 'Workshops',

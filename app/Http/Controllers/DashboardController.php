@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DashboardMetric;
 use App\Services\DashboardService;
+use App\Services\ExecutiveAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class DashboardController extends Controller
 {
     public function __construct(
         private readonly DashboardService $dashboardService,
+        private readonly ExecutiveAnalyticsService $analyticsService,
     ) {}
 
     public function index(Request $request): View
@@ -24,6 +26,13 @@ class DashboardController extends Controller
 
         return view('dashboard.index', [
             'summary' => $summary,
+        ]);
+    }
+
+    public function analytics(): View
+    {
+        return view('dashboard.analytics', [
+            'analytics' => $this->analyticsService->build(),
         ]);
     }
 

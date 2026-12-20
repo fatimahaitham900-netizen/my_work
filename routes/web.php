@@ -49,6 +49,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::middleware('page.access:dashboard')->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard/analytics', [DashboardController::class, 'analytics'])->name('dashboard.analytics');
         Route::post('/dashboard/refresh', [DashboardController::class, 'refresh'])->name('dashboard.refresh');
         Route::patch('/dashboard/metrics/{key}', [DashboardController::class, 'updateMetric'])->name('dashboard.metrics.update');
     });
