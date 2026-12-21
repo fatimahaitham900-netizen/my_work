@@ -6,6 +6,7 @@
 @section('content')
     @php
         $executiveCards = $summary['executive_cards'] ?? [];
+        $brokenEquipmentTypes = $summary['broken_equipment_types'] ?? ['total' => 0, 'types_count' => 0, 'items' => []];
         $transportViolationYearCards = $summary['transport_violation_year_cards'] ?? [];
         $financialSupport = $summary['financial_support_summary'] ?? null;
 
@@ -32,12 +33,14 @@
     <div class="space-y-4 sm:space-y-5">
         {{-- Executive Ruled Summary Boxes (Compact Top 3 Grouped Cards + Responsive 2-Col Mobile / 5-Col Desktop Grid) --}}
         <style>
+            .workforce-fleet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; width: 100%; }
             .executive-top-groups { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; width: 100%; }
             .executive-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; width: 100%; }
             .executive-kpi-card { min-width: 0; width: 100%; grid-column: span 1 / span 1; }
             .executive-kpi-card--mobile-full, .executive-kpi-card--four, .executive-kpi-card--wide, .executive-kpi-card--triple, .executive-kpi-card--quad, .executive-kpi-card--full { min-width: 0; width: 100%; grid-column: span 2 / span 2; }
             .executive-violations-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.85rem; width: 100%; }
             @media (min-width: 640px) {
+                .workforce-fleet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
                 .executive-top-groups { gap: 0.85rem; }
                 .executive-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
                 .executive-kpi-card--mobile-full { grid-column: span 1 / span 1; }
@@ -45,7 +48,8 @@
                 .executive-violations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             }
             @media (min-width: 1024px) {
-                .executive-top-groups { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+                .workforce-fleet-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.7rem; }
+                .executive-top-groups { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 3fr); }
                 .executive-kpi-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
                 .executive-kpi-card, .executive-kpi-card--mobile-full { grid-column: span 2 / span 2; }
                 .executive-kpi-card--four { grid-column: span 4 / span 4; }
@@ -58,20 +62,25 @@
         </style>
         @php
             $workforceFleetStrip = $summary['workforce_fleet_strip'] ?? [];
-            $stripBadges = ['معدة', 'سائق', 'خارجي', 'إجازة', 'فني', 'إجازة'];
+            $stripBadges = ['معدة', 'سائق', 'خارجي', 'معادلة', 'إجازة', 'فني', 'إجازة'];
             $regulatoryCombinedStrip = $summary['regulatory_combined_strip'] ?? [];
-            $topGroupKeys = ['stopped_drivers_status', 'workshop_breakdowns_status'];
+            $topGroupKeys = ['stopped_drivers_status', 'total_project_rental_equipment', 'workshop_breakdowns_status'];
             $operationsRowKeys = [
-                'total_project_rental_equipment',
                 'maintenance_deviations',
                 'ownership_transfers',
                 'idle_project_equipment',
                 'registration_amendment_needed',
             ];
-            $topGroupedCards = array_values(array_filter(
-                $executiveCards,
-                static fn (array $c): bool => in_array($c['key'] ?? '', $topGroupKeys, true),
-            ));
+            $executiveCardsByKey = [];
+            foreach ($executiveCards as $execCard) {
+                $executiveCardsByKey[$execCard['key'] ?? ''] = $execCard;
+            }
+            $topGroupedCards = [];
+            foreach ($topGroupKeys as $tgKey) {
+                if (isset($executiveCardsByKey[$tgKey])) {
+                    $topGroupedCards[] = $executiveCardsByKey[$tgKey];
+                }
+            }
             $operationsRowCards = array_values(array_filter(
                 $executiveCards,
                 static fn (array $c): bool => in_array($c['key'] ?? '', $operationsRowKeys, true),
@@ -96,95 +105,77 @@
                     </h2>
                 </div>
 
-                <div data-page-cards class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-6">
+                <div data-page-cards class="workforce-fleet-grid">
                     @foreach ($workforceFleetStrip as $idx => $box)
                         @php
                             $badge = $stripBadges[$idx] ?? 'إجمالي';
+                            $isFeatured = ! empty($box['featured']);
                             $boxNumVal = (float) preg_replace('/[^0-9.]/', '', (string) ($box['value'] ?? '0'));
-                            $isAlert = in_array($box['color'] ?? '', ['text-rose-600', 'text-amber-600'], true) && $boxNumVal > 0;
+                            $isAlert = ! $isFeatured && in_array($box['color'] ?? '', ['text-rose-600', 'text-amber-600'], true) && $boxNumVal > 0;
                         @endphp
-                        <a
-                            href="{{ route($box['route'], $box['params'] ?? []) }}"
-                            class="group flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
-                        >
-                            <div class="flex min-h-[76px] items-center justify-between gap-1.5 border-b border-sky-200/75 bg-[#e8f1fb] px-2.5 py-2">
-                                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-sky-700 shadow-2xs ring-1 ring-sky-200/70">
-                                    <span class="h-2 w-2 rounded-full {{ $isAlert ? 'bg-red-500' : 'bg-sky-500' }}"></span>
-                                </span>
-                                <span class="flex-1 text-center text-[13px] sm:text-sm font-black leading-snug text-slate-950">
-                                    {{ $box['label'] }}
-                                </span>
-                                <span class="hidden 2xl:inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-800">
-                                    {{ $badge }}
-                                </span>
-                            </div>
-                            <div class="flex flex-1 items-center justify-center bg-white px-3 py-4 sm:py-5">
-                                <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums {{ $isAlert ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform duration-150">
-                                    {{ $box['value'] }}
-                                </span>
-                            </div>
-                        </a>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        {{-- Second Executive Showcase: موقف الأوراق النظامية للمعدات والسيارات --}}
-        @if (count($regulatoryCombinedStrip) > 0)
-            <section aria-label="موقف الأوراق النظامية للمعدات والسيارات" class="space-y-3">
-                <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
-                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                        </svg>
-                    </span>
-                    <h2 class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-white">
-                        موقف الأوراق النظامية للمعدات والسيارات
-                    </h2>
-                </div>
-
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4">
-                    @foreach ($regulatoryCombinedStrip as $docGroup)
-                        <div class="flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
-                            <div class="flex min-h-[54px] items-center justify-between gap-2 border-b border-sky-200/75 bg-[#e8f1fb] px-3.5 py-2.5">
-                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white shadow-2xs ring-1 ring-sky-200/70">
-                                    <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
-                                </span>
-                                <span class="flex-1 text-center text-base sm:text-lg font-black tracking-tight text-slate-950">
-                                    {{ $docGroup['title'] }}
-                                </span>
-                                <span class="inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-800">
-                                    منتهي
-                                </span>
-                            </div>
-
-                            <div class="grid flex-1 grid-cols-2 divide-x-reverse divide-x divide-sky-100 bg-white">
-                                @foreach ($docGroup['sub_boxes'] as $sub)
-                                    @php $subNumVal = (float) preg_replace('/[^0-9.]/', '', (string) ($sub['value'] ?? '0')); @endphp
-                                    <a
-                                        href="{{ route($sub['route'], $sub['params'] ?? []) }}"
-                                        class="group flex flex-col items-center justify-center gap-1.5 bg-white px-2.5 py-4 transition-colors hover:bg-sky-50/50"
-                                    >
-                                        <span class="text-sm sm:text-base font-black text-slate-800">{{ $sub['label'] }}</span>
-                                        <span class="text-3xl sm:text-4xl xl:text-[42px] font-black tracking-tight tabular-nums {{ $subNumVal > 0 ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform">
-                                            {{ $sub['value'] }}
+                        @if ($isFeatured)
+                            <a
+                                href="{{ route($box['route'], $box['params'] ?? []) }}"
+                                style="border: 2px solid #0b345c; background: #f0f7ff;"
+                                class="group flex flex-col overflow-hidden rounded-2xl shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+                            >
+                                <div
+                                    style="background: linear-gradient(135deg, #071f3c 0%, #0b345c 60%, #0369a1 100%);"
+                                    class="flex min-h-[76px] items-center justify-between gap-1.5 border-b border-sky-700/60 px-2.5 py-2"
+                                >
+                                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/30">
+                                        <span class="h-2 w-2 rounded-full bg-amber-300"></span>
+                                    </span>
+                                    <span class="flex-1 text-center text-[13px] sm:text-sm font-black leading-snug text-white">
+                                        {{ $box['label'] }}
+                                    </span>
+                                </div>
+                                <div class="flex flex-1 flex-col items-center justify-center gap-1.5 px-2.5 py-3.5 sm:py-4">
+                                    <span style="color: #0b345c;" class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums group-hover:scale-105 transition-transform duration-150">
+                                        {{ $box['value'] }}
+                                    </span>
+                                    @if (! empty($box['sub_label']))
+                                        <span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-black tabular-nums">
+                                            {{ $box['sub_label'] }}
                                         </span>
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
+                                    @endif
+                                </div>
+                            </a>
+                        @else
+                            <a
+                                href="{{ route($box['route'], $box['params'] ?? []) }}"
+                                class="group flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
+                            >
+                                <div class="flex min-h-[76px] items-center justify-between gap-1.5 border-b border-sky-200/75 bg-[#e8f1fb] px-2.5 py-2">
+                                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-sky-700 shadow-2xs ring-1 ring-sky-200/70">
+                                        <span class="h-2 w-2 rounded-full {{ $isAlert ? 'bg-red-500' : 'bg-sky-500' }}"></span>
+                                    </span>
+                                    <span class="flex-1 text-center text-[13px] sm:text-sm font-black leading-snug text-slate-950">
+                                        {{ $box['label'] }}
+                                    </span>
+                                    <span class="hidden 2xl:inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-800">
+                                        {{ $badge }}
+                                    </span>
+                                </div>
+                                <div class="flex flex-1 items-center justify-center bg-white px-3 py-4 sm:py-5">
+                                    <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums {{ $isAlert ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform duration-150">
+                                        {{ $box['value'] }}
+                                    </span>
+                                </div>
+                            </a>
+                        @endif
                     @endforeach
                 </div>
             </section>
         @endif
 
-        {{-- Compact Row: السائقين المتوقفين جوار الأعطال بالورش --}}
+        {{-- Second Executive Row: السائقين المتوقفين جوار الأعطال بالورش --}}
         @if (count($topGroupedCards) > 0)
             <section aria-label="ملخص السائقين المتوقفين والأعطال بالورش">
                 <div class="executive-top-groups">
                     @foreach ($topGroupedCards as $card)
                         @php
-                            $gridClass = ($card['key'] ?? '') === 'stopped_drivers_status'
+                            $gridClass = count($card['cells'] ?? []) <= 2
                                 ? 'grid-cols-2'
                                 : 'grid-cols-1 sm:grid-cols-3';
                         @endphp
@@ -214,8 +205,8 @@
                                                 {{ $cell['label'] }}
                                             </span>
                                         </div>
-                                        <div class="flex flex-1 items-center justify-center bg-white px-3 py-4 sm:py-5">
-                                            <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums {{ $cellNumVal > 0 ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform duration-150">
+                                        <div class="flex flex-1 items-center justify-center bg-white px-2 py-4 sm:py-5">
+                                            <span class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums {{ $cellNumVal > 0 ? 'text-red-600' : 'text-slate-950' }} group-hover:scale-105 transition-transform duration-150">
                                                 {{ $cell['value'] }}
                                             </span>
                                         </div>
@@ -228,18 +219,176 @@
             </section>
         @endif
 
+        {{-- Broken Equipment Breakdown by Canonical Type (أنواع المعدات المتعطلة بالورش) --}}
+        @if (($brokenEquipmentTypes['total'] ?? 0) > 0)
+            <section
+                x-data="{ open: localStorage.getItem('exec_broken_types_open') !== 'false' }"
+                x-effect="localStorage.setItem('exec_broken_types_open', open ? 'true' : 'false')"
+                aria-label="أنواع المعدات المتعطلة بالورش"
+                class="space-y-3"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        class="flex items-center gap-2.5 text-start cursor-pointer focus:outline-none"
+                    >
+                        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                            <span class="h-2.5 w-2.5 rounded-full bg-red-400"></span>
+                        </span>
+                        <h2 class="text-lg sm:text-xl font-black tracking-tight text-white">
+                            أنواع المعدات المتعطلة بالورش
+                        </h2>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-extrabold text-sky-100 tabular-nums">
+                            {{ number_format((int) ($brokenEquipmentTypes['types_count'] ?? 0)) }} نوع
+                        </span>
+                        <a
+                            href="{{ route('equipment-breakdowns.index') }}"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-red-300/40 bg-red-600/90 px-3.5 py-1 text-xs sm:text-sm font-black text-white shadow-xs transition hover:bg-red-500 tabular-nums"
+                        >
+                            <span>الإجمالي:</span>
+                            <span>{{ number_format((int) ($brokenEquipmentTypes['total'] ?? 0)) }}</span>
+                        </a>
+                        <button
+                            type="button"
+                            @click="open = !open"
+                            :aria-expanded="open.toString()"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/15 px-3 py-1 text-xs font-black text-white transition hover:bg-white/25 cursor-pointer"
+                        >
+                            <span x-text="open ? 'إخفاء' : 'إظهار'">إخفاء</span>
+                            <svg
+                                class="h-4 w-4 transition-transform duration-200"
+                                :class="open ? 'rotate-180' : ''"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke-width="2.5"
+                                stroke="currentColor"
+                            >
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                @php
+                    $brokenTypesCount = count($brokenEquipmentTypes['items']);
+                    $brokenTypesCols = max(6, (int) ceil($brokenTypesCount / 3));
+                @endphp
+                <style>
+                    .broken-types-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
+                    @media (min-width: 640px) { .broken-types-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+                    @media (min-width: 768px) { .broken-types-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+                    @media (min-width: 1024px) { .broken-types-grid { grid-template-columns: repeat({{ $brokenTypesCols }}, minmax(0, 1fr)); } }
+                </style>
+
+                <div
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 -translate-y-1"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 -translate-y-1"
+                    class="broken-types-grid"
+                >
+                    @foreach ($brokenEquipmentTypes['items'] as $eqTypeItem)
+                        <a
+                            href="{{ route($eqTypeItem['route'], $eqTypeItem['params']) }}"
+                            class="group flex flex-col overflow-hidden rounded-xl border border-sky-200/90 bg-white shadow-[0_2px_8px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md"
+                        >
+                            <div class="flex min-h-[48px] items-center justify-center border-b border-sky-200/75 bg-[#e8f1fb] px-2 py-1.5 text-center">
+                                <span class="text-sm sm:text-[15px] font-black leading-snug text-black">
+                                    {{ $eqTypeItem['type'] }}
+                                </span>
+                            </div>
+                            <div class="flex flex-1 items-center justify-center bg-white px-2 py-2.5">
+                                <span class="text-2xl sm:text-3xl font-black tracking-tight tabular-nums text-red-600 group-hover:scale-110 transition-transform duration-150">
+                                    {{ number_format((int) $eqTypeItem['count']) }}
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- Third Executive Showcase: موقف الأوراق النظامية للمعدات والسيارات --}}
+        @if (count($regulatoryCombinedStrip) > 0)
+            <section aria-label="موقف الأوراق النظامية للمعدات والسيارات" class="space-y-3">
+                <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                    </span>
+                    <h2 class="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-white">
+                        موقف الأوراق النظامية للمعدات والسيارات
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:gap-3.5 lg:grid-cols-2">
+                    @foreach ($regulatoryCombinedStrip as $docGroup)
+                        @php
+                            $subCount = count($docGroup['sub_boxes'] ?? []);
+                            $isThreeCol = $subCount >= 3;
+                            $groupBadge = $docGroup['badge'] ?? 'منتهي';
+                        @endphp
+                        <div class="flex flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+                            <div class="flex min-h-[54px] items-center justify-between gap-2 border-b border-sky-200/75 bg-[#e8f1fb] px-3.5 py-2.5">
+                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white shadow-2xs ring-1 ring-sky-200/70">
+                                    <span class="h-2.5 w-2.5 rounded-full {{ $isThreeCol ? 'bg-sky-600' : 'bg-red-500' }}"></span>
+                                </span>
+                                <span class="flex-1 text-center text-base sm:text-lg font-black tracking-tight text-slate-950">
+                                    {{ $docGroup['title'] }}
+                                </span>
+                                <span class="inline-flex shrink-0 items-center rounded-full border border-sky-200/90 bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-800">
+                                    {{ $groupBadge }}
+                                </span>
+                            </div>
+
+                            <div class="grid flex-1 {{ $isThreeCol ? 'grid-cols-3' : 'grid-cols-2' }} divide-x-reverse divide-x divide-sky-100 bg-white">
+                                @foreach ($docGroup['sub_boxes'] as $sub)
+                                    @php
+                                        $subNumVal = (float) preg_replace('/[^0-9.]/', '', (string) ($sub['value'] ?? '0'));
+                                        $tone = $sub['tone'] ?? 'danger';
+                                        $numColorClass = match (true) {
+                                            $tone === 'neutral' => 'text-slate-950',
+                                            $tone === 'warning' => $subNumVal > 0 ? 'text-amber-600' : 'text-slate-950',
+                                            default => $subNumVal > 0 ? 'text-red-600' : 'text-slate-950',
+                                        };
+                                    @endphp
+                                    <a
+                                        href="{{ route($sub['route'], $sub['params'] ?? []) }}"
+                                        class="group flex flex-col items-center justify-between gap-2 bg-white px-2.5 py-4 text-center transition-colors hover:bg-sky-50/50"
+                                    >
+                                        <span class="{{ $isThreeCol ? 'text-xs sm:text-sm leading-snug' : 'text-sm sm:text-base' }} font-black text-slate-800">{{ $sub['label'] }}</span>
+                                        <span class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums {{ $numColorClass }} group-hover:scale-105 transition-transform">
+                                            {{ $sub['value'] }}
+                                        </span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         @if (count($operationsRowCards) > 0)
-            <section aria-label="الإيجارات والصيانات ونقل الملكية ومعدات بدون عمل وتعديل الاستمارات" class="space-y-3">
+            <section aria-label="الصيانات ونقل الملكية ومعدات بدون عمل وتعديل الاستمارات" class="space-y-3">
                 <div class="flex items-center gap-3 rounded-xl border border-sky-300/50 border-r-4 border-r-sky-400 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-4 py-2.5 text-white shadow-sm shadow-sky-950/15">
                     <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sky-200 ring-1 ring-white/25">
                         <span class="h-2.5 w-2.5 rounded-full bg-sky-300"></span>
                     </span>
                     <h2 class="text-base sm:text-lg xl:text-xl font-black tracking-tight text-white">
-                        الإيجارات • الصيانات • نقل الملكية • معدات بدون عمل • تعديل الاستمارات
+                        الصيانات • نقل الملكية • معدات بدون عمل • تعديل الاستمارات
                     </h2>
                 </div>
 
-                <div class="executive-kpi-grid">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($operationsRowCards as $card)
                         @include('dashboard._kpi_card', ['card' => $card, 'colorClasses' => $colorClasses])
                     @endforeach

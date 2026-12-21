@@ -22,6 +22,7 @@ class FilterCarRegulatoryDocumentsRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:150'],
             'document_type' => ['nullable', 'string', 'max:40'],
+            'expiry_status' => ['nullable', 'string', 'in:expired,expiring_soon,valid'],
             'branch' => ['nullable', 'string', 'max:120'],
             'project_location' => ['nullable', 'string', 'max:180'],
         ];

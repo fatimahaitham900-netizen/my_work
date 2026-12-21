@@ -45,6 +45,36 @@ class CarRegulatoryDocumentService
             }
         }
 
+        $expiryStatus = trim((string) ($filters['expiry_status'] ?? ''));
+        if (in_array($expiryStatus, ['expired', 'expiring_soon', 'valid'], true)) {
+            $today = today();
+            $matchingIds = (clone $query)
+                ->get(['id', 'expiry_date', 'status_label'])
+                ->filter(static function (CarRegulatoryDocument $row) use ($today, $expiryStatus): bool {
+                    $statusLabel = trim((string) ($row->status_label ?? ''));
+                    if ($row->expiry_date !== null) {
+                        $daysRemaining = (int) $today->diffInDays($row->expiry_date->copy()->startOfDay(), false);
+                        $resolved = $daysRemaining < 0
+                            ? 'expired'
+                            : ($daysRemaining <= 30 ? 'expiring_soon' : 'valid');
+                    } else {
+                        if (str_contains($statusLabel, 'ساري') || str_contains($statusLabel, 'جديد')) {
+                            $resolved = 'valid';
+                        } elseif (str_contains($statusLabel, 'قارب') || str_contains($statusLabel, '30')) {
+                            $resolved = 'expiring_soon';
+                        } else {
+                            $resolved = 'expired';
+                        }
+                    }
+
+                    return $resolved === $expiryStatus;
+                })
+                ->pluck('id')
+                ->all();
+
+            $query->whereIn('id', $matchingIds ?: [-1]);
+        }
+
         return $query
             ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END')
             ->orderBy('expiry_date')

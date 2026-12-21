@@ -162,8 +162,29 @@ class DashboardService
         $documentsCritical = RegulatoryDocument::query()->critical()->count();
         $documentsExpiringSoon = RegulatoryDocument::query()->expiringSoon()->count();
         $expiredPeriodicInspections = RegulatoryDocument::query()->expiredPeriodicInspections()->count();
+        $periodicInspectionTotal = RegulatoryDocument::query()
+            ->where('document_type', 'فحص دوري')
+            ->count();
+        $expiringSoonPeriodicInspections = RegulatoryDocument::query()
+            ->where('document_type', 'فحص دوري')
+            ->where('compliance_status', ComplianceStatus::ExpiringSoon->value)
+            ->count();
         $expiredOperatingCards = RegulatoryDocument::query()->expiredOperatingCards()->count();
+        $operatingCardsTotal = RegulatoryDocument::query()
+            ->where('document_type', 'كرت تشغيل')
+            ->count();
+        $expiringSoonOperatingCards = RegulatoryDocument::query()
+            ->where('document_type', 'كرت تشغيل')
+            ->where('compliance_status', ComplianceStatus::ExpiringSoon->value)
+            ->count();
         $expiredRegistrations = RegulatoryDocument::query()->expiredRegistrations()->count();
+        $registrationsTotal = RegulatoryDocument::query()
+            ->where('document_type', 'استمارة')
+            ->count();
+        $expiringSoonRegistrations = RegulatoryDocument::query()
+            ->where('document_type', 'استمارة')
+            ->where('compliance_status', ComplianceStatus::ExpiringSoon->value)
+            ->count();
         $expiredInsurances = RegulatoryDocument::query()->expiredInsurances()->count();
         $regulatoryRenewalCost = (float) RegulatoryDocument::query()->deviations()->sum('renewal_cost');
 
@@ -243,11 +264,54 @@ class DashboardService
         // 14. Registration Amendments
         $registrationAmendmentsTotal = RegistrationAmendment::query()->count();
 
-        // 15. Car Regulatory Documents
+        // 15. Car Regulatory Documents (Periodic Inspection live breakdown: Total, Expired, Expiring < 30 days)
         $carRegCounts = CarRegulatoryDocument::query()
             ->selectRaw('document_type, COUNT(*) as total_rows')
             ->groupBy('document_type')
             ->pluck('total_rows', 'document_type');
+
+        $carRegStatusBreakdown = static function (string $docType) use ($today): array {
+            $rows = CarRegulatoryDocument::query()
+                ->where('document_type', $docType)
+                ->get(['expiry_date', 'status_label']);
+
+            $total = $rows->count();
+            $expired = 0;
+            $expiringSoon = 0;
+
+            foreach ($rows as $carRow) {
+                $statusLabel = trim((string) ($carRow->status_label ?? ''));
+                if ($carRow->expiry_date !== null) {
+                    $daysRemaining = (int) $today->diffInDays($carRow->expiry_date->copy()->startOfDay(), false);
+                    if ($daysRemaining < 0) {
+                        $expired++;
+                    } elseif ($daysRemaining <= 30) {
+                        $expiringSoon++;
+                    }
+                } else {
+                    if (str_contains($statusLabel, 'ساري') || str_contains($statusLabel, 'جديد')) {
+                        continue;
+                    }
+                    if (str_contains($statusLabel, 'قارب') || str_contains($statusLabel, '30')) {
+                        $expiringSoon++;
+                    } else {
+                        $expired++;
+                    }
+                }
+            }
+
+            return ['total' => $total, 'expired' => $expired, 'expiring_soon' => $expiringSoon];
+        };
+
+        $carInspectionStats = $carRegStatusBreakdown(CarRegulatoryDocument::TYPE_INSPECTION);
+        $carInspectionTotal = $carInspectionStats['total'];
+        $carInspectionExpired = $carInspectionStats['expired'];
+        $carInspectionExpiringSoon = $carInspectionStats['expiring_soon'];
+
+        $carRegistrationStats = $carRegStatusBreakdown(CarRegulatoryDocument::TYPE_REGISTRATION);
+        $carRegistrationTotal = $carRegistrationStats['total'];
+        $carRegistrationExpired = $carRegistrationStats['expired'];
+        $carRegistrationExpiringSoon = $carRegistrationStats['expiring_soon'];
         $carRegExpiredInspections = (int) ($carRegCounts->get(CarRegulatoryDocument::TYPE_INSPECTION) ?? 0);
         $carRegExpiredRegistrations = (int) ($carRegCounts->get(CarRegulatoryDocument::TYPE_REGISTRATION) ?? 0);
         $carRegExpiredOperatingCards = (int) ($carRegCounts->get('كرت تشغيل') ?? 0);
@@ -644,6 +708,8 @@ class DashboardService
             ->count();
         $workshopStaffOnDuty = max(0, $workshopStaffTotal - $workshopStaffOnLeave);
 
+        $driverNeedEquation = app(DriverService::class)->driverNeedEquation();
+
         $workforceFleetStrip = [
             [
                 'label' => 'إجمالي معدات الشركة',
@@ -665,6 +731,14 @@ class DashboardService
                 'color' => 'text-purple-700',
                 'route' => 'drivers.index',
                 'params' => ['view' => 'table', 'sponsorship_type' => 'external'],
+            ],
+            [
+                'label' => 'معادلة احتياج السائقين',
+                'value' => number_format((float) ($driverNeedEquation['overall_coverage_rate'] ?? 0), 1).'%',
+                'featured' => true,
+                'color' => 'text-indigo-900',
+                'route' => 'drivers.index',
+                'params' => ['view' => 'driver_need_equation'],
             ],
             [
                 'label' => 'سائقين مجازين',
@@ -692,15 +766,27 @@ class DashboardService
         $regulatoryCombinedStrip = [
             [
                 'key' => 'periodic_inspection',
-                'title' => 'فحص دوري منتهي',
+                'title' => 'موقف الفحص الدوري للمعدات',
+                'badge' => 'فحص دوري',
+                'cols' => 3,
                 'bar' => 'bg-rose-600',
                 'border' => 'border-rose-700',
                 'header' => 'bg-rose-950 text-white',
                 'color' => 'text-rose-600',
                 'sub_boxes' => [
                     [
-                        'label' => 'معدات',
+                        'label' => 'إجمالي المعدات مستحقة الفحص',
+                        'value' => number_format($periodicInspectionTotal),
+                        'tone' => 'neutral',
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'فحص دوري',
+                        ],
+                    ],
+                    [
+                        'label' => 'فحص منتهي',
                         'value' => number_format($expiredPeriodicInspections),
+                        'tone' => 'danger',
                         'route' => 'regulatory-documents.index',
                         'params' => [
                             'document_type' => 'فحص دوري',
@@ -708,24 +794,79 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات وباصات',
-                        'value' => number_format($carRegExpiredInspections),
+                        'label' => 'باقي أقل من 30 يوم للانتهاء',
+                        'value' => number_format($expiringSoonPeriodicInspections),
+                        'tone' => 'warning',
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'فحص دوري',
+                            'compliance_status' => ComplianceStatus::ExpiringSoon->value,
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'car_periodic_inspection',
+                'title' => 'موقف الفحص الدوري للسيارات والباصات',
+                'badge' => 'فحص دوري',
+                'cols' => 3,
+                'bar' => 'bg-sky-600',
+                'border' => 'border-sky-700',
+                'header' => 'bg-sky-950 text-white',
+                'color' => 'text-sky-700',
+                'sub_boxes' => [
+                    [
+                        'label' => 'الإجمالي',
+                        'value' => number_format($carInspectionTotal),
+                        'tone' => 'neutral',
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => CarRegulatoryDocument::TYPE_INSPECTION],
+                    ],
+                    [
+                        'label' => 'فحص منتهي',
+                        'value' => number_format($carInspectionExpired),
+                        'tone' => 'danger',
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => [
+                            'document_type' => CarRegulatoryDocument::TYPE_INSPECTION,
+                            'expiry_status' => 'expired',
+                        ],
+                    ],
+                    [
+                        'label' => 'باقي أقل من 30 يوم للانتهاء',
+                        'value' => number_format($carInspectionExpiringSoon),
+                        'tone' => 'warning',
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => [
+                            'document_type' => CarRegulatoryDocument::TYPE_INSPECTION,
+                            'expiry_status' => 'expiring_soon',
+                        ],
                     ],
                 ],
             ],
             [
                 'key' => 'registrations',
-                'title' => 'استمارات منتهية',
+                'title' => 'موقف استمارات المعدات',
+                'badge' => 'استمارات',
+                'cols' => 3,
                 'bar' => 'bg-purple-600',
                 'border' => 'border-purple-700',
                 'header' => 'bg-purple-950 text-white',
                 'color' => 'text-purple-700',
                 'sub_boxes' => [
                     [
-                        'label' => 'معدات',
+                        'label' => 'إجمالي المعدات المستحقة',
+                        'value' => number_format($registrationsTotal),
+                        'tone' => 'neutral',
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'استمارة',
+                        ],
+                    ],
+                    [
+                        'label' => 'استمارات منتهية',
                         'value' => number_format($expiredRegistrations),
+                        'tone' => 'danger',
                         'route' => 'regulatory-documents.index',
                         'params' => [
                             'document_type' => 'استمارة',
@@ -733,24 +874,79 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'سيارات وباصات',
-                        'value' => number_format($carRegExpiredRegistrations),
+                        'label' => 'متبقي أقل من 30 يوم للانتهاء',
+                        'value' => number_format($expiringSoonRegistrations),
+                        'tone' => 'warning',
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'استمارة',
+                            'compliance_status' => ComplianceStatus::ExpiringSoon->value,
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'car_registrations',
+                'title' => 'موقف استمارات السيارات الصغيرة والباصات',
+                'badge' => 'استمارات',
+                'cols' => 3,
+                'bar' => 'bg-sky-600',
+                'border' => 'border-sky-700',
+                'header' => 'bg-sky-950 text-white',
+                'color' => 'text-sky-700',
+                'sub_boxes' => [
+                    [
+                        'label' => 'الإجمالي',
+                        'value' => number_format($carRegistrationTotal),
+                        'tone' => 'neutral',
                         'route' => 'car-regulatory-documents.index',
                         'params' => ['document_type' => CarRegulatoryDocument::TYPE_REGISTRATION],
+                    ],
+                    [
+                        'label' => 'استمارات منتهية',
+                        'value' => number_format($carRegistrationExpired),
+                        'tone' => 'danger',
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => [
+                            'document_type' => CarRegulatoryDocument::TYPE_REGISTRATION,
+                            'expiry_status' => 'expired',
+                        ],
+                    ],
+                    [
+                        'label' => 'متبقي أقل من 30 يوم للانتهاء',
+                        'value' => number_format($carRegistrationExpiringSoon),
+                        'tone' => 'warning',
+                        'route' => 'car-regulatory-documents.index',
+                        'params' => [
+                            'document_type' => CarRegulatoryDocument::TYPE_REGISTRATION,
+                            'expiry_status' => 'expiring_soon',
+                        ],
                     ],
                 ],
             ],
             [
                 'key' => 'operating_cards',
-                'title' => 'كروت تشغيل معدات وسائقين منتهية',
+                'title' => 'موقف كروت تشغيل المعدات',
+                'badge' => 'كروت تشغيل',
+                'cols' => 3,
                 'bar' => 'bg-amber-500',
                 'border' => 'border-amber-600',
                 'header' => 'bg-amber-900 text-white',
                 'color' => 'text-amber-600',
                 'sub_boxes' => [
                     [
-                        'label' => 'معدات',
+                        'label' => 'إجمالي المعدات المستحقة',
+                        'value' => number_format($operatingCardsTotal),
+                        'tone' => 'neutral',
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'كرت تشغيل',
+                        ],
+                    ],
+                    [
+                        'label' => 'كروت تشغيل منتهية',
                         'value' => number_format($expiredOperatingCards),
+                        'tone' => 'danger',
                         'route' => 'regulatory-documents.index',
                         'params' => [
                             'document_type' => 'كرت تشغيل',
@@ -758,10 +954,14 @@ class DashboardService
                         ],
                     ],
                     [
-                        'label' => 'كرت سائق',
-                        'value' => number_format($carRegExpiredOperatingCards),
-                        'route' => 'car-regulatory-documents.index',
-                        'params' => ['document_type' => 'كرت تشغيل'],
+                        'label' => 'باقي أقل من 30 يوم للانتهاء',
+                        'value' => number_format($expiringSoonOperatingCards),
+                        'tone' => 'warning',
+                        'route' => 'regulatory-documents.index',
+                        'params' => [
+                            'document_type' => 'كرت تشغيل',
+                            'compliance_status' => ComplianceStatus::ExpiringSoon->value,
+                        ],
                     ],
                 ],
             ],
@@ -792,6 +992,37 @@ class DashboardService
             ],
         ];
 
+        // Canonical broken equipment types summary (cross-referenced with EquipmentDistribution)
+        $distTypeByCode = [];
+        foreach (EquipmentDistribution::query()->get(['equipment_code', 'equipment_type']) as $distRow) {
+            $normCode = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $distRow->equipment_code)) ?? '');
+            $typeLabel = trim((string) ($distRow->equipment_type ?? ''));
+            if ($normCode !== '' && $typeLabel !== '') {
+                $distTypeByCode[$normCode] = $typeLabel;
+            }
+        }
+
+        $brokenTypeCounts = [];
+        foreach (EquipmentBreakdown::query()->get(['equipment_code', 'equipment_name']) as $brkRow) {
+            $normCode = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $brkRow->equipment_code)) ?? '');
+            $canonicalType = $distTypeByCode[$normCode] ?? trim((string) ($brkRow->equipment_name ?? ''));
+            if ($canonicalType === '') {
+                $canonicalType = 'غير محدد';
+            }
+            $brokenTypeCounts[$canonicalType] = ($brokenTypeCounts[$canonicalType] ?? 0) + 1;
+        }
+        arsort($brokenTypeCounts);
+
+        $brokenEquipmentTypeItems = [];
+        foreach ($brokenTypeCounts as $typeName => $typeCount) {
+            $brokenEquipmentTypeItems[] = [
+                'type' => $typeName,
+                'count' => (int) $typeCount,
+                'route' => 'equipment-breakdowns.index',
+                'params' => ['equipment_type' => $typeName],
+            ];
+        }
+
         return [
             'generated_at' => now()->format('Y-m-d H:i'),
             'kpis' => [
@@ -804,6 +1035,11 @@ class DashboardService
             'modules' => $modules,
             'executive_cards' => $executiveCards,
             'workforce_fleet_strip' => $workforceFleetStrip,
+            'broken_equipment_types' => [
+                'total' => array_sum($brokenTypeCounts),
+                'types_count' => count($brokenEquipmentTypeItems),
+                'items' => $brokenEquipmentTypeItems,
+            ],
             'regulatory_combined_strip' => $regulatoryCombinedStrip,
             'transport_violation_year_cards' => $transportViolationYearCards,
             'financial_support_summary' => $financialSupportSummary,

@@ -62,26 +62,48 @@
     @endphp
 
     <div x-data="fleetModuleManager(@js($moduleConfig))" class="space-y-5">
-        {{-- View Switcher Cards: جدول السائقين | ملخص السائقين | ملخص حسب نوع المعدة | كادر الورش | السائقين المجازين --}}
-        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {{-- View Switcher Cards: جدول السائقين | معادلة احتياج السائقين | ملخص السائقين | ملخص حسب نوع المعدة | كادر الورش | السائقين المجازين --}}
+        <section data-page-cards class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <a
                 href="{{ route('drivers.index', array_merge(request()->except('view', 'page'), ['view' => 'table'])) }}"
-                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 sm:p-5 transition-all {{ $currentView === 'table' ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"
+                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $currentView === 'table' ? 'border-slate-950 bg-slate-950 text-white shadow-lg ring-4 ring-slate-950/15' : 'border-slate-300 bg-white text-slate-900 shadow-xs hover:border-slate-900 hover:bg-slate-50 hover:shadow-md' }}"
             >
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl {{ $currentView === 'table' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-900 group-hover:bg-slate-900 group-hover:text-white transition-colors' }}">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl {{ $currentView === 'table' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-900 group-hover:bg-slate-900 group-hover:text-white transition-colors' }}">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                         </svg>
                     </span>
                     <div class="min-w-0">
-                        <p class="text-base sm:text-lg font-black leading-tight">جدول السائقين</p>
-                        <p class="mt-1 text-xs font-bold {{ $currentView === 'table' ? 'text-slate-300' : 'text-slate-500' }}">مربوط تلقائياً بتوزيعة المعدات حسب الكود</p>
+                        <p class="text-sm sm:text-base font-black leading-tight">جدول السائقين</p>
+                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'table' ? 'text-slate-300' : 'text-slate-500' }}">مربوط تلقائياً بتوزيعة المعدات</p>
                     </div>
                 </div>
-                <div class="shrink-0 rounded-2xl px-3.5 py-2 text-center {{ $currentView === 'table' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-950' }}">
-                    <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none">{{ number_format((int) ($kpis['total'] ?? 0)) }}</p>
-                    <p class="mt-1 text-[11px] font-extrabold {{ $currentView === 'table' ? 'text-slate-200' : 'text-slate-500' }}">سائق</p>
+                <div class="shrink-0 rounded-2xl px-3 py-2 text-center {{ $currentView === 'table' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-950' }}">
+                    <p class="text-xl sm:text-2xl font-black tabular-nums leading-none">{{ number_format((int) ($kpis['total'] ?? 0)) }}</p>
+                    <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'table' ? 'text-slate-200' : 'text-slate-500' }}">سائق</p>
+                </div>
+            </a>
+
+            <a
+                href="{{ route('drivers.index', ['view' => 'driver_need_equation']) }}"
+                class="group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all {{ $currentView === 'driver_need_equation' ? 'border-indigo-900 bg-gradient-to-br from-indigo-900 to-sky-800 text-white shadow-lg ring-4 ring-indigo-700/20' : 'border-indigo-300 bg-indigo-50/50 text-slate-900 shadow-xs hover:border-indigo-700 hover:bg-indigo-50 hover:shadow-md' }}"
+            >
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl {{ $currentView === 'driver_need_equation' ? 'bg-white/15 text-white' : 'bg-indigo-100 text-indigo-800 group-hover:bg-indigo-800 group-hover:text-white transition-colors' }}">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-black leading-tight">معادلة احتياج السائقين</p>
+                        <p class="mt-1 text-[11px] font-bold {{ $currentView === 'driver_need_equation' ? 'text-indigo-100' : 'text-indigo-900/75' }}">توفر السائقين والشواغر حسب النوع</p>
+                    </div>
+                </div>
+                <div class="shrink-0 rounded-2xl px-3 py-2 text-center {{ $currentView === 'driver_need_equation' ? 'bg-white/15 text-white' : 'bg-indigo-100 text-indigo-900' }}">
+                    <p class="text-lg sm:text-xl font-black tabular-nums leading-none">{{ number_format((float) ($driverNeedEquation['overall_coverage_rate'] ?? 0), 1) }}%</p>
+                    <p class="mt-1 text-[10px] font-extrabold {{ $currentView === 'driver_need_equation' ? 'text-indigo-100' : 'text-indigo-800' }}">{{ number_format((int) ($driverNeedEquation['types_count'] ?? 0)) }} نوع</p>
                 </div>
             </a>
 
@@ -170,7 +192,8 @@
             </a>
         </section>
 
-        {{-- Action & Filter Toolbar --}}
+        {{-- Action & Filter Toolbar (hidden on standalone driver_need_equation view) --}}
+        @if ($currentView !== 'driver_need_equation')
         <x-module.toolbar
             :search-placeholder="$isOnLeaveDrivers ? 'ابحث باسم السائق المجاز، الرقم الوظيفي، المهنة، أو الفرع...' : ($isWorkshopStaff ? 'ابحث بالاسم، الرقم الوظيفي، الجنسية، المهنة، الفرع (الورشة)، أو الحالة...' : 'ابحث بكود المعدة، اسم السائق، الرقم الوظيفي، المهنة، الجنسية، الفرع، أو الموقع...')"
             :create-model="\App\Models\Driver::class"
@@ -241,6 +264,7 @@
                 </div>
             @endif
         </x-module.toolbar>
+        @endif
 
         @if ($errors->has('file'))
             <div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-sm font-bold text-rose-900">
@@ -280,7 +304,9 @@
             </div>
 
             <div x-ref="tableContainer" @click="handleTableClick($event)">
-                @if ($currentView === 'summary')
+                @if ($currentView === 'driver_need_equation')
+                    @include('modules.drivers._driver_need_equation', ['equation' => $driverNeedEquation])
+                @elseif ($currentView === 'summary')
                     @include('modules.drivers._summary', ['summary' => $summary])
                 @elseif ($currentView === 'equipment_type_summary')
                     @include('modules.drivers._equipment_type_summary', ['summary' => $summary])

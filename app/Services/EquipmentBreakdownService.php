@@ -64,6 +64,32 @@ class EquipmentBreakdownService
             $query->where('equipment_name', $equipmentName);
         }
 
+        $equipmentType = trim((string) ($filters['equipment_type'] ?? ''));
+        if ($equipmentType !== '') {
+            $distTypeByCode = [];
+            foreach (\App\Models\EquipmentDistribution::query()->get(['equipment_code', 'equipment_type']) as $distRow) {
+                $normCode = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $distRow->equipment_code)) ?? '');
+                $typeLabel = trim((string) ($distRow->equipment_type ?? ''));
+                if ($normCode !== '' && $typeLabel !== '') {
+                    $distTypeByCode[$normCode] = $typeLabel;
+                }
+            }
+
+            $matchingIds = [];
+            foreach (EquipmentBreakdown::query()->get(['id', 'equipment_code', 'equipment_name']) as $brkRow) {
+                $normCode = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $brkRow->equipment_code)) ?? '');
+                $canonicalType = $distTypeByCode[$normCode] ?? trim((string) ($brkRow->equipment_name ?? ''));
+                if ($canonicalType === '') {
+                    $canonicalType = 'غير محدد';
+                }
+                if ($canonicalType === $equipmentType) {
+                    $matchingIds[] = $brkRow->id;
+                }
+            }
+
+            $query->whereIn('id', $matchingIds !== [] ? $matchingIds : [0]);
+        }
+
         $brand = trim((string) ($filters['brand'] ?? ''));
         if ($brand !== '') {
             $query->where('brand', $brand);

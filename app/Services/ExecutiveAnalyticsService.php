@@ -55,6 +55,7 @@ class ExecutiveAnalyticsService
 
         $readinessRate = $fleetTotal > 0 ? round(($fleetWorking / $fleetTotal) * 100, 1) : 0.0;
 
+        // 2. Top workshops by active breakdowns + top equipment types in workshops
         // 2. Top workshops by active breakdowns + accurate canonical equipment types in workshops (linked to EquipmentDistribution)
         $workshopRows = EquipmentBreakdown::query()
             ->select(DB::raw("COALESCE(NULLIF(TRIM(workshop_name), ''), 'غير محدد') as name"), DB::raw('COUNT(*) as cnt'))
@@ -63,6 +64,12 @@ class ExecutiveAnalyticsService
             ->limit(8)
             ->get();
 
+        $workshopEquipmentTypeRows = EquipmentBreakdown::query()
+            ->select(DB::raw("COALESCE(NULLIF(TRIM(equipment_name), ''), 'غير محدد') as name"), DB::raw('COUNT(*) as cnt'))
+            ->groupBy('name')
+            ->orderByDesc('cnt')
+            ->limit(10)
+            ->get();
         $distTypeByCode = [];
         foreach (EquipmentDistribution::query()->get(['equipment_code', 'equipment_type']) as $distRow) {
             $normCode = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $distRow->equipment_code)) ?? '');
@@ -270,6 +277,8 @@ class ExecutiveAnalyticsService
                     'values' => $workshopRows->pluck('cnt')->map(static fn ($v): int => (int) $v)->all(),
                 ],
                 'workshop_types' => [
+                    'labels' => $workshopEquipmentTypeRows->pluck('name')->all(),
+                    'values' => $workshopEquipmentTypeRows->pluck('cnt')->map(static fn ($v): int => (int) $v)->all(),
                     'labels' => array_keys($topWorkshopTypes),
                     'values' => array_values($topWorkshopTypes),
                 ],

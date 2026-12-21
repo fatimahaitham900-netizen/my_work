@@ -489,6 +489,97 @@ class DriverService
     }
 
     /**
+     * Build live interactive Driver Need Equation (معادلة احتياج السائقين)
+     * dynamically linking EquipmentDistribution with active Driver records.
+     *
+     * @return array{
+     *     types_count: int,
+     *     total_equipment: int,
+     *     total_with_driver: int,
+     *     total_without_driver: int,
+     *     overall_coverage_rate: float,
+     *     rows: list<array{
+     *         equipment_type: string,
+     *         total: int,
+     *         with_driver: int,
+     *         without_driver: int,
+     *         coverage_rate: float
+     *     }>
+     * }
+     */
+    public function driverNeedEquation(): array
+    {
+        $driverCodes = [];
+        foreach (Driver::query()->where('staff_category', Driver::CATEGORY_DRIVER)->get(['equipment_code']) as $drv) {
+            $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $drv->equipment_code)) ?? '');
+            if ($norm !== '') {
+                $driverCodes[$norm] = true;
+            }
+        }
+
+        $nonDrivenTypes = ['مولدات كهرباء', 'مولد كهرباء', 'مولدات', 'مولد'];
+        $byType = [];
+
+        foreach (EquipmentDistribution::query()->get(['equipment_code', 'equipment_type', 'driver_name']) as $eq) {
+            $type = trim((string) ($eq->equipment_type ?? ''));
+            if ($type === '') {
+                $type = 'غير محدد';
+            }
+            if (in_array($type, $nonDrivenTypes, true)) {
+                continue;
+            }
+
+            $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $eq->equipment_code)) ?? '');
+            $distDriver = trim((string) ($eq->driver_name ?? ''));
+            $hasDistDriver = $distDriver !== '' && ! in_array($distDriver, ['-', '—', 'لا يوجد', 'بدون سائق', 'لايوجد'], true);
+            $hasDriver = $hasDistDriver || ($norm !== '' && isset($driverCodes[$norm]));
+
+            if (! isset($byType[$type])) {
+                $byType[$type] = [
+                    'equipment_type' => $type,
+                    'total' => 0,
+                    'with_driver' => 0,
+                    'without_driver' => 0,
+                    'coverage_rate' => 0.0,
+                ];
+            }
+
+            $byType[$type]['total']++;
+            if ($hasDriver) {
+                $byType[$type]['with_driver']++;
+            } else {
+                $byType[$type]['without_driver']++;
+            }
+        }
+
+        $rows = [];
+        $totalEquipment = 0;
+        $totalWithDriver = 0;
+        $totalWithoutDriver = 0;
+
+        foreach ($byType as $row) {
+            $row['coverage_rate'] = $row['total'] > 0
+                ? round(($row['with_driver'] / $row['total']) * 100, 1)
+                : 0.0;
+            $rows[] = $row;
+            $totalEquipment += $row['total'];
+            $totalWithDriver += $row['with_driver'];
+            $totalWithoutDriver += $row['without_driver'];
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $b['total'] <=> $a['total'] ?: strcmp($a['equipment_type'], $b['equipment_type']));
+
+        return [
+            'types_count' => count($rows),
+            'total_equipment' => $totalEquipment,
+            'total_with_driver' => $totalWithDriver,
+            'total_without_driver' => $totalWithoutDriver,
+            'overall_coverage_rate' => $totalEquipment > 0 ? round(($totalWithDriver / $totalEquipment) * 100, 1) : 0.0,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
      * Build executive summary matrices for السائقين (Job × Branch, Nationality, Sponsor).
      *
      * @param  array<string, mixed>  $filters

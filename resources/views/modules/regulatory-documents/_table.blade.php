@@ -46,8 +46,12 @@
                     $days = $document->days_remaining;
                     $hijriRaw = trim((string) ($document->hijri_expiry_date ?? ''));
                     $isNew = str_contains($hijriRaw, 'جديد') || str_contains((string) ($document->notes ?? ''), 'جديد');
+                    $isExempt = str_contains($hijriRaw, 'غير ملزم') || str_contains((string) ($document->notes ?? ''), 'غير ملزم');
 
-                    if ($isNew && $document->compliance_status === \App\Enums\ComplianceStatus::Valid) {
+                    if ($isExempt && $document->compliance_status === \App\Enums\ComplianceStatus::Valid) {
+                        $daysLabel = 'غير ملزم (نقل خاص)';
+                        $daysBadge = 'bg-slate-100 text-slate-800 ring-1 ring-inset ring-slate-400/40';
+                    } elseif ($isNew && $document->compliance_status === \App\Enums\ComplianceStatus::Valid) {
                         $daysLabel = 'سارية (جديد)';
                         $daysBadge = 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-600/35';
                     } elseif ($document->compliance_status === \App\Enums\ComplianceStatus::Missing) {

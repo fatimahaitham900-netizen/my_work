@@ -360,8 +360,8 @@ class ModuleSpreadsheetImportService
                     'document_type' => ['نوع الوثيقة', 'الوثيقة', 'document_type'],
                     'document_number' => ['الرقم التسلسلي', 'رقم الوثيقة', 'رقم الكرت', 'document_number'],
                     'issue_date' => ['تاريخ الإصدار', 'تاريخ الاصدار', 'issue_date'],
-                    'hijri_expiry_date' => ['انتهاء الفحص الهجري', 'انتهاء الكرت الهجري', 'انتهاء الاستمارة الهجري', 'الهجري', 'التاريخ الهجري', 'hijri_expiry_date'],
-                    'expiry_date' => ['الميلادي', 'تاريخ الانتهاء', 'تاريخ انتهاء الفحص', 'تاريخ انتهاء الفحص الدوري', 'انتهاء الفحص الدوري', 'انتهاء الفحص', 'تاريخ انتهاء الاستمارة', 'انتهاء الاستمارة', 'انتهاء الاستماره', 'تاريخ انتهاء الكرت', 'انتهاء كرت التشغيل', 'انتهاء كارت التشغيل', 'انتهاء التأمين', 'انتهاء التامين', 'expiry_date'],
+                    'hijri_expiry_date' => ['تاريخ الاستمارة (هـ)', 'تاريخ الاستمارة (ه)', 'تاريخ الاستماره (هـ)', 'تاريخ الاستماره (ه)', 'تاريخ الاستمارة', 'تاريخ الاستماره', 'تاريخ الفحص (هـ)', 'تاريخ الفحص (ه)', 'تاريخ الفحص', 'تاريخ كارت التشغيل (هـ)', 'تاريخ كارت التشغيل (ه)', 'تاريخ كارت التشغيل', 'تاريخ كرت التشغيل (هـ)', 'تاريخ كرت التشغيل (ه)', 'تاريخ كرت التشغيل', 'تاريخ الكارت (هـ)', 'تاريخ الكارت (ه)', 'تاريخ الكارت', 'تاريخ الكرت (هـ)', 'تاريخ الكرت (ه)', 'تاريخ الكرت', 'تاريخ التأمين (هـ)', 'تاريخ التأمين (ه)', 'تاريخ التأمين', 'تاريخ التامين (هـ)', 'تاريخ التامين (ه)', 'تاريخ التامين', 'انتهاء الفحص الهجري', 'انتهاء الكرت الهجري', 'انتهاء الكارت الهجري', 'انتهاء الاستمارة الهجري', 'تاريخ الانتهاء (هجري)', 'الهجري', 'التاريخ الهجري', 'hijri_expiry_date'],
+                    'expiry_date' => ['تاريخ الانتهاء (ميلادي)', 'تاريخ الانتهاء ميلادي', 'الميلادي', 'تاريخ الانتهاء', 'تاريخ انتهاء الفحص', 'تاريخ انتهاء الفحص الدوري', 'انتهاء الفحص الدوري', 'انتهاء الفحص', 'تاريخ انتهاء الاستمارة', 'انتهاء الاستمارة', 'انتهاء الاستماره', 'تاريخ انتهاء الكرت', 'انتهاء كرت التشغيل', 'انتهاء كارت التشغيل', 'انتهاء التأمين', 'انتهاء التامين', 'expiry_date'],
                     'renewal_status' => ['الموقف من التجديد', 'موقف التجديد', 'حالة التجديد', 'الموقف', 'renewal_status'],
                     'renewal_cost' => ['تكلفة التجديد', 'المبلغ', 'renewal_cost'],
                     'notes' => ['ملاحظات', 'الملاحظات', 'notes'],
@@ -723,7 +723,7 @@ class ModuleSpreadsheetImportService
         $exactColumns = [];
         foreach ($exactHeaderMap as $colIndex => $exactLabel) {
             $val = isset($row[$colIndex]) ? trim((string) $row[$colIndex]) : '';
-            if ($val === '' || $val === '—' || $val === '-') {
+            if ($val === '' || $val === '—' || $val === '-' || $val === "'-" || $val === "'—") {
                 $exactColumns[$exactLabel] = '';
 
                 continue;
@@ -747,16 +747,28 @@ class ModuleSpreadsheetImportService
             }
         }
 
-        // Skip completely empty rows
-        $nonEmptyValues = array_filter($raw, static fn (string $v): bool => $v !== '' && $v !== '—' && $v !== '-');
-        $nonEmptyExact = array_filter($exactColumns, static fn (string $v): bool => $v !== '');
+        // Skip completely empty rows (ignoring serial-number-only columns like "م")
+        $nonEmptyValues = array_filter($raw, static fn (string $v): bool => $v !== '' && $v !== '—' && $v !== '-' && $v !== "'-" && $v !== "'—");
+        $nonEmptyExact = array_filter(
+            $exactColumns,
+            static fn (string $v, string $k): bool => $v !== '' && ! in_array(trim($k), ['م', '#', 'No', 'no', 'NO'], true),
+            ARRAY_FILTER_USE_BOTH,
+        );
         if (empty($nonEmptyValues) && empty($nonEmptyExact)) {
             return null;
         }
 
         // Skip summary/total rows
         $firstCell = trim((string) ($row[0] ?? ''));
-        if (str_contains($firstCell, 'الإجمالي') || str_contains($firstCell, 'الاجمالى') || str_contains($firstCell, 'الاجمالي') || strtolower($firstCell) === 'total') {
+        if (
+            str_contains($firstCell, 'الإجمالي')
+            || str_contains($firstCell, 'الاجمالى')
+            || str_contains($firstCell, 'الاجمالي')
+            || str_contains($firstCell, 'إجمالي')
+            || str_contains($firstCell, 'اجمالي')
+            || str_contains($firstCell, 'المجموع')
+            || strtolower($firstCell) === 'total'
+        ) {
             return null;
         }
 
@@ -767,7 +779,7 @@ class ModuleSpreadsheetImportService
 
         $attributes = [];
         foreach ($raw as $key => $value) {
-            if ($value === '' || $value === '—' || $value === '-') {
+            if ($value === '' || $value === '—' || $value === '-' || $value === "'-" || $value === "'—") {
                 $attributes[$key] = null;
 
                 continue;
@@ -813,6 +825,44 @@ class ModuleSpreadsheetImportService
             if (empty($attributes['document_type'])) {
                 $attributes['document_type'] = ! empty($context['document_type']) ? (string) $context['document_type'] : 'استمارة';
             }
+
+            // Dynamic fallback: extract Hijri/Gregorian dates from any date-like header in the uploaded sheet
+            // so minor Arabic spelling variations (e.g. كرت vs كارت, استمارة vs استماره, هـ vs هجري) never drop dates.
+            if (empty($attributes['hijri_expiry_date'])) {
+                foreach ($exactColumns as $exactHeader => $exactVal) {
+                    $cleanExact = trim((string) $exactVal);
+                    if ($cleanExact === '') {
+                        continue;
+                    }
+                    $isIssueOrGregorian = str_contains($exactHeader, 'إصدار')
+                        || str_contains($exactHeader, 'اصدار')
+                        || str_contains($exactHeader, 'ميلادي');
+                    if ($isIssueOrGregorian) {
+                        continue;
+                    }
+                    if (preg_match('/(تاريخ|انتهاء).*(هـ|\(ه\)|هجري|فحص|استمار|كرت|كارت|تامين|تأمين)/u', $exactHeader) === 1) {
+                        $attributes['hijri_expiry_date'] = $cleanExact;
+                        break;
+                    }
+                }
+            }
+
+            if (empty($attributes['expiry_date'])) {
+                foreach ($exactColumns as $exactHeader => $exactVal) {
+                    $cleanExact = trim((string) $exactVal);
+                    if ($cleanExact === '') {
+                        continue;
+                    }
+                    if (str_contains($exactHeader, 'ميلادي') && ! str_contains($exactHeader, 'إصدار') && ! str_contains($exactHeader, 'اصدار')) {
+                        $parsedGregorian = $this->parseDate($cleanExact);
+                        if ($parsedGregorian !== null) {
+                            $attributes['expiry_date'] = $parsedGregorian;
+                            break;
+                        }
+                    }
+                }
+            }
+
             if (! empty($attributes['hijri_expiry_date']) && is_numeric($attributes['hijri_expiry_date'])) {
                 $serial = (int) round((float) $attributes['hijri_expiry_date']);
                 if ($serial > 20000 && $serial < 65000) {
@@ -831,13 +881,25 @@ class ModuleSpreadsheetImportService
                     $attributes['expiry_date'] = $converted->format('Y-m-d');
                 }
             }
-            $rawHijriOrExpiry = trim((string) ($attributes['hijri_expiry_date'] ?? '')).' '.trim((string) ($attributes['expiry_date'] ?? ''));
-            $isNewEquipment = str_contains($rawHijriOrExpiry, 'جديد');
+
+            $allRowText = trim(
+                (string) ($attributes['hijri_expiry_date'] ?? '').' '
+                .(string) ($attributes['expiry_date'] ?? '').' '
+                .(string) ($attributes['renewal_status'] ?? '').' '
+                .(string) ($attributes['notes'] ?? '').' '
+                .implode(' ', $exactColumns)
+            );
+            $isNewEquipment = str_contains(trim((string) ($attributes['hijri_expiry_date'] ?? '')).' '.trim((string) ($attributes['expiry_date'] ?? '')), 'جديد');
+            $isExempt = empty($attributes['expiry_date']) && str_contains($allRowText, 'غير ملزم');
 
             if ($isNewEquipment) {
                 if (empty($attributes['hijri_expiry_date']) && ! empty($attributes['expiry_date'])) {
                     $attributes['hijri_expiry_date'] = trim((string) $attributes['expiry_date']);
                 }
+                $attributes['expiry_date'] = null;
+                $attributes['compliance_status'] = ComplianceStatus::Valid->value;
+            } elseif ($isExempt) {
+                $attributes['hijri_expiry_date'] = 'غير ملزم (نقل خاص)';
                 $attributes['expiry_date'] = null;
                 $attributes['compliance_status'] = ComplianceStatus::Valid->value;
             } else {

@@ -16,12 +16,14 @@
             'initialFilters' => [
                 'search' => $filters['search'] ?? '',
                 'document_type' => $activeDocumentType,
+                'expiry_status' => $filters['expiry_status'] ?? '',
                 'branch' => $filters['branch'] ?? '',
                 'project_location' => $filters['project_location'] ?? '',
             ],
             'defaultFilters' => [
                 'search' => '',
                 'document_type' => $activeDocumentType,
+                'expiry_status' => '',
                 'branch' => '',
                 'project_location' => '',
             ],
@@ -72,6 +74,16 @@
             create-label="إضافة سجل جديد"
             :show-import-purge="true"
         >
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">حالة الصلاحية</label>
+                <select x-model="filters.expiry_status" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">
+                    <option value="">الكل</option>
+                    <option value="expired">منتهي</option>
+                    <option value="expiring_soon">باقي أقل من 30 يوم للانتهاء</option>
+                    <option value="valid">ساري</option>
+                </select>
+            </div>
+
             <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1">الفرع</label>
                 <select x-model="filters.branch" @change="applyFilters()" class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-slate-900 focus:outline-none">

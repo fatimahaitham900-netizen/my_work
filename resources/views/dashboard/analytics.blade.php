@@ -16,13 +16,20 @@
             margin: 5mm 6mm;
         }
         @media print {
+            *,
+            *::before,
+            *::after {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
             html, body {
                 background: #ffffff !important;
                 width: 100% !important;
-                height: auto !important;
-                overflow: visible !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
+                height: 284mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
             }
             aside,
             header,
@@ -36,20 +43,33 @@
                 padding: 0 !important;
                 margin: 0 !important;
                 min-height: auto !important;
+                height: 284mm !important;
             }
             main {
                 padding: 0 !important;
                 margin: 0 !important;
+                height: 284mm !important;
             }
             .analytics-print-root {
                 display: flex !important;
                 flex-direction: column !important;
+                justify-content: space-between !important;
+                height: 284mm !important;
                 gap: 6px !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
             }
             .analytics-print-root > * {
                 margin-top: 0 !important;
             }
+            .analytics-print-header {
+                flex: 0 0 auto !important;
+                background-color: #0b345c !important;
+                background-image: none !important;
+                border: 2px solid #071f3c !important;
+            }
             .analytics-kpi-grid {
+                flex: 0 0 auto !important;
                 display: grid !important;
                 grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
                 gap: 6px !important;
@@ -59,35 +79,51 @@
                 padding: 6px 10px !important;
             }
             .analytics-kpi-grid .kpi-card-header {
-                padding: 4px 10px !important;
+                padding: 5px 10px !important;
+                background-color: #e8f1fb !important;
             }
             .analytics-kpi-grid .kpi-card-num {
-                font-size: 22px !important;
+                font-size: 24px !important;
                 line-height: 1.1 !important;
             }
             .analytics-all-charts-grid {
+                flex: 1 1 auto !important;
                 display: grid !important;
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-                gap: 6px !important;
+                grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+                gap: 7px !important;
+                min-height: 0 !important;
             }
             .analytics-chart-card {
                 grid-column: span 1 / span 1 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                height: 100% !important;
+                min-height: 0 !important;
                 break-inside: avoid !important;
                 box-shadow: none !important;
-                border: 1px solid #93c5fd !important;
+                border: 1.5px solid #93c5fd !important;
                 border-radius: 10px !important;
             }
             .analytics-chart-head {
-                padding: 4px 10px !important;
+                flex: 0 0 auto !important;
+                padding: 5px 10px !important;
+                background-color: #e8f1fb !important;
             }
             .analytics-chart-head h2 {
-                font-size: 11px !important;
+                font-size: 12px !important;
             }
             .analytics-chart-body {
+                flex: 1 1 auto !important;
+                min-height: 0 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
                 padding: 4px 6px !important;
             }
             .analytics-canvas-wrap {
-                height: 175px !important;
+                height: 100% !important;
+                min-height: 215px !important;
                 width: 100% !important;
             }
             .analytics-canvas-wrap canvas {
@@ -114,7 +150,7 @@
 
     <div class="analytics-print-root space-y-5">
         {{-- Formal A3 Print-Only Header (Logo + Title + Date) --}}
-        <div class="hidden print:flex items-center justify-between gap-4 rounded-xl border-2 border-sky-900 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-5 py-2.5 text-white">
+        <div class="analytics-print-header hidden print:flex items-center justify-between gap-4 rounded-xl border-2 border-sky-900 bg-gradient-to-l from-slate-900 via-sky-900 to-sky-800 px-5 py-2.5 text-white">
             <div class="flex items-center gap-3">
                 <div class="flex h-11 w-12 items-center justify-center rounded-lg bg-white p-1">
                     <img src="{{ asset('images/almasar-logo.png') }}" alt="شركة المسار الحديث" class="h-full w-full object-contain">
@@ -125,8 +161,7 @@
                 </div>
             </div>
             <div class="text-center">
-                <h1 class="text-xl font-black text-white">المكتب التنفيذي — التقرير البياني للانحرافات وموقف تشغيل المعدات</h1>
-                <p class="text-xs font-bold text-sky-100">مؤشرات إدارة المعدات • تقرير تنفيذي معتمد (A3)</p>
+                <h1 class="text-xl font-black text-white">المكتب التنفيذي — التقرير البياني للانحرافات</h1>
             </div>
             <div class="text-left text-xs font-black text-sky-100 tabular-nums">
                 <p>التاريخ: {{ now()->format('d/m/Y') }}</p>
@@ -496,7 +531,6 @@
                 });
             }
 
-            // 3b. Workshop Equipment Types Bar Chart
             // 3b. Workshop Equipment Types Horizontal Bar Chart (Canonical Types linked to EquipmentDistribution)
             const wsTypesCtx = document.getElementById('chartWorkshopTypes');
             if (wsTypesCtx) {
@@ -509,13 +543,8 @@
                     data: {
                         labels: chartsData.workshop_types.labels,
                         datasets: [{
-                            label: 'عدد المعدات بالورشة',
                             label: 'عدد المعدات المتعطلة',
                             data: chartsData.workshop_types.values,
-                            backgroundColor: '#e11d48',
-                            hoverBackgroundColor: '#0369a1',
-                            borderRadius: 8,
-                            maxBarThickness: 36,
                             backgroundColor: chartsData.workshop_types.labels.map((_, idx) => wsTypePalette[idx % wsTypePalette.length]),
                             borderRadius: 7,
                             barThickness: 18,
@@ -525,16 +554,12 @@
                         indexAxis: 'y',
                         responsive: true,
                         maintainAspectRatio: false,
-                        layout: { padding: { top: 24 } },
-                        plugins: { legend: { display: false } },
                         layout: { padding: { right: 36 } },
                         plugins: {
                             legend: { display: false },
                             tooltip: { rtl: true, bodyFont: commonFont, titleFont: commonFont },
                         },
                         scales: {
-                            y: { beginAtZero: true, grid: { color: '#e2e8f0' }, ticks: { stepSize: 1, precision: 0, font: commonFont } },
-                            x: { grid: { display: false }, ticks: { font: { ...commonFont, size: 11 }, color: '#0f172a' } },
                             x: { beginAtZero: true, grid: { color: '#e2e8f0' }, ticks: { stepSize: 2, precision: 0, font: commonFont } },
                             y: { grid: { display: false }, ticks: { font: { ...commonFont, size: 11 }, color: '#0f172a' } },
                         },
@@ -724,23 +749,39 @@
                 });
             }
             const snapshotAllChartsForPrint = () => {
+                const decodePromises = [];
                 document.querySelectorAll('.analytics-canvas-wrap').forEach((wrap) => {
                     const canvas = wrap.querySelector('canvas');
                     const img = wrap.querySelector('img.print-chart-snapshot');
-                    if (canvas && img) {
+                    if (canvas && img && canvas.width > 0 && canvas.height > 0) {
                         try {
-                            img.src = canvas.toDataURL('image/png', 1.0);
+                            const dataUrl = canvas.toDataURL('image/png', 1.0);
+                            if (dataUrl && dataUrl.length > 100) {
+                                img.src = dataUrl;
+                                if (typeof img.decode === 'function') {
+                                    decodePromises.push(img.decode().catch(() => {}));
+                                }
+                            }
                         } catch (e) {}
                     }
                 });
+                return Promise.all(decodePromises);
             };
 
-            window.printAnalyticsA3 = function () {
+            // Pre-generate high-DPI print snapshots automatically after charts finish initial animation
+            // so both Ctrl+P and direct printing work immediately on local & production hosting.
+            setTimeout(() => { snapshotAllChartsForPrint(); }, 900);
+
+            window.printAnalyticsA3 = async function () {
+                await snapshotAllChartsForPrint();
+                requestAnimationFrame(() => {
+                    window.print();
+                });
+            };
+
+            window.addEventListener('beforeprint', () => {
                 snapshotAllChartsForPrint();
-                setTimeout(() => window.print(), 150);
-            };
-
-            window.addEventListener('beforeprint', snapshotAllChartsForPrint);
+            });
         });
     </script>
 @endsection

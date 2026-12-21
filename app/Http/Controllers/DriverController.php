@@ -29,6 +29,7 @@ class DriverController extends Controller
     {
         $filters = $request->filters();
         $activeView = match ($filters['view'] ?? 'table') {
+            'driver_need_equation' => 'driver_need_equation',
             'summary' => 'summary',
             'equipment_type_summary' => 'equipment_type_summary',
             'workshop_staff' => 'workshop_staff',
@@ -46,9 +47,11 @@ class DriverController extends Controller
         $kpis = $this->service->kpis();
         $summary = $this->service->summary(in_array($activeView, ['workshop_staff', 'on_leave_drivers'], true) ? [] : $filters);
         $workshopSummary = $activeView === 'workshop_staff' ? $this->service->workshopStaffSummary($filters) : null;
+        $driverNeedEquation = $this->service->driverNeedEquation();
 
         if ($request->header('X-Partial') === 'true' || $request->expectsJson()) {
             $partialView = match ($activeView) {
+                'driver_need_equation' => 'modules.drivers._driver_need_equation',
                 'summary' => 'modules.drivers._summary',
                 'equipment_type_summary' => 'modules.drivers._equipment_type_summary',
                 'workshop_staff' => 'modules.drivers._workshop_staff_table',
@@ -63,6 +66,7 @@ class DriverController extends Controller
                     'filteredSalaryTotal' => $filteredSalaryTotal,
                     'summary' => $summary,
                     'workshopSummary' => $workshopSummary,
+                    'equation' => $driverNeedEquation,
                     'kpis' => $kpis,
                 ])->render(),
                 'export_url' => route('drivers.export', array_filter($filters)),
@@ -78,6 +82,7 @@ class DriverController extends Controller
             'activeView' => $activeView,
             'summary' => $summary,
             'workshopSummary' => $workshopSummary,
+            'driverNeedEquation' => $driverNeedEquation,
             'options' => $this->service->filterOptions($staffCategory),
         ]);
     }
