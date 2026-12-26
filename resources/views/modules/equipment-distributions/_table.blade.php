@@ -1,6 +1,13 @@
 @php
     $exactHeaders = \App\Support\ExtraColumns::exactHeaders($records);
     $extraHeaders = \App\Support\ExtraColumns::headers($records);
+
+    if ($exactHeaders !== []) {
+        $firstHeaderLower = mb_strtolower(trim((string) ($exactHeaders[0] ?? '')), 'UTF-8');
+        if (! in_array($firstHeaderLower, ['م', 'م.', '#', 'ت', 'تسلسل', 'no', 'no.', 'sn', 's/n'], true)) {
+            array_unshift($exactHeaders, 'م');
+        }
+    }
 @endphp
 
 @if ($exactHeaders !== [])

@@ -284,7 +284,15 @@ class DriverService
         foreach (['branch', 'site_location', 'job_title', 'sponsor', 'status'] as $column) {
             $value = trim((string) ($filters[$column] ?? ''));
             if ($value !== '') {
-                $query->where($column, $value);
+                if ($value === 'غير محدد') {
+                    $query->where(static function (Builder $sub) use ($column): void {
+                        $sub->whereNull($column)
+                            ->orWhere($column, '')
+                            ->orWhere($column, 'غير محدد');
+                    });
+                } else {
+                    $query->where($column, $value);
+                }
             }
         }
 
@@ -490,19 +498,23 @@ class DriverService
 
     /**
      * Build live interactive Driver Need Equation (معادلة احتياج السائقين)
-     * dynamically linking EquipmentDistribution with active Driver records.
+     * dynamically linking EquipmentDistribution with active Driver & EquipmentBreakdown records.
      *
      * @return array{
      *     types_count: int,
      *     total_equipment: int,
      *     total_with_driver: int,
      *     total_without_driver: int,
+     *     total_without_driver_ready: int,
+     *     total_without_driver_broken: int,
      *     overall_coverage_rate: float,
      *     rows: list<array{
      *         equipment_type: string,
      *         total: int,
      *         with_driver: int,
      *         without_driver: int,
+     *         without_driver_ready: int,
+     *         without_driver_broken: int,
      *         coverage_rate: float
      *     }>
      * }
@@ -517,10 +529,18 @@ class DriverService
             }
         }
 
+        $brokenCodes = [];
+        foreach (\App\Models\EquipmentBreakdown::query()->get(['equipment_code']) as $brk) {
+            $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $brk->equipment_code)) ?? '');
+            if ($norm !== '') {
+                $brokenCodes[$norm] = true;
+            }
+        }
+
         $nonDrivenTypes = ['مولدات كهرباء', 'مولد كهرباء', 'مولدات', 'مولد'];
         $byType = [];
 
-        foreach (EquipmentDistribution::query()->get(['equipment_code', 'equipment_type', 'driver_name']) as $eq) {
+        foreach (EquipmentDistribution::query()->get(['equipment_code', 'equipment_type', 'driver_name', 'equipment_status', 'notes']) as $eq) {
             $type = trim((string) ($eq->equipment_type ?? ''));
             if ($type === '') {
                 $type = 'غير محدد';
@@ -540,6 +560,8 @@ class DriverService
                     'total' => 0,
                     'with_driver' => 0,
                     'without_driver' => 0,
+                    'without_driver_ready' => 0,
+                    'without_driver_broken' => 0,
                     'coverage_rate' => 0.0,
                 ];
             }
@@ -549,6 +571,21 @@ class DriverService
                 $byType[$type]['with_driver']++;
             } else {
                 $byType[$type]['without_driver']++;
+                $inWorkshopsSheet = $norm !== '' && isset($brokenCodes[$norm]);
+                $statusText = trim((string) ($eq->equipment_status ?? ''));
+                $notesText = trim((string) ($eq->notes ?? ''));
+                $isMarkedBrokenInDist = str_contains($statusText, 'متعطل')
+                    || str_contains($statusText, 'ورشة')
+                    || str_contains($statusText, 'ورشه')
+                    || str_contains($statusText, 'عطل')
+                    || str_contains($notesText, 'عطلان')
+                    || str_contains($notesText, 'متعطل');
+
+                if ($inWorkshopsSheet || $isMarkedBrokenInDist) {
+                    $byType[$type]['without_driver_broken']++;
+                } else {
+                    $byType[$type]['without_driver_ready']++;
+                }
             }
         }
 
@@ -556,6 +593,8 @@ class DriverService
         $totalEquipment = 0;
         $totalWithDriver = 0;
         $totalWithoutDriver = 0;
+        $totalWithoutDriverReady = 0;
+        $totalWithoutDriverBroken = 0;
 
         foreach ($byType as $row) {
             $row['coverage_rate'] = $row['total'] > 0
@@ -565,6 +604,8 @@ class DriverService
             $totalEquipment += $row['total'];
             $totalWithDriver += $row['with_driver'];
             $totalWithoutDriver += $row['without_driver'];
+            $totalWithoutDriverReady += $row['without_driver_ready'];
+            $totalWithoutDriverBroken += $row['without_driver_broken'];
         }
 
         usort($rows, static fn (array $a, array $b): int => $b['total'] <=> $a['total'] ?: strcmp($a['equipment_type'], $b['equipment_type']));
@@ -574,6 +615,8 @@ class DriverService
             'total_equipment' => $totalEquipment,
             'total_with_driver' => $totalWithDriver,
             'total_without_driver' => $totalWithoutDriver,
+            'total_without_driver_ready' => $totalWithoutDriverReady,
+            'total_without_driver_broken' => $totalWithoutDriverBroken,
             'overall_coverage_rate' => $totalEquipment > 0 ? round(($totalWithDriver / $totalEquipment) * 100, 1) : 0.0,
             'rows' => $rows,
         ];

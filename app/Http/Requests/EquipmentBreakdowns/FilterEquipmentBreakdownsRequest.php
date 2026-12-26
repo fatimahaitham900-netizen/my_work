@@ -35,6 +35,7 @@ class FilterEquipmentBreakdownsRequest extends BaseModuleFilterRequest
             'severity' => ['nullable', Rule::enum(BreakdownSeverity::class)],
             'repair_status' => ['nullable', Rule::enum(RepairStatus::class)],
             'spare_parts_delay' => ['nullable', 'in:0,1'],
+            'without_driver' => ['nullable', 'in:0,1'],
         ];
     }
 }

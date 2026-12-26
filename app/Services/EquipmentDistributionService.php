@@ -44,6 +44,80 @@ class EquipmentDistributionService
             }
         }
 
+        $driverNeedFilter = trim((string) ($filters['driver_need_filter'] ?? ''));
+        if ($driverNeedFilter !== '') {
+            $driverCodes = [];
+            foreach (Driver::query()->where('staff_category', Driver::CATEGORY_DRIVER)->get(['equipment_code']) as $drv) {
+                $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $drv->equipment_code)) ?? '');
+                if ($norm !== '') {
+                    $driverCodes[$norm] = true;
+                }
+            }
+
+            $brokenCodes = [];
+            if (in_array($driverNeedFilter, ['without_driver_ready', 'without_driver_broken'], true)) {
+                foreach (\App\Models\EquipmentBreakdown::query()->get(['equipment_code']) as $brk) {
+                    $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $brk->equipment_code)) ?? '');
+                    if ($norm !== '') {
+                        $brokenCodes[$norm] = true;
+                    }
+                }
+            }
+
+            $nonDrivenTypes = ['مولدات كهرباء', 'مولد كهرباء', 'مولدات', 'مولد'];
+            $matchingIds = [];
+
+            foreach ((clone $query)->get(['id', 'equipment_code', 'equipment_type', 'driver_name', 'equipment_status', 'notes']) as $eq) {
+                $type = trim((string) ($eq->equipment_type ?? ''));
+                if (in_array($type, $nonDrivenTypes, true)) {
+                    continue;
+                }
+
+                if ($driverNeedFilter === 'all_driven') {
+                    $matchingIds[] = $eq->id;
+
+                    continue;
+                }
+
+                $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $eq->equipment_code)) ?? '');
+                $distDriver = trim((string) ($eq->driver_name ?? ''));
+                $hasDistDriver = $distDriver !== '' && ! in_array($distDriver, ['-', '—', 'لا يوجد', 'بدون سائق', 'لايوجد'], true);
+                $hasDriver = $hasDistDriver || ($norm !== '' && isset($driverCodes[$norm]));
+
+                if ($driverNeedFilter === 'with_driver') {
+                    if ($hasDriver) {
+                        $matchingIds[] = $eq->id;
+                    }
+
+                    continue;
+                }
+
+                if ($hasDriver) {
+                    continue;
+                }
+
+                $inWorkshopsSheet = $norm !== '' && isset($brokenCodes[$norm]);
+                $statusText = trim((string) ($eq->equipment_status ?? ''));
+                $notesText = trim((string) ($eq->notes ?? ''));
+                $isMarkedBrokenInDist = str_contains($statusText, 'متعطل')
+                    || str_contains($statusText, 'ورشة')
+                    || str_contains($statusText, 'ورشه')
+                    || str_contains($statusText, 'عطل')
+                    || str_contains($notesText, 'عطلان')
+                    || str_contains($notesText, 'متعطل');
+
+                $isBroken = $inWorkshopsSheet || $isMarkedBrokenInDist;
+
+                if ($driverNeedFilter === 'without_driver_broken' && $isBroken) {
+                    $matchingIds[] = $eq->id;
+                } elseif ($driverNeedFilter === 'without_driver_ready' && ! $isBroken) {
+                    $matchingIds[] = $eq->id;
+                }
+            }
+
+            $query->whereIn('id', $matchingIds !== [] ? $matchingIds : [0]);
+        }
+
         return $query->orderBy('id');
     }
 

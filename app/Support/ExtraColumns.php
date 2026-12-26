@@ -449,11 +449,43 @@ final class ExtraColumns
             }
         }
 
-        // 2. Fallback to any stoppage/last-operation date column inside the imported exact columns
+        // 2. Fallback to any stoppage/start/operation date column inside the imported exact columns
+        $parseCandidateDate = static function (mixed $rawDate): ?int {
+            $dateStr = trim((string) ($rawDate ?? ''));
+            if ($dateStr === '' || $dateStr === '—' || $dateStr === '-' || $dateStr === "'-") {
+                return null;
+            }
+
+            try {
+                if (is_numeric($dateStr) && (int) round((float) $dateStr) > 20000 && (int) round((float) $dateStr) < 65000) {
+                    $dt = Carbon::create(1899, 12, 30)?->addDays((int) round((float) $dateStr));
+                } elseif (($hijriDt = self::hijriStringToGregorian($dateStr)) !== null) {
+                    $dt = $hijriDt;
+                } elseif (preg_match('/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/', $dateStr, $m)) {
+                    $dt = Carbon::create((int) $m[3], (int) $m[2], (int) $m[1]);
+                } else {
+                    $dt = Carbon::parse($dateStr);
+                }
+
+                if ($dt instanceof Carbon) {
+                    return max(0, (int) $dt->startOfDay()->diffInDays(today(), false));
+                }
+            } catch (\Throwable) {
+                return null;
+            }
+
+            return null;
+        };
+
+        // Pass A: Preferred stoppage / arrival / start date headers
         foreach ($exact as $colHeader => $rawDate) {
             $h = trim((string) $colHeader);
             $isStopDateHeader = false;
-            foreach (['تاريخ التوقف', 'آخر تشغيل', 'اخر تشغيل', 'أخر تشغيل', 'تاريخ العطل', 'تاريخ التعطل', 'تاريخ الدخول', 'بدون معدة منذ'] as $needle) {
+            foreach ([
+                'تاريخ التوقف', 'تاريخ المباشرة', 'تاريخ المباشره', 'المباشرة', 'المباشره',
+                'آخر تشغيل', 'اخر تشغيل', 'أخر تشغيل', 'تاريخ العطل', 'تاريخ التعطل',
+                'تاريخ الدخول', 'تاريخ الوصول', 'تاريخ البدء', 'بدون معدة منذ',
+            ] as $needle) {
                 if (mb_stripos($h, $needle) !== false) {
                     $isStopDateHeader = true;
                     break;
@@ -464,23 +496,34 @@ final class ExtraColumns
                 continue;
             }
 
-            $dateStr = trim((string) ($rawDate ?? ''));
-            if ($dateStr === '' || $dateStr === '—' || $dateStr === '-') {
+            $days = $parseCandidateDate($rawDate);
+            if ($days !== null) {
+                return $days;
+            }
+        }
+
+        // Pass B: Generic fallback — any other date column written in the row (excluding today/expiry/ID dates)
+        foreach ($exact as $colHeader => $rawDate) {
+            $h = trim((string) $colHeader);
+            if (self::isTodayDateHeader($h) || self::isStoppageDaysHeader($h) || self::isRemainingDaysHeader($h)) {
+                continue;
+            }
+            $isExcluded = false;
+            foreach (['انتهاء', 'رخصة', 'رخصه', 'إقامة', 'اقامة', 'اقامه', 'جواز', 'ميلاد'] as $ex) {
+                if (mb_stripos($h, $ex) !== false) {
+                    $isExcluded = true;
+                    break;
+                }
+            }
+            if ($isExcluded) {
                 continue;
             }
 
-            try {
-                if (is_numeric($dateStr) && (int) $dateStr > 20000 && (int) $dateStr < 65000) {
-                    $dt = Carbon::create(1899, 12, 30)?->addDays((int) $dateStr);
-                } else {
-                    $dt = Carbon::parse($dateStr);
+            if (mb_stripos($h, 'تاريخ') !== false || mb_stripos($h, 'date') !== false) {
+                $days = $parseCandidateDate($rawDate);
+                if ($days !== null) {
+                    return $days;
                 }
-
-                if ($dt instanceof Carbon) {
-                    return max(0, (int) $dt->startOfDay()->diffInDays(today(), false));
-                }
-            } catch (\Throwable) {
-                continue;
             }
         }
 

@@ -340,7 +340,7 @@ class ModuleSpreadsheetImportService
                     'location' => ['الموقع', 'الفرع', 'location', 'branch'],
                     'license_type' => ['نوع الرخصة', 'الرخصة', 'license_type'],
                     'license_expiry' => ['انتهاء الرخصة', 'تاريخ انتهاء الرخصة', 'license_expiry'],
-                    'unassigned_since' => ['تاريخ التوقف', 'بدون معدة منذ', 'تاريخ البدء', 'unassigned_since'],
+                    'unassigned_since' => ['تاريخ التوقف', 'تاريخ المباشرة', 'تاريخ المباشره', 'المباشرة', 'المباشره', 'تاريخ الوصول', 'بدون معدة منذ', 'تاريخ البدء', 'unassigned_since'],
                     'status' => ['الحالة', 'حالة السائق', 'status'],
                     'notes' => ['ملاحظات', 'الملاحظات', 'ملاحظة', 'notes'],
                 ],

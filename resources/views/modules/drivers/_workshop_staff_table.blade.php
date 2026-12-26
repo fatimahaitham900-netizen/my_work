@@ -19,7 +19,31 @@
 
 <div
     x-data="{
-        subView: 'breakdown',
+        subView: window.__wsStaffTargetView || 'breakdown',
+        drillWorkshop(opts = {}) {
+            window.__wsStaffTargetView = 'table';
+            this.subView = 'table';
+            filters.job_title = opts.job_title ?? '';
+            filters.branch = opts.branch ?? '';
+            filters.duty_state = opts.duty_state ?? '';
+            filters.status = '';
+            filters.nationality = '';
+            filters.search = '';
+            applyFilters();
+        },
+        backToMatrix() {
+            window.__wsStaffTargetView = 'breakdown';
+            this.subView = 'breakdown';
+            if (filters.job_title || filters.branch || filters.duty_state || filters.status || filters.nationality || filters.search) {
+                filters.job_title = '';
+                filters.branch = '';
+                filters.duty_state = '';
+                filters.status = '';
+                filters.nationality = '';
+                filters.search = '';
+                applyFilters();
+            }
+        },
         printWorkshopA4(url) {
             const existing = document.getElementById('workshop-a4-print-frame');
             if (existing) {
@@ -76,7 +100,7 @@
     <div class="flex flex-wrap items-center gap-2">
         <button
             type="button"
-            @click="subView = 'breakdown'"
+            @click="window.__wsStaffTargetView = 'breakdown'; subView = 'breakdown'"
             :class="subView === 'breakdown' ? 'bg-amber-600 text-white border-amber-700 shadow-sm' : 'bg-amber-50 text-amber-950 border-amber-300 hover:bg-amber-100'"
             class="rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-black transition cursor-pointer"
         >
@@ -84,7 +108,7 @@
         </button>
         <button
             type="button"
-            @click="subView = 'table'"
+            @click="window.__wsStaffTargetView = 'table'; subView = 'table'"
             :class="subView === 'table' ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm' : 'bg-emerald-50 text-emerald-950 border-emerald-300 hover:bg-emerald-100'"
             class="rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-black transition cursor-pointer"
         >
@@ -137,7 +161,7 @@
                                     <td class="px-4 py-3 text-start font-black text-slate-950 whitespace-nowrap">
                                         <button
                                             type="button"
-                                            @click="filters.job_title = @js($row['job_title']); applyFilters();"
+                                            @click="drillWorkshop({ job_title: @js($row['job_title']) })"
                                             class="hover:text-amber-700 hover:underline transition cursor-pointer"
                                         >
                                             {{ $row['job_title'] }}
@@ -149,7 +173,8 @@
                                             @if ($cellCount > 0)
                                                 <button
                                                     type="button"
-                                                    @click="filters.job_title = @js($row['job_title']); filters.branch = @js($br); applyFilters();"
+                                                    @click="drillWorkshop({ job_title: @js($row['job_title']), branch: @js($br) })"
+                                                    title="عرض {{ $cellCount }} في جدول كادر الورش التفصيلي"
                                                     class="inline-flex min-w-8 items-center justify-center rounded-lg bg-sky-100 px-2.5 py-0.5 text-sm font-black text-sky-950 ring-1 ring-inset ring-sky-600/30 hover:bg-sky-700 hover:text-white transition cursor-pointer"
                                                 >
                                                     {{ $cellCount }}
@@ -162,14 +187,28 @@
                                     @php $onLeaveCount = (int) ($row['on_leave'] ?? 0); @endphp
                                     <td class="px-3.5 py-3 text-center tabular-nums {{ $onLeaveCount > 0 ? 'bg-rose-50/75 font-black text-rose-900' : 'text-slate-300 font-bold' }}">
                                         @if ($onLeaveCount > 0)
-                                            <span class="inline-flex min-w-8 items-center justify-center rounded-lg bg-rose-100 px-2.5 py-0.5 text-sm font-black text-rose-900 ring-1 ring-inset ring-rose-600/30">
+                                            <button
+                                                type="button"
+                                                @click="drillWorkshop({ job_title: @js($row['job_title']), duty_state: 'on_leave' })"
+                                                title="عرض المجازين في جدول كادر الورش التفصيلي"
+                                                class="inline-flex min-w-8 items-center justify-center rounded-lg bg-rose-100 px-2.5 py-0.5 text-sm font-black text-rose-900 ring-1 ring-inset ring-rose-600/30 hover:bg-rose-700 hover:text-white transition cursor-pointer"
+                                            >
                                                 {{ $onLeaveCount }}
-                                            </span>
+                                            </button>
                                         @else
                                             —
                                         @endif
                                     </td>
-                                    <td class="bg-amber-50/80 px-3.5 py-3 text-center font-black text-amber-950 tabular-nums">{{ number_format($row['total']) }}</td>
+                                    <td class="bg-amber-50/80 px-3.5 py-3 text-center font-black text-amber-950 tabular-nums">
+                                        <button
+                                            type="button"
+                                            @click="drillWorkshop({ job_title: @js($row['job_title']) })"
+                                            title="عرض إجمالي {{ $row['job_title'] }} في جدول كادر الورش التفصيلي"
+                                            class="inline-flex min-w-8 items-center justify-center rounded-lg bg-amber-100/90 px-2.5 py-0.5 text-sm font-black text-amber-950 ring-1 ring-inset ring-amber-600/30 hover:bg-amber-600 hover:text-white transition cursor-pointer"
+                                        >
+                                            {{ number_format($row['total']) }}
+                                        </button>
+                                    </td>
                                     <td class="bg-emerald-50/70 px-4 py-3 text-center font-black text-emerald-950 tabular-nums">{{ number_format($row['salary'], 0) }}</td>
                                     <td class="px-3 py-3 text-center font-extrabold text-sky-900 tabular-nums">{{ $row['percentage'] }}%</td>
                                 </tr>
@@ -179,12 +218,40 @@
                             <tr>
                                 <td colspan="2" class="bg-slate-950 px-4 py-3.5 text-center">الإجمالي العام</td>
                                 @foreach ($wsBranches as $br)
+                                    @php $brTotal = (int) ($wsSummary['branch_totals'][$br] ?? 0); @endphp
                                     <td class="bg-slate-900 px-3.5 py-3.5 text-center text-sky-300 tabular-nums">
-                                        {{ number_format((int) ($wsSummary['branch_totals'][$br] ?? 0)) }}
+                                        <button
+                                            type="button"
+                                            @click="drillWorkshop({ branch: @js($br) })"
+                                            title="عرض كادر {{ $br }} في الجدول التفصيلي"
+                                            class="inline-flex min-w-8 items-center justify-center rounded-lg bg-sky-500/20 px-2.5 py-0.5 text-sm font-black text-sky-200 hover:bg-sky-500 hover:text-white transition cursor-pointer"
+                                        >
+                                            {{ number_format($brTotal) }}
+                                        </button>
                                     </td>
                                 @endforeach
-                                <td class="bg-rose-800 px-3.5 py-3.5 text-center text-white tabular-nums">{{ number_format((int) ($wsSummary['on_leave_total'] ?? 0)) }}</td>
-                                <td class="bg-amber-700 px-3.5 py-3.5 text-center text-white tabular-nums">{{ number_format($wsSummary['grand_total']) }}</td>
+                                <td class="bg-rose-800 px-3.5 py-3.5 text-center text-white tabular-nums">
+                                    @if ((int) ($wsSummary['on_leave_total'] ?? 0) > 0)
+                                        <button
+                                            type="button"
+                                            @click="drillWorkshop({ duty_state: 'on_leave' })"
+                                            class="inline-flex min-w-8 items-center justify-center rounded-lg bg-white/15 px-2.5 py-0.5 text-sm font-black text-white hover:bg-white hover:text-rose-900 transition cursor-pointer"
+                                        >
+                                            {{ number_format((int) ($wsSummary['on_leave_total'] ?? 0)) }}
+                                        </button>
+                                    @else
+                                        0
+                                    @endif
+                                </td>
+                                <td class="bg-amber-700 px-3.5 py-3.5 text-center text-white tabular-nums">
+                                    <button
+                                        type="button"
+                                        @click="drillWorkshop({})"
+                                        class="inline-flex min-w-8 items-center justify-center rounded-lg bg-white/15 px-2.5 py-0.5 text-sm font-black text-white hover:bg-white hover:text-amber-900 transition cursor-pointer"
+                                    >
+                                        {{ number_format($wsSummary['grand_total']) }}
+                                    </button>
+                                </td>
                                 <td class="bg-emerald-800 px-4 py-3.5 text-center text-white tabular-nums">{{ number_format((float) $wsSummary['total_salary'], 0) }}</td>
                                 <td class="bg-sky-800 px-3 py-3.5 text-center text-white tabular-nums">100%</td>
                             </tr>
@@ -197,8 +264,17 @@
 
     {{-- SECTION B: جدول كادر الورش التفصيلي --}}
     <div x-show="subView === 'table'" x-cloak class="overflow-hidden rounded-2xl border-2 border-black bg-white shadow-sm">
-        <div class="bg-slate-950 px-5 py-3 text-center text-base sm:text-lg font-black text-white">
-            جدول كادر الورش (الإجمالي: {{ number_format($records->total()) }})
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-5 py-3 text-white">
+            <span class="text-base sm:text-lg font-black">
+                جدول كادر الورش (الإجمالي: {{ number_format($records->total()) }})
+            </span>
+            <button
+                type="button"
+                @click="backToMatrix()"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-black text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+            >
+                <span>العودة للمصفوفة (عرض الجميع)</span>
+            </button>
         </div>
 
         @if ($exactHeaders !== [])

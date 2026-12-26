@@ -199,6 +199,8 @@ class ArabicToEnglishTranslator
             'إجمالي المعدات من هذا النوع' => 'Total Equipment of Type',
             'إجمالي المعدات لها سائق' => 'Equipment With Driver',
             'المعدات التي ليس لها سائق' => 'Equipment Without Driver',
+            'معدات بدون سائق جاهزة' => 'Ready Equipment Without Driver',
+            'معدات بدون سائق متعطلة' => 'Broken Equipment Without Driver',
             'نسبة توفر السائقين' => 'Driver Coverage Rate',
             'نسبة توفر السائقين الإجمالية' => 'Overall Driver Coverage Rate',
             'شاغر:' => 'Vacant:',

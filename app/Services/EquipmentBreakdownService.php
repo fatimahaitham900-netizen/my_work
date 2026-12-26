@@ -90,6 +90,53 @@ class EquipmentBreakdownService
             $query->whereIn('id', $matchingIds !== [] ? $matchingIds : [0]);
         }
 
+        $withoutDriver = (string) ($filters['without_driver'] ?? '');
+        if ($withoutDriver === '1') {
+            $driverCodes = [];
+            foreach (Driver::query()->where('staff_category', Driver::CATEGORY_DRIVER)->get(['equipment_code']) as $drv) {
+                $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $drv->equipment_code)) ?? '');
+                if ($norm !== '') {
+                    $driverCodes[$norm] = true;
+                }
+            }
+            foreach (\App\Models\EquipmentDistribution::query()->get(['equipment_code', 'driver_name']) as $distRow) {
+                $distDriver = trim((string) ($distRow->driver_name ?? ''));
+                if ($distDriver !== '' && ! in_array($distDriver, ['-', '—', 'لا يوجد', 'بدون سائق', 'لايوجد'], true)) {
+                    $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $distRow->equipment_code)) ?? '');
+                    if ($norm !== '') {
+                        $driverCodes[$norm] = true;
+                    }
+                }
+            }
+
+            $nonDrivenTypes = ['مولدات كهرباء', 'مولد كهرباء', 'مولدات', 'مولد'];
+            $distTypeByCode = [];
+            foreach (\App\Models\EquipmentDistribution::query()->get(['equipment_code', 'equipment_type']) as $distRow) {
+                $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $distRow->equipment_code)) ?? '');
+                $typeLabel = trim((string) ($distRow->equipment_type ?? ''));
+                if ($norm !== '' && $typeLabel !== '') {
+                    $distTypeByCode[$norm] = $typeLabel;
+                }
+            }
+
+            $noDriverIds = [];
+            foreach ((clone $query)->get(['id', 'equipment_code', 'equipment_name']) as $brkRow) {
+                $norm = strtoupper(preg_replace('/[^A-Z0-9]/i', '', trim((string) $brkRow->equipment_code)) ?? '');
+                if ($norm === '' || ! isset($distTypeByCode[$norm])) {
+                    continue;
+                }
+                $canonicalType = $distTypeByCode[$norm];
+                if (in_array($canonicalType, $nonDrivenTypes, true)) {
+                    continue;
+                }
+                if (! isset($driverCodes[$norm])) {
+                    $noDriverIds[] = $brkRow->id;
+                }
+            }
+
+            $query->whereIn('id', $noDriverIds !== [] ? $noDriverIds : [0]);
+        }
+
         $brand = trim((string) ($filters['brand'] ?? ''));
         if ($brand !== '') {
             $query->where('brand', $brand);

@@ -22,6 +22,7 @@
             'initialFilters' => [
                 'view' => $currentView,
                 'search' => $filters['search'] ?? '',
+                'equipment_type' => $filters['equipment_type'] ?? '',
                 'branch' => $filters['branch'] ?? '',
                 'site_location' => $filters['site_location'] ?? '',
                 'job_title' => $filters['job_title'] ?? '',
@@ -34,6 +35,7 @@
             'defaultFilters' => [
                 'view' => $currentView,
                 'search' => '',
+                'equipment_type' => '',
                 'branch' => '',
                 'site_location' => '',
                 'job_title' => '',
@@ -272,26 +274,36 @@
             </div>
         @endif
 
-        {{-- Active Dashboard Filter Banner (كفالة الشركة / عمالة خارجية / حالة الدوام) --}}
+        {{-- Active Dashboard / Equation Filter Banner --}}
         <div
-            x-show="filters.sponsorship_type !== '' || filters.duty_state !== ''"
+            x-show="filters.sponsorship_type !== '' || filters.duty_state !== '' || filters.equipment_type !== ''"
             x-cloak
             class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-purple-300 bg-purple-50/80 px-4 py-3 text-sm font-black text-purple-950"
         >
             <div class="flex items-center gap-2">
                 <span class="inline-block h-2.5 w-2.5 rounded-full bg-purple-600"></span>
+                <span x-show="filters.equipment_type !== ''">تصفية نشطة (معادلة احتياج السائقين): سائقو نوع المعدة «<span x-text="filters.equipment_type"></span>» فقط</span>
                 <span x-show="filters.sponsorship_type === 'external'">تصفية نشطة: السائقون على رأس العمل — عمالة خارجية فقط</span>
                 <span x-show="filters.sponsorship_type === 'company'">تصفية نشطة: السائقون على رأس العمل — كفالة الشركة فقط</span>
                 <span x-show="filters.duty_state === 'on_leave'">تصفية نشطة: عمالة الورش — المجازون فقط</span>
                 <span x-show="filters.duty_state === 'on_duty'">تصفية نشطة: عمالة الورش — على رأس العمل فقط</span>
             </div>
-            <button
-                type="button"
-                @click="filters.sponsorship_type = ''; filters.duty_state = ''; applyFilters();"
-                class="rounded-xl border border-purple-300 bg-white px-3 py-1.5 text-xs font-black text-purple-900 hover:bg-purple-700 hover:text-white transition cursor-pointer"
-            >
-                إلغاء الفلتر وعرض الجميع
-            </button>
+            <div class="flex items-center gap-2">
+                <a
+                    x-show="filters.equipment_type !== ''"
+                    href="{{ route('drivers.index', ['view' => 'driver_need_equation']) }}"
+                    class="rounded-xl border border-indigo-300 bg-white px-3 py-1.5 text-xs font-black text-indigo-900 hover:bg-indigo-700 hover:text-white transition"
+                >
+                    العودة لمعادلة احتياج السائقين
+                </a>
+                <button
+                    type="button"
+                    @click="filters.sponsorship_type = ''; filters.duty_state = ''; filters.equipment_type = ''; applyFilters();"
+                    class="rounded-xl border border-purple-300 bg-white px-3 py-1.5 text-xs font-black text-purple-900 hover:bg-purple-700 hover:text-white transition cursor-pointer"
+                >
+                    إلغاء الفلتر وعرض الجميع
+                </button>
+            </div>
         </div>
 
         {{-- Main Table / Summary Container --}}

@@ -54,6 +54,13 @@
         return 'default';
     };
 
+    if ($headers !== []) {
+        $firstHeaderLower = mb_strtolower(trim((string) ($headers[0] ?? '')), 'UTF-8');
+        if (! in_array($firstHeaderLower, ['م', 'م.', '#', 'ت', 'تسلسل', 'no', 'no.', 'sn', 's/n'], true)) {
+            array_unshift($headers, 'م');
+        }
+    }
+
     $headerKinds = [];
     $isGreenHeader = [];
     foreach ($headers as $h) {

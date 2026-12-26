@@ -19,6 +19,7 @@
                 'branch' => $filters['branch'] ?? '',
                 'site_location' => $filters['site_location'] ?? '',
                 'equipment_status' => $filters['equipment_status'] ?? '',
+                'driver_need_filter' => $filters['driver_need_filter'] ?? '',
             ],
             'defaultFilters' => [
                 'view' => $currentView,
@@ -27,6 +28,7 @@
                 'branch' => '',
                 'site_location' => '',
                 'equipment_status' => '',
+                'driver_need_filter' => '',
             ],
             'initialKpis' => $kpis,
             'defaultForm' => [
@@ -178,6 +180,36 @@
                 </div>
             @endif
         </x-module.toolbar>
+
+        {{-- Active Driver Need Equation Drill-Down Banner --}}
+        <div
+            x-show="filters.driver_need_filter !== ''"
+            x-cloak
+            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-indigo-300 bg-indigo-50/80 px-4 py-3 text-sm font-black text-indigo-950"
+        >
+            <div class="flex items-center gap-2">
+                <span class="inline-block h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
+                <span x-show="filters.driver_need_filter === 'all_driven'">تصفية نشطة (معادلة احتياج السائقين): جميع المعدات المستحقة لسائق</span>
+                <span x-show="filters.driver_need_filter === 'with_driver'">تصفية نشطة (معادلة احتياج السائقين): المعدات التي لها سائق فقط</span>
+                <span x-show="filters.driver_need_filter === 'without_driver_ready'">تصفية نشطة (معادلة احتياج السائقين): معدات بدون سائق جاهزة فقط</span>
+                <span x-show="filters.driver_need_filter === 'without_driver_broken'">تصفية نشطة (معادلة احتياج السائقين): معدات بدون سائق متعطلة فقط</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <a
+                    href="{{ route('drivers.index', ['view' => 'driver_need_equation']) }}"
+                    class="rounded-xl border border-indigo-300 bg-white px-3 py-1.5 text-xs font-black text-indigo-900 hover:bg-indigo-700 hover:text-white transition"
+                >
+                    العودة لمعادلة احتياج السائقين
+                </a>
+                <button
+                    type="button"
+                    @click="filters.driver_need_filter = ''; applyFilters();"
+                    class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-black text-slate-800 hover:bg-slate-900 hover:text-white transition cursor-pointer"
+                >
+                    إلغاء الفلتر وعرض الجميع
+                </button>
+            </div>
+        </div>
 
         @if (session('status'))
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-bold text-emerald-900">

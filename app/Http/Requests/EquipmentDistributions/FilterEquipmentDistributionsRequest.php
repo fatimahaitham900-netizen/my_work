@@ -26,6 +26,7 @@ class FilterEquipmentDistributionsRequest extends BaseModuleFilterRequest
             'branch' => ['nullable', 'string', 'max:120'],
             'site_location' => ['nullable', 'string', 'max:200'],
             'equipment_status' => ['nullable', 'string', 'max:150'],
+            'driver_need_filter' => ['nullable', 'string', 'in:all_driven,with_driver,without_driver_ready,without_driver_broken'],
         ];
     }
 }
