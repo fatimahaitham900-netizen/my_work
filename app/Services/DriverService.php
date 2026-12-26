@@ -284,7 +284,15 @@ class DriverService
         foreach (['branch', 'site_location', 'job_title', 'sponsor', 'status'] as $column) {
             $value = trim((string) ($filters[$column] ?? ''));
             if ($value !== '') {
-                if ($value === 'غير محدد') {
+                if ($column === 'branch' && $category === Driver::CATEGORY_WORKSHOP_STAFF) {
+                    $matchingIds = [];
+                    foreach ((clone $query)->get(['id', 'branch', 'site_location', 'extra_columns']) as $wsMember) {
+                        if (self::resolveWorkshopBranch($wsMember) === $value) {
+                            $matchingIds[] = $wsMember->id;
+                        }
+                    }
+                    $query->whereIn('id', $matchingIds !== [] ? $matchingIds : [0]);
+                } elseif ($value === 'غير محدد') {
                     $query->where(static function (Builder $sub) use ($column): void {
                         $sub->whereNull($column)
                             ->orWhere($column, '')
@@ -444,10 +452,11 @@ class DriverService
                 })
                 ->count(),
             'workshop_branches_count' => (clone $workshopBase)
-                ->whereNotNull('branch')
-                ->where('branch', '!=', '')
-                ->distinct('branch')
-                ->count('branch'),
+                ->get(['branch', 'site_location', 'extra_columns'])
+                ->map(static fn (Driver $m): string => self::resolveWorkshopBranch($m))
+                ->filter(static fn (string $b): bool => $b !== '' && $b !== 'غير محدد')
+                ->unique()
+                ->count(),
             'on_leave_drivers_total' => Driver::query()
                 ->where('staff_category', Driver::CATEGORY_ON_LEAVE_DRIVER)
                 ->count(),
@@ -623,7 +632,47 @@ class DriverService
     }
 
     /**
-     * Build executive summary matrices for السائقين (Job × Branch, Nationality, Sponsor).
+     * Resolve workshop/branch name for a workshop staff member from branch, site_location, or imported exact columns.
+     */
+    public static function resolveWorkshopBranch(Driver $member): string
+    {
+        $branch = trim((string) ($member->branch ?? ''));
+        if ($branch !== '' && $branch !== '-' && $branch !== '—') {
+            return $branch;
+        }
+
+        $site = trim((string) ($member->site_location ?? ''));
+        if ($site !== '' && $site !== '-' && $site !== '—') {
+            return $site;
+        }
+
+        $extra = $member->extra_columns;
+        if (is_string($extra) && trim($extra) !== '') {
+            $decoded = json_decode($extra, true);
+            $extra = is_array($decoded) ? $decoded : null;
+        }
+
+        $exact = is_array($extra) ? ($extra[ExtraColumns::EXACT_KEY] ?? null) : null;
+        if (is_array($exact)) {
+            foreach ($exact as $header => $val) {
+                $cleanVal = trim((string) ($val ?? ''));
+                if ($cleanVal === '' || $cleanVal === '-' || $cleanVal === '—') {
+                    continue;
+                }
+                $h = trim((string) $header);
+                foreach (['ورشة', 'ورشه', 'فرع', 'موقع', 'مشروع', 'workshop', 'branch', 'location'] as $needle) {
+                    if (mb_stripos($h, $needle) !== false) {
+                        return $cleanVal;
+                    }
+                }
+            }
+        }
+
+        return 'غير محدد';
+    }
+
+    /**
+     * Build executive summary matrices for كادر الورش (Job × Branch).
      *
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
@@ -632,7 +681,7 @@ class DriverService
     {
         $scopedFilters = array_merge($filters, ['staff_category' => Driver::CATEGORY_WORKSHOP_STAFF]);
         $staff = $this->filteredQuery($scopedFilters)
-            ->get(['branch', 'site_location', 'job_title', 'nationality', 'salary', 'status', 'notes']);
+            ->get(['branch', 'site_location', 'job_title', 'nationality', 'salary', 'status', 'notes', 'extra_columns']);
 
         $grandTotal = $staff->count();
         $totalSalary = 0.0;
@@ -647,7 +696,7 @@ class DriverService
         $branchSalaries = [];
 
         foreach ($staff as $member) {
-            $branch = trim((string) ($member->branch ?? '')) ?: 'غير محدد';
+            $branch = self::resolveWorkshopBranch($member);
             $job = trim((string) ($member->job_title ?? '')) ?: 'غير محدد';
             $salary = (float) $member->salary;
             $statusText = trim((string) ($member->status ?? ''));
